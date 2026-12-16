@@ -48,5 +48,8 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <receiver
+            android:name=".background.NotificationActions"
+            android:exported="false" />
     </application>
 </manifest>

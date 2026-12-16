@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_channel_reviews">Review-Anfragen</string>
+    <string name="bg_channel_mentions">Erwähnungen</string>
+    <string name="bg_channel_assigned">Zugewiesen</string>
+    <string name="bg_channel_checks">Checks</string>
+    <string name="bg_channel_yours">Deine Issues und PRs</string>
+    <string name="bg_channel_watching">Beobachtet</string>
+    <string name="bg_text">%1$s · %2$s</string>
+    <string name="bg_action_done">Erledigt</string>
+    <string name="bg_action_read">Gelesen</string>
+    <plurals name="bg_summary">
+        <item quantity="one">%d neue Benachrichtigung</item>
+        <item quantity="other">%d neue Benachrichtigungen</item>
+    </plurals>
+</resources>
