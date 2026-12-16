@@ -126,7 +126,7 @@
     <string name="actions_share_log">Log teilen</string>
     <string name="actions_share_cut">Das Log ist lang, daher wird nur das Ende geteilt.</string>
     <string name="actions_copy_line">Zeile kopieren</string>
-    <string name="actions_line_copied">Zeile %1$d kopiert</string>
+    <string name="actions_line_copied">Kopiert: Zeile %1$d</string>
     <string name="actions_run_workflow">Workflow ausführen</string>
     <string name="actions_show_runs">Ausführungen zeigen</string>
     <string name="actions_enable_workflow">Workflow aktivieren</string>

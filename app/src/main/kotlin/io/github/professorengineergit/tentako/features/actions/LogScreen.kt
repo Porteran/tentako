@@ -375,7 +375,7 @@ private fun SectionRow(row: LogRow.Section, onToggle: (Int) -> Unit) {
                 if (row.open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
                 stringResource(if (row.open) R.string.actions_collapse else R.string.actions_expand), Modifier.size(20.dp),
             )
-            section.state?.let { RunStateIcon(it, 18.dp, Modifier.padding(horizontal = 6.dp)) }
+            section.state?.let { RunStateIcon(it, Modifier.padding(horizontal = 6.dp), 18.dp) }
             Text(section.name ?: stringResource(R.string.actions_log_title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

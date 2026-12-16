@@ -60,7 +60,7 @@ object LogParser {
 
     private fun read(number: Int, input: String): Raw {
         var rest = input.trimEnd('\r')
-        if (number == 1) rest = rest.removePrefix("﻿")
+        if (number == 1) rest = rest.removePrefix("\uFEFF")
         var time: Long? = null
         timestamp.find(rest)?.let { match ->
             time = runCatching { Instant.parse(match.groupValues[1]).toEpochMilli() }.getOrNull()

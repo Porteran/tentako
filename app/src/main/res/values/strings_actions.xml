@@ -126,7 +126,7 @@
     <string name="actions_share_log">Share log</string>
     <string name="actions_share_cut">The log is long, so only its end is shared.</string>
     <string name="actions_copy_line">Copy line</string>
-    <string name="actions_line_copied">Line %1$d copied</string>
+    <string name="actions_line_copied">Copied line %1$d</string>
     <string name="actions_run_workflow">Run workflow</string>
     <string name="actions_show_runs">Show runs</string>
     <string name="actions_enable_workflow">Enable workflow</string>

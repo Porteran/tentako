@@ -122,7 +122,7 @@ fun RunState.icon(): ImageVector = when (this) {
 
 /** The state icon in its colour, with the state as its TalkBack label. Running ones spin. */
 @Composable
-fun RunStateIcon(state: RunState, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+fun RunStateIcon(state: RunState, modifier: Modifier = Modifier, size: Dp = 20.dp) {
     val color = state.color()
     val label = stringResource(state.label())
     if (state == RunState.IN_PROGRESS) {

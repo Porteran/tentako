@@ -11,7 +11,7 @@ import org.junit.Test
 class LogParserTest {
     /** Shaped like a real job log from `GET /actions/jobs/{id}/logs`. */
     private val log = """
-        ﻿2026-01-15T10:00:01.1234567Z Current runner version: '2.321.0'
+        2026-01-15T10:00:01.1234567Z Current runner version: '2.321.0'
         2026-01-15T10:00:01.1300000Z ##[group]Operating System
         2026-01-15T10:00:01.1310000Z Ubuntu
         2026-01-15T10:00:01.1320000Z 24.04.1
@@ -30,7 +30,7 @@ class LogParserTest {
         2026-01-15T10:00:41.0000000Z ##[warning]'compileSdk' is deprecated
         2026-01-15T10:00:42.0000000Z ##[error]Process completed with exit code 1.
         2026-01-15T10:00:43.0000000Z Cleaning up orphan processes
-    """.trimIndent().replace("[", "\u001B[").replace("#\u001B[", "#[").replace("\u001B[command]", "[command]") + "\n"
+    """.trimIndent().replace("[", "\u001B[").replace("#\u001B[", "#[").replace("\u001B[command]", "[command]").let { "\uFEFF" + it } + "\n"
 
     private fun at(time: String) = Instant.parse(time).toEpochMilli()
 

@@ -206,7 +206,7 @@ fun RunRow(run: WorkflowRun, active: Set<String>, selected: Boolean, onOpen: () 
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        RunStateIcon(run.state, 20.dp, Modifier.padding(top = 2.dp))
+        RunStateIcon(run.state, Modifier.padding(top = 2.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(run.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -94,7 +94,7 @@ fun RunScreen(repository: String, runId: Long, attempt: Int?, main: MainViewMode
             }) { Icon(Icons.Filled.Share, stringResource(R.string.share)) }
         },
     ) { padding ->
-        RunDetail(repository, runId, attempt, main, Modifier.fillMaxSize().padding(padding))
+        RunDetail(repository, runId, attempt, main, Modifier.fillMaxSize().padding(padding)) { main.back() }
     }
 }
 
@@ -110,7 +110,7 @@ private sealed interface Confirm {
 /** The run's content, used on its own screen and next to the list on wide screens. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun RunDetail(repository: String, runId: Long, attempt: Int?, main: MainViewModel, modifier: Modifier = Modifier) {
+fun RunDetail(repository: String, runId: Long, attempt: Int?, main: MainViewModel, modifier: Modifier = Modifier, onDeleted: () -> Unit = {}) {
     val model: RunViewModel = viewModel(key = "actions-run:$repository:$runId:$attempt") { RunViewModel(repository, runId, attempt) }
     val state by model.state.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf<Confirm?>(null) }
@@ -223,7 +223,7 @@ fun RunDetail(repository: String, runId: Long, attempt: Int?, main: MainViewMode
                 action = stringResource(R.string.actions_delete),
                 strong = true,
                 onDismiss = done,
-            ) { done(); model.deleteRun(); if (attempt == null) main.back() }
+            ) { done(); model.deleteRun(); onDeleted() }
             Confirm.Deployments -> DeploymentsDialog(state.deployments, onDismiss = done) { ids, approve, comment ->
                 done()
                 model.reviewDeployments(ids, approve, comment)
@@ -468,7 +468,7 @@ private fun JobRow(
             Column(Modifier.padding(start = 28.dp, end = 16.dp, bottom = 8.dp)) {
                 job.steps.forEach { step ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RunStateIcon(step.state, 16.dp)
+                        RunStateIcon(step.state, size = 16.dp)
                         Text(
                             step.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 10.dp),
