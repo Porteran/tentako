@@ -174,6 +174,51 @@
     <string name="repos_upload_to">Into %1$s on %2$s</string>
     <string name="repos_upload_too_large">%1$s – too large, over 1 MB</string>
     <string name="repos_wrap">Wrap lines</string>
+    <string name="repos_assets">Assets</string>
+    <string name="repos_branch_from">From %1$s (change)</string>
+    <string name="repos_clear_history">Clear history</string>
+    <string name="repos_clear_pins">Remove all pins</string>
+    <string name="repos_compare">Compare</string>
+    <string name="repos_create">Create</string>
+    <string name="repos_default">Default</string>
+    <string name="repos_delete_branch">Delete branch</string>
+    <string name="repos_delete_branch_text">The branch is deleted in %1$s. Its commits stay reachable from pull requests that use them.</string>
+    <string name="repos_delete_branch_title">Delete branch %1$s?</string>
+    <string name="repos_download">Download</string>
+    <string name="repos_download_text">It opens in your browser, which saves it.</string>
+    <string name="repos_download_text_size">%1$s. It opens in your browser, which saves it.</string>
+    <string name="repos_download_title">Download %1$s?</string>
+    <string name="repos_forks">Forks</string>
+    <string name="repos_history_cleared">History cleared</string>
+    <string name="repos_latest">Latest</string>
+    <string name="repos_new_branch">New branch</string>
+    <string name="repos_new_pull">New pull request</string>
+    <string name="repos_new_release_web">New release on the web</string>
+    <string name="repos_no_pulls">No pull requests</string>
+    <string name="repos_no_releases">No releases yet</string>
+    <string name="repos_pins_cleared">Pins removed</string>
+    <string name="repos_prerelease">Pre-release</string>
+    <string name="repos_protected">Protected</string>
+    <string name="repos_set_code">Code</string>
+    <string name="repos_set_default_scope">Search first in</string>
+    <string name="repos_set_font">Text size: %1$d</string>
+    <string name="repos_set_highlight">Syntax colours</string>
+    <string name="repos_set_highlight_summary">Colours keywords, strings and comments</string>
+    <string name="repos_set_history">Remember searches and visited repositories</string>
+    <string name="repos_set_history_summary">Only on this device</string>
+    <string name="repos_set_search">Search</string>
+    <string name="repos_set_tab">Tab width</string>
+    <string name="repos_set_theme">Code colours</string>
+    <string name="repos_set_wrap_summary">Otherwise long lines scroll sideways</string>
+    <string name="repos_sort_long_running">Long-running</string>
+    <string name="repos_sort_oldest">Oldest</string>
+    <string name="repos_source_tar">Source code (tar.gz)</string>
+    <string name="repos_source_zip">Source code (zip)</string>
+    <string name="repos_stargazers">Stargazers</string>
+    <string name="repos_theme_app">Like the app</string>
+    <string name="repos_theme_dark">GitHub dark</string>
+    <string name="repos_theme_light">GitHub light</string>
+    <string name="repos_verified">Verified</string>
     <plurals name="repos_comments">
         <item quantity="one">%1$d comment</item>
         <item quantity="other">%1$d comments</item>
@@ -185,5 +230,13 @@
     <plurals name="repos_upload_count">
         <item quantity="one">Commit %1$d file</item>
         <item quantity="other">Commit %1$d files</item>
+    </plurals>
+    <plurals name="repos_contributions">
+        <item quantity="one">%1$d contribution</item>
+        <item quantity="other">%1$d contributions</item>
+    </plurals>
+    <plurals name="repos_downloads">
+        <item quantity="one">%1$d download</item>
+        <item quantity="other">%1$d downloads</item>
     </plurals>
 </resources>

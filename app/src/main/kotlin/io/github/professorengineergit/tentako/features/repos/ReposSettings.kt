@@ -114,6 +114,8 @@ object ReposHistory {
 
     fun clearHistory() = save(current.value.copy(searches = emptyList(), visited = emptyList()))
 
+    fun clearPins() = save(current.value.copy(pinned = emptyList()))
+
     fun clearSearches() = save(current.value.copy(searches = emptyList()))
 
     private fun save(next: State) {
