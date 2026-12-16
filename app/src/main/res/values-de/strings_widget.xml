@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_graph_name">Beitragsgrafik</string>
+    <string name="widget_graph_picker">Deine GitHub-Beiträge oder die von anderen auf einen Blick</string>
+    <string name="widget_inbox_name">GitHub-Posteingang</string>
+    <string name="widget_inbox_picker">Ungelesene Benachrichtigungen, die für dich zuerst</string>
+    <string name="widget_reviews_name">Reviews</string>
+    <string name="widget_reviews_picker">Pull Requests, die auf dein Review warten</string>
+
+    <string name="widget_updated_minutes">Stand: vor %1$d Min.</string>
+    <string name="widget_updated_hours">Stand: vor %1$d Std.</string>
+    <string name="widget_updated_days">Stand: vor %1$d Tg.</string>
+    <string name="widget_sign_in">Melde dich bei Tentako an</string>
+    <string name="widget_sign_in_text">Dann erscheint hier dein GitHub.</string>
+    <string name="widget_loading">Wird geladen…</string>
+    <string name="widget_waiting">Erscheint, sobald du online bist</string>
+
+    <string name="widget_you">Du</string>
+    <string name="widget_user_not_found">Es gibt keinen GitHub-Nutzer namens %1$s</string>
+    <string name="widget_graph_description">Beitragsgrafik von %1$s</string>
+    <plurals name="widget_total_year">
+        <item quantity="one">%1$s Beitrag im letzten Jahr</item>
+        <item quantity="other">%1$s Beiträge im letzten Jahr</item>
+    </plurals>
+    <plurals name="widget_total_weeks">
+        <item quantity="one">%1$s Beitrag in %2$d Wochen</item>
+        <item quantity="other">%1$s Beiträge in %2$d Wochen</item>
+    </plurals>
+
+    <string name="widget_inbox_title">Posteingang</string>
+    <string name="widget_inbox_empty">Alles erledigt</string>
+    <string name="widget_inbox_empty_text">Keine ungelesenen Benachrichtigungen</string>
+    <string name="widget_reason_review">Review</string>
+    <string name="widget_reason_mention">Erwähnt</string>
+    <string name="widget_reason_assign">Zugewiesen</string>
+
+    <string name="widget_reviews_none">Keine Reviews offen</string>
+    <plurals name="widget_reviews_count">
+        <item quantity="one">Review wartet auf dich</item>
+        <item quantity="other">Reviews warten auf dich</item>
+    </plurals>
+
+    <string name="widget_config_add">Widget hinzufügen</string>
+    <string name="widget_config_save">Speichern</string>
+    <string name="widget_config_people">Wessen Beiträge</string>
+    <string name="widget_config_signed_out">Melde dich bei Tentako an, um Beiträge zu sehen. GitHub zeigt sie nur angemeldeten Apps.</string>
+    <string name="widget_config_me">Du (%1$s)</string>
+    <string name="widget_config_remove">%1$s entfernen</string>
+    <string name="widget_config_add_person">GitHub-Nutzer hinzufügen</string>
+    <string name="widget_config_login_hint">octocat</string>
+    <string name="widget_config_add_me">Dein eigenes Konto hinzufügen</string>
+    <string name="widget_config_invalid">Das ist kein GitHub-Nutzername</string>
+    <string name="widget_config_duplicate">Schon in der Liste</string>
+    <string name="widget_config_period">Zeitraum</string>
+    <string name="widget_period_year">1 Jahr</string>
+    <plurals name="widget_period_weeks">
+        <item quantity="one">%1$d Woche</item>
+        <item quantity="other">%1$d Wochen</item>
+    </plurals>
+    <string name="widget_config_period_note">Ein schmales Widget zeigt die letzten Wochen, die hineinpassen.</string>
+    <string name="widget_config_colors">Farben</string>
+    <string name="widget_colors_github">GitHub-Grün</string>
+    <string name="widget_colors_dynamic">Hintergrundbild</string>
+    <string name="widget_colors_mono">Einfarbig</string>
+    <string name="widget_config_show">Anzeigen</string>
+    <string name="widget_config_show_total">Anzahl der Beiträge</string>
+    <string name="widget_config_show_login">Nutzername</string>
+</resources>

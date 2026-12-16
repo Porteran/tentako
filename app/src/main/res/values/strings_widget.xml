@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker -->
+    <string name="widget_graph_name">Contribution graph</string>
+    <string name="widget_graph_picker">Your GitHub contributions, or anyone else\'s, at a glance</string>
+    <string name="widget_inbox_name">GitHub inbox</string>
+    <string name="widget_inbox_picker">Unread notifications, the ones that need you first</string>
+    <string name="widget_reviews_name">Reviews</string>
+    <string name="widget_reviews_picker">Pull requests waiting for your review</string>
+    <string name="widget_preview_count" translatable="false">3</string>
+
+    <!-- Shared -->
+    <string name="widget_updated_minutes">Updated %1$d min ago</string>
+    <string name="widget_updated_hours">Updated %1$d h ago</string>
+    <string name="widget_updated_days">Updated %1$d d ago</string>
+    <string name="widget_sign_in">Sign in to Tentako</string>
+    <string name="widget_sign_in_text">Then your GitHub shows up here.</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_waiting">Shows up once you\'re online</string>
+
+    <!-- Contribution graph -->
+    <string name="widget_you">You</string>
+    <string name="widget_user_not_found">There is no GitHub user named %1$s</string>
+    <string name="widget_graph_description">Contribution graph of %1$s</string>
+    <plurals name="widget_total_year">
+        <item quantity="one">%1$s contribution in the last year</item>
+        <item quantity="other">%1$s contributions in the last year</item>
+    </plurals>
+    <plurals name="widget_total_weeks">
+        <item quantity="one">%1$s contribution in %2$d weeks</item>
+        <item quantity="other">%1$s contributions in %2$d weeks</item>
+    </plurals>
+
+    <!-- Inbox -->
+    <string name="widget_inbox_title">Inbox</string>
+    <string name="widget_inbox_empty">All caught up</string>
+    <string name="widget_inbox_empty_text">No unread notifications</string>
+    <string name="widget_reason_review">Review</string>
+    <string name="widget_reason_mention">Mention</string>
+    <string name="widget_reason_assign">Assigned</string>
+
+    <!-- Reviews -->
+    <string name="widget_reviews_none">No reviews waiting</string>
+    <plurals name="widget_reviews_count">
+        <item quantity="one">review waiting for you</item>
+        <item quantity="other">reviews waiting for you</item>
+    </plurals>
+
+    <!-- Configuration -->
+    <string name="widget_config_add">Add widget</string>
+    <string name="widget_config_save">Save</string>
+    <string name="widget_config_people">Whose contributions</string>
+    <string name="widget_config_signed_out">Sign in to Tentako to show contributions. GitHub only shares them with signed-in apps.</string>
+    <string name="widget_config_me">You (%1$s)</string>
+    <string name="widget_config_remove">Remove %1$s</string>
+    <string name="widget_config_add_person">Add a GitHub user</string>
+    <string name="widget_config_login_hint">octocat</string>
+    <string name="widget_config_add_me">Add your own account</string>
+    <string name="widget_config_invalid">That is not a GitHub user name</string>
+    <string name="widget_config_duplicate">Already in the list</string>
+    <string name="widget_config_period">Period</string>
+    <string name="widget_period_year">1 year</string>
+    <plurals name="widget_period_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <string name="widget_config_period_note">A narrow widget shows the most recent weeks that fit.</string>
+    <string name="widget_config_colors">Colours</string>
+    <string name="widget_colors_github">GitHub green</string>
+    <string name="widget_colors_dynamic">Wallpaper</string>
+    <string name="widget_colors_mono">Monochrome</string>
+    <string name="widget_config_show">Show</string>
+    <string name="widget_config_show_total">Number of contributions</string>
+    <string name="widget_config_show_login">User name</string>
+</resources>

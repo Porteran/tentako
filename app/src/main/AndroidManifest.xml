@@ -51,5 +51,44 @@
         <receiver
             android:name=".background.NotificationActions"
             android:exported="false" />
+
+        <!-- Home screen widgets -->
+        <activity
+            android:name=".widget.ContributionConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".widget.ContributionWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_graph_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_graph" />
+        </receiver>
+        <receiver
+            android:name=".widget.InboxWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_inbox_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_inbox" />
+        </receiver>
+        <receiver
+            android:name=".widget.ReviewsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_reviews_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_reviews" />
+        </receiver>
     </application>
 </manifest>
