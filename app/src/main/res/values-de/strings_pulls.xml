@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pulls_change_review">Review</string>
+    <string name="pulls_change_comment">Zeilenkommentar</string>
+    <string name="pulls_change_reply">Antwort</string>
+    <string name="pulls_change_resolve">Unterhaltung auflösen</string>
+    <string name="pulls_change_viewed">Angesehene Dateien</string>
+    <string name="pulls_change_merge">Mergen</string>
+    <string name="pulls_change_auto_merge">Auto-Merge</string>
+    <string name="pulls_change_update_branch">Branch aktualisieren</string>
+    <string name="pulls_change_draft">Entwurfsstatus</string>
+    <string name="pulls_change_reviewers">Reviewer</string>
+    <string name="pulls_change_delete_branch">Branch löschen</string>
+    <string name="pulls_change_create">Neuer Pull Request</string>
+    <string name="pulls_change_labels">Labels</string>
+    <string name="pulls_discard">Verwerfen</string>
+
+    <string name="pulls_check_success">Bestanden</string>
+    <string name="pulls_check_failure">Fehlgeschlagen</string>
+    <string name="pulls_check_pending">Läuft</string>
+    <string name="pulls_check_neutral">Neutral</string>
+    <string name="pulls_check_skipped">Übersprungen</string>
+    <string name="pulls_check_cancelled">Abgebrochen</string>
+    <string name="pulls_duration_seconds">%1$d s</string>
+    <string name="pulls_duration_minutes">%1$d min %2$d s</string>
+    <string name="pulls_duration_hours">%1$d h %2$d min</string>
+
+    <string name="pulls_review_approved">Genehmigt</string>
+    <string name="pulls_review_changes">Änderungen angefordert</string>
+    <string name="pulls_review_commented">Kommentiert</string>
+    <string name="pulls_review_dismissed">Verworfen</string>
+    <string name="pulls_review_pending">Review ausstehend</string>
+
+    <string name="pulls_copied">Kopiert</string>
+    <string name="pulls_snack_merging">Wird gemergt …</string>
+    <string name="pulls_snack_auto_merge_on">Auto-Merge eingeschaltet</string>
+    <string name="pulls_snack_auto_merge_off">Auto-Merge ausgeschaltet</string>
+    <string name="pulls_snack_updating">Branch wird aktualisiert …</string>
+    <string name="pulls_snack_to_draft">In Entwurf umgewandelt</string>
+    <string name="pulls_snack_ready">Bereit für Review</string>
+    <string name="pulls_snack_reviewers">Review angefragt</string>
+    <string name="pulls_snack_reviewer_removed">Reviewer entfernt</string>
+    <string name="pulls_snack_branch_deleted">Branch wird gelöscht …</string>
+    <string name="pulls_snack_review_sent">Review wird abgeschickt …</string>
+
+    <string name="pulls_forbidden_text">Deinem Token fehlt vielleicht ein Scope, oder die Organisation verlangt Single Sign-On. Die Seite auf GitHub geht in beiden Fällen.</string>
+</resources>

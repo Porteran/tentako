@@ -1,0 +1,11 @@
+{
+  "state": "failure",
+  "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+  "total_count": 2,
+  "statuses": [
+    { "id": 1, "state": "success", "description": "Coverage 84%", "target_url": "https://cov.example.com/1", "context": "coverage",
+      "created_at": "2026-12-11T10:00:00Z", "updated_at": "2026-12-11T10:01:00Z" },
+    { "id": 2, "state": "pending", "description": "Waiting", "target_url": null, "context": "license/cla",
+      "created_at": "2026-12-11T10:00:00Z", "updated_at": "2026-12-11T10:00:00Z" }
+  ]
+}

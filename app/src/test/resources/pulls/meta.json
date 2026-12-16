@@ -1,0 +1,10 @@
+{"data":{"repository":{"pullRequest":{
+  "reviewThreads":{"nodes":[
+    {"id":"PRRT_10","isResolved":true,"isOutdated":false,"viewerCanResolve":false,"viewerCanUnresolve":true,"comments":{"nodes":[{"databaseId":10}]}},
+    {"id":"PRRT_12","isResolved":false,"isOutdated":false,"viewerCanResolve":true,"viewerCanUnresolve":false,"comments":{"nodes":[{"databaseId":12}]}}
+  ]},
+  "files":{"nodes":[
+    {"path":"README.md","viewerViewedState":"VIEWED"},
+    {"path":"docs/ARCHITECTURE.md","viewerViewedState":"DISMISSED"}
+  ]}
+}}}}
