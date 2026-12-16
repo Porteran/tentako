@@ -23,4 +23,12 @@ class NotificationParsingTest {
         assertNull(n.number)
         assertEquals("https://github.com/octo/repo/actions", n.webUrl)
     }
+
+    @Test fun ciNotificationsOpenTheRunsOfTheirBranch() {
+        assertEquals(
+            "https://github.com/o/r/actions?query=branch%3Afeature%2Fx",
+            GitHubApi.actionsUrl("https://github.com/o/r", "CI workflow run failed for feature/x branch"),
+        )
+        assertEquals("https://github.com/o/r/actions", GitHubApi.actionsUrl("https://github.com/o/r", "Something else"))
+    }
 }

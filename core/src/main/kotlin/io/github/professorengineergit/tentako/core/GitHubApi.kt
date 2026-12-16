@@ -286,6 +286,16 @@ class GitHubApi(
             else -> 0
         }
 
+        /**
+         * GitHub gives no run address for CI notifications. The title ("CI workflow run failed for
+         * main branch") names the branch, so at least the runs of that branch open.
+         */
+        internal fun actionsUrl(base: String, title: String): String {
+            val branch = Regex("""for (\S+) branch$""").find(title.trim())?.groupValues?.get(1)
+                ?: return "$base/actions"
+            return "$base/actions?query=" + java.net.URLEncoder.encode("branch:$branch", "UTF-8")
+        }
+
         internal fun nextLink(header: String?): String? = header?.split(',')
             ?.map { it.trim() }
             ?.firstOrNull { it.endsWith("rel=\"next\"") }
@@ -328,7 +338,7 @@ class GitHubApi(
                         kind == SubjectKind.ISSUE && number != null -> "$base/issues/$number"
                         kind == SubjectKind.RELEASE -> "$base/releases"
                         kind == SubjectKind.DISCUSSION -> "$base/discussions"
-                        kind == SubjectKind.CHECK_SUITE -> "$base/actions"
+                        kind == SubjectKind.CHECK_SUITE -> actionsUrl(base, dto.subject.title)
                         else -> base
                     },
                 )
