@@ -188,7 +188,7 @@ fun <T> PickerSheet(
     supporting: (T) -> String? = { null },
 ) {
     var items by remember { mutableStateOf<List<T>?>(null) }
-    var failure by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<io.github.professorengineergit.tentako.ui.Problem?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by remember { mutableStateOf(selected) }
@@ -201,7 +201,7 @@ fun <T> PickerSheet(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failure = e.problem(context).let { p -> if (p.arg == null) context.getString(p.text) else context.getString(p.text, p.arg) }
+            failure = e.problem(context)
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -223,7 +223,7 @@ fun <T> PickerSheet(
         val list = items
         when {
             list == null && problemText != null -> Column(Modifier.padding(20.dp)) {
-                Text(problemText, color = MaterialTheme.colorScheme.error)
+                Text(problemText.message(), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
             }
             list == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }

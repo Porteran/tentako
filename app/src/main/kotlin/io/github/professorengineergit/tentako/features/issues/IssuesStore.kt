@@ -1,6 +1,7 @@
 package io.github.professorengineergit.tentako.features.issues
 
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.core.Loaded
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,23 +29,33 @@ import kotlinx.serialization.json.put
  * screens show them at once; once sent, the thread details are asked for again.
  */
 object IssuesStore {
-    private val graph = AppGraph
+    private val graph get() = AppGraph
     private val demo get() = graph.session.demo
 
     fun key(repository: String, number: Int) = "$repository#$number"
 
     // Who is signed in
 
-    private val viewerLogin = MutableStateFlow<String?>(null)
+    // Kept between launches, so comment menus know "own" comments from the first frame.
+    private val prefs by lazy { graph.context.getSharedPreferences("issues_account", android.content.Context.MODE_PRIVATE) }
+    private val viewerLogin = MutableStateFlow(if (graph.session.demo) IssuesDemo.VIEWER else prefs.getString("viewer", null))
     val viewer: StateFlow<String?> = viewerLogin.asStateFlow()
+    @Volatile private var viewerLoading = false
 
     fun loadViewer() {
-        if (viewerLogin.value != null) return
+        if (viewerLogin.value != null || viewerLoading) return
         if (demo) {
             viewerLogin.value = IssuesDemo.VIEWER
             return
         }
-        graph.scope.launch { runCatching { graph.api.viewer() }.onSuccess { viewerLogin.value = it } }
+        viewerLoading = true
+        graph.scope.launch {
+            runCatching { graph.api.viewer() }.onSuccess { login ->
+                viewerLogin.value = login
+                prefs.edit { putString("viewer", login) }
+            }
+            viewerLoading = false
+        }
     }
 
     private val permissions = mutableMapOf<String, Permission>()
@@ -66,7 +78,8 @@ object IssuesStore {
     init {
         // Another account (or the demo) must not see what was cached for the previous one.
         graph.scope.launch {
-            graph.session.state.collect {
+            graph.session.state.drop(1).collect {
+                prefs.edit { remove("viewer") }
                 viewerLogin.value = null
                 permissions.clear()
                 metas.value = emptyMap()
