@@ -1,0 +1,365 @@
+package io.github.professorengineergit.tentako.features.issues
+
+import io.github.professorengineergit.tentako.core.GitHubApi
+import io.github.professorengineergit.tentako.core.ItemState
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Turns GitHub's answers into this feature's models. Pure, so it is tested with real-shaped fixtures. */
+object IssuesParsing {
+    private val json = GitHubApi.decoder
+
+    private fun millis(iso: String?): Long? = iso?.let { runCatching { GitHubApi.time(it) }.getOrNull() }
+
+    private fun state(state: String?, reason: String? = null, merged: Boolean = false, isPull: Boolean = false): ItemState =
+        when (state?.uppercase()) {
+            "OPEN" -> ItemState.OPEN
+            "MERGED" -> ItemState.MERGED
+            "CLOSED" -> when {
+                isPull && merged -> ItemState.MERGED
+                reason?.lowercase() == "not_planned" -> ItemState.NOT_PLANNED
+                else -> ItemState.CLOSED
+            }
+            else -> ItemState.UNKNOWN
+        }
+
+    // Thread details (GraphQL)
+
+    const val META_FIELDS = "assignees(first: 20) { nodes { login avatarUrl } } " +
+        "labels(first: 50) { nodes { name color description } } " +
+        "milestone { number title dueOn state } " +
+        "participants(first: 30) { totalCount nodes { login avatarUrl } } " +
+        "reactionGroups { content viewerHasReacted reactors { totalCount } } " +
+        "comments(last: 100) { nodes { id databaseId isMinimized minimizedReason viewerCanMinimize " +
+        "reactionGroups { content viewerHasReacted reactors { totalCount } } } }"
+
+    const val META_QUERY = "query(\$owner: String!, \$name: String!, \$number: Int!) { repository(owner: \$owner, name: \$name) { " +
+        "id viewerPermission issueOrPullRequest(number: \$number) { __typename " +
+        "... on Issue { id locked activeLockReason viewerSubscription isPinned $META_FIELDS " +
+        "closedByPullRequestsReferences(first: 10, includeClosedPrs: true) { nodes { number title state merged repository { nameWithOwner } } } } " +
+        "... on PullRequest { id locked activeLockReason viewerSubscription $META_FIELDS " +
+        "closingIssuesReferences(first: 10) { nodes { number title state stateReason repository { nameWithOwner } } } } } } }"
+
+    /** Asked separately: needs newer GitHub features or extra token scopes, and may fail alone. */
+    const val TYPES_QUERY = "query(\$owner: String!, \$name: String!, \$number: Int!) { repository(owner: \$owner, name: \$name) { " +
+        "issueTypes(first: 25) { nodes { name color description } } " +
+        "issueOrPullRequest(number: \$number) { ... on Issue { issueType { name color description } } } } }"
+
+    const val PROJECTS_QUERY = "query(\$owner: String!, \$name: String!, \$number: Int!) { repository(owner: \$owner, name: \$name) { " +
+        "issueOrPullRequest(number: \$number) { " +
+        "... on Issue { projectItems(first: 10) { nodes { project { title url } fieldValueByName(name: \"Status\") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } " +
+        "... on PullRequest { projectItems(first: 10) { nodes { project { title url } fieldValueByName(name: \"Status\") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } } }"
+
+    fun parseMeta(body: String, repository: String): ThreadMeta {
+        val repo = json.decodeFromString<GqlResponse>(body).data?.repository ?: error("No repository in answer")
+        val item = repo.issueOrPullRequest ?: error("No issue in answer")
+        val isPull = item.typename == "PullRequest"
+        val linked = (item.closedByPullRequestsReferences ?: item.closingIssuesReferences)?.nodes.orEmpty().map {
+            LinkedItem(
+                repository = it.repository?.nameWithOwner ?: repository,
+                number = it.number,
+                title = it.title,
+                state = state(it.state, it.stateReason, it.merged, isPull = !isPull),
+                isPullRequest = !isPull,
+            )
+        }
+        return ThreadMeta(
+            nodeId = item.id,
+            repositoryId = repo.id,
+            isPullRequest = isPull,
+            permission = Permission.of(repo.viewerPermission),
+            assignees = item.assignees?.nodes.orEmpty().map { Person(it.login, it.avatarUrl.orEmpty()) },
+            labels = item.labels?.nodes.orEmpty().map { LabelInfo(it.name, it.color, it.description.orEmpty()) },
+            milestone = item.milestone?.let { MilestoneInfo(it.number, it.title, millis(it.dueOn), it.state != "CLOSED") },
+            linked = linked,
+            participants = item.participants?.nodes.orEmpty().map { Person(it.login, it.avatarUrl.orEmpty()) },
+            participantCount = item.participants?.totalCount ?: 0,
+            subscription = Subscription.entries.firstOrNull { it.name == item.viewerSubscription } ?: Subscription.UNSUBSCRIBED,
+            locked = item.locked,
+            lockReason = item.activeLockReason?.lowercase()?.replace('_', ' '),
+            pinned = item.isPinned,
+            reactions = reactions(item.reactionGroups),
+            comments = item.comments?.nodes.orEmpty().filter { it.databaseId != null }.associate {
+                it.databaseId!! to CommentExtra(it.id, reactions(it.reactionGroups), it.isMinimized, it.minimizedReason, it.viewerCanMinimize)
+            },
+        )
+    }
+
+    private fun reactions(groups: List<GqlReactionGroup>?): Reactions {
+        val counts = mutableMapOf<Reaction, Int>()
+        val mine = mutableSetOf<Reaction>()
+        groups.orEmpty().forEach { group ->
+            val reaction = Reaction.entries.firstOrNull { it.name == group.content } ?: return@forEach
+            val count = group.reactors?.totalCount ?: 0
+            if (count > 0) counts[reaction] = count
+            if (group.viewerHasReacted) mine += reaction
+        }
+        return Reactions(counts, mine)
+    }
+
+    /** The repository's issue types and the issue's own. */
+    fun parseTypes(body: String): Pair<List<IssueTypeInfo>, IssueTypeInfo?> {
+        val repo = json.decodeFromString<GqlResponse>(body).data?.repository
+        val types = repo?.issueTypes?.nodes.orEmpty().map { IssueTypeInfo(it.name, it.color.orEmpty(), it.description.orEmpty()) }
+        val own = repo?.issueOrPullRequest?.issueType?.let { IssueTypeInfo(it.name, it.color.orEmpty(), it.description.orEmpty()) }
+        return types to own
+    }
+
+    fun parseProjects(body: String): List<ProjectStatus> =
+        json.decodeFromString<GqlResponse>(body).data?.repository?.issueOrPullRequest?.projectItems?.nodes.orEmpty().mapNotNull { node ->
+            node.project?.let { ProjectStatus(it.title, node.fieldValueByName?.name, it.url) }
+        }
+
+    // REST lists
+
+    fun parseLabels(body: String): List<LabelInfo> =
+        json.decodeFromString<List<LabelDto>>(body).map { LabelInfo(it.name, it.color, it.description.orEmpty()) }
+
+    fun parseUsers(body: String): List<Person> = json.decodeFromString<List<UserDto>>(body).map { Person(it.login, it.avatarUrl.orEmpty()) }
+
+    fun parseMilestones(body: String): List<MilestoneInfo> =
+        json.decodeFromString<List<MilestoneDto>>(body).map { MilestoneInfo(it.number, it.title, millis(it.dueOn), it.state == "open") }
+
+    /** Admin, maintain, push (write), triage or pull (read), from `GET /repos/{o}/{r}`. */
+    fun parsePermission(body: String): Permission {
+        val p = json.decodeFromString<RepoDto>(body).permissions ?: return Permission.NONE
+        return when {
+            p.admin -> Permission.ADMIN
+            p.maintain -> Permission.MAINTAIN
+            p.push -> Permission.WRITE
+            p.triage -> Permission.TRIAGE
+            p.pull -> Permission.READ
+            else -> Permission.NONE
+        }
+    }
+
+    fun parseRepos(body: String): List<RepoChoice> =
+        json.decodeFromString<List<RepoDto>>(body).filter { it.hasIssues }.map { RepoChoice(it.fullName, it.nodeId, it.private) }
+
+    data class RawIssue(val title: String, val body: String, val nodeId: String, val author: String)
+
+    fun parseIssue(body: String): RawIssue = json.decodeFromString<IssueDto>(body).let {
+        RawIssue(it.title, it.body.orEmpty(), it.nodeId, it.user?.login ?: "ghost")
+    }
+
+    data class RawComment(val id: Long, val author: String, val body: String, val createdAt: Long, val url: String, val nodeId: String)
+
+    fun parseComment(body: String): RawComment = json.decodeFromString<CommentDto>(body).let {
+        RawComment(it.id, it.user?.login ?: "ghost", it.body.orEmpty(), millis(it.createdAt) ?: 0, it.htmlUrl, it.nodeId)
+    }
+
+    /** Created issues by the viewer, newest first; used to find an issue we just created. */
+    fun parseIssueNumbers(body: String): List<Pair<Int, String>> =
+        json.decodeFromString<List<IssueDto>>(body).filter { it.pullRequest == null }.map { it.number to it.title }
+
+    fun parseSearch(body: String): SearchPage {
+        val dto = json.decodeFromString<SearchDto>(body)
+        return SearchPage(dto.totalCount, dto.items.filter { it.pullRequest == null }.map { it.row() })
+    }
+
+    private fun IssueDto.row() = IssueRow(
+        repository = repositoryUrl?.substringAfter("/repos/").orEmpty(),
+        number = number,
+        title = title,
+        state = state(state, stateReason),
+        author = user?.login ?: "ghost",
+        labels = labels.map { LabelInfo(it.name, it.color, it.description.orEmpty()) },
+        assignees = assignees.map { Person(it.login, it.avatarUrl.orEmpty()) },
+        milestone = milestone?.title,
+        comments = comments,
+        createdAt = millis(createdAt) ?: 0,
+        updatedAt = millis(updatedAt) ?: 0,
+        body = body.orEmpty(),
+    )
+
+    /** Files of `.github/ISSUE_TEMPLATE`, from the contents API. */
+    fun parseDirectory(body: String): List<String> =
+        json.decodeFromString<List<ContentDto>>(body).filter { it.type == "file" }.map { it.name }.sorted()
+
+    fun parseSavedReplies(body: String): List<Snippet> =
+        json.decodeFromString<GqlResponse>(body).data?.viewer?.savedReplies?.nodes.orEmpty().map { Snippet(it.title, it.body, it.id) }
+
+    fun parseNodeId(body: String): Pair<String, String>? =
+        json.decodeFromString<GqlResponse>(body).data?.repository?.issue?.let { it.id to it.title }
+
+    // Timeline (REST)
+
+    fun parseTimeline(body: String): List<TimelineEvent> = json.decodeFromString<List<TimelineDto>>(body).mapNotNull { e ->
+        val kind = e.event ?: return@mapNotNull null
+        val actor = e.actor?.login ?: e.user?.login ?: e.author?.name ?: "ghost"
+        val at = millis(e.createdAt ?: e.submittedAt ?: e.author?.date) ?: return@mapNotNull null
+        when (kind) {
+            "labeled", "unlabeled" -> TimelineEvent(kind, actor, at, e.label?.name.orEmpty(), e.label?.color.orEmpty())
+            "assigned", "unassigned" -> TimelineEvent(kind, actor, at, e.assignee?.login.orEmpty())
+            "milestoned", "demilestoned" -> TimelineEvent(kind, actor, at, e.milestone?.title.orEmpty())
+            "renamed" -> TimelineEvent(kind, actor, at, e.rename?.to.orEmpty(), e.rename?.from.orEmpty())
+            "closed" -> TimelineEvent(kind, actor, at, e.stateReason.orEmpty(), e.commitId?.take(7).orEmpty())
+            "reopened", "locked", "unlocked", "pinned", "unpinned", "merged", "head_ref_deleted", "head_ref_restored",
+            "convert_to_draft", "ready_for_review", "transferred", "marked_as_duplicate", "unmarked_as_duplicate",
+            "connected", "disconnected", "mentioned", "subscribed", "unsubscribed", "base_ref_force_pushed",
+            "head_ref_force_pushed", "comment_deleted",
+            -> TimelineEvent(kind, actor, at, e.lockReason.orEmpty(), e.commitId?.take(7).orEmpty())
+            "referenced" -> TimelineEvent(kind, actor, at, e.commitId?.take(7).orEmpty(), url = e.commitUrl?.replace("api.github.com/repos", "github.com")?.replace("/commits/", "/commit/"))
+            "cross-referenced" -> {
+                val issue = e.source?.issue ?: return@mapNotNull null
+                val repo = issue.repository?.fullName ?: issue.repositoryUrl?.substringAfter("/repos/").orEmpty()
+                TimelineEvent(kind, actor, at, "$repo#${issue.number}", issue.title, issue.htmlUrl)
+            }
+            "review_requested", "review_request_removed" ->
+                TimelineEvent(kind, actor, at, e.requestedReviewer?.login ?: e.requestedTeam?.name.orEmpty())
+            "reviewed" -> TimelineEvent(kind, actor, at, e.state?.lowercase().orEmpty(), e.body.orEmpty(), e.htmlUrl)
+            "commented" -> TimelineEvent(kind, actor, at, "", e.body.orEmpty(), e.htmlUrl)
+            "committed" -> TimelineEvent(kind, actor, at, e.sha?.take(7).orEmpty(), e.message?.lineSequence()?.firstOrNull().orEmpty(), e.htmlUrl)
+            "issue_type_added", "issue_type_changed", "issue_type_removed" ->
+                TimelineEvent(kind, actor, at, e.issueType?.name.orEmpty(), e.prevIssueType?.name.orEmpty())
+            else -> TimelineEvent(kind, actor, at)
+        }
+    }
+
+    // GraphQL answers
+
+    @Serializable private data class GqlResponse(val data: GqlData? = null)
+    @Serializable private data class GqlData(val repository: GqlRepository? = null, val viewer: GqlViewer? = null)
+    @Serializable private data class GqlViewer(val savedReplies: GqlNodes<GqlSavedReply>? = null)
+    @Serializable private data class GqlSavedReply(val id: String = "", val title: String = "", val body: String = "")
+    @Serializable private data class GqlRepository(
+        val id: String = "",
+        val viewerPermission: String? = null,
+        val issueOrPullRequest: GqlItem? = null,
+        val issueTypes: GqlNodes<GqlType>? = null,
+        val issue: GqlIssueRef? = null,
+    )
+    @Serializable private data class GqlIssueRef(val id: String, val title: String = "")
+    @Serializable private data class GqlNodes<T>(val nodes: List<T> = emptyList(), val totalCount: Int = 0)
+    @Serializable private data class GqlUser(val login: String, val avatarUrl: String? = null)
+    @Serializable private data class GqlLabel(val name: String, val color: String = "888888", val description: String? = null)
+    @Serializable private data class GqlMilestone(val number: Int, val title: String, val dueOn: String? = null, val state: String? = null)
+    @Serializable private data class GqlCount(val totalCount: Int = 0)
+    @Serializable private data class GqlReactionGroup(val content: String, val viewerHasReacted: Boolean = false, val reactors: GqlCount? = null)
+    @Serializable private data class GqlComment(
+        val id: String,
+        val databaseId: Long? = null,
+        val isMinimized: Boolean = false,
+        val minimizedReason: String? = null,
+        val viewerCanMinimize: Boolean = false,
+        val reactionGroups: List<GqlReactionGroup>? = null,
+    )
+    @Serializable private data class GqlRepoName(val nameWithOwner: String)
+    @Serializable private data class GqlLinked(
+        val number: Int,
+        val title: String,
+        val state: String? = null,
+        val stateReason: String? = null,
+        val merged: Boolean = false,
+        val repository: GqlRepoName? = null,
+    )
+    @Serializable private data class GqlType(val name: String, val color: String? = null, val description: String? = null)
+    @Serializable private data class GqlProject(val title: String, val url: String = "")
+    @Serializable private data class GqlFieldValue(val name: String? = null)
+    @Serializable private data class GqlProjectItem(val project: GqlProject? = null, val fieldValueByName: GqlFieldValue? = null)
+    @Serializable private data class GqlItem(
+        @SerialName("__typename") val typename: String = "Issue",
+        val id: String = "",
+        val locked: Boolean = false,
+        val activeLockReason: String? = null,
+        val viewerSubscription: String? = null,
+        val isPinned: Boolean = false,
+        val assignees: GqlNodes<GqlUser>? = null,
+        val labels: GqlNodes<GqlLabel>? = null,
+        val milestone: GqlMilestone? = null,
+        val participants: GqlNodes<GqlUser>? = null,
+        val reactionGroups: List<GqlReactionGroup>? = null,
+        val comments: GqlNodes<GqlComment>? = null,
+        val closedByPullRequestsReferences: GqlNodes<GqlLinked>? = null,
+        val closingIssuesReferences: GqlNodes<GqlLinked>? = null,
+        val issueType: GqlType? = null,
+        val projectItems: GqlNodes<GqlProjectItem>? = null,
+    )
+
+    // REST answers
+
+    @Serializable private data class UserDto(val login: String, @SerialName("avatar_url") val avatarUrl: String? = null)
+    @Serializable private data class LabelDto(val name: String, val color: String = "888888", val description: String? = null)
+    @Serializable private data class MilestoneDto(
+        val number: Int, val title: String, val state: String = "open", @SerialName("due_on") val dueOn: String? = null,
+    )
+    @Serializable private data class PermissionsDto(
+        val admin: Boolean = false, val maintain: Boolean = false, val push: Boolean = false, val triage: Boolean = false, val pull: Boolean = false,
+    )
+    @Serializable private data class RepoDto(
+        @SerialName("full_name") val fullName: String = "",
+        @SerialName("node_id") val nodeId: String = "",
+        val private: Boolean = false,
+        @SerialName("has_issues") val hasIssues: Boolean = true,
+        val permissions: PermissionsDto? = null,
+    )
+    @Serializable private data class PullRef(@SerialName("url") val url: String? = null)
+    @Serializable private data class IssueDto(
+        val number: Int = 0,
+        val title: String = "",
+        val state: String? = null,
+        @SerialName("state_reason") val stateReason: String? = null,
+        val body: String? = null,
+        val user: UserDto? = null,
+        val labels: List<LabelDto> = emptyList(),
+        val assignees: List<UserDto> = emptyList(),
+        val milestone: MilestoneDto? = null,
+        val comments: Int = 0,
+        @SerialName("created_at") val createdAt: String? = null,
+        @SerialName("updated_at") val updatedAt: String? = null,
+        @SerialName("repository_url") val repositoryUrl: String? = null,
+        @SerialName("pull_request") val pullRequest: PullRef? = null,
+        @SerialName("node_id") val nodeId: String = "",
+    )
+    @Serializable private data class SearchDto(@SerialName("total_count") val totalCount: Int = 0, val items: List<IssueDto> = emptyList())
+    @Serializable private data class CommentDto(
+        val id: Long,
+        val body: String? = null,
+        val user: UserDto? = null,
+        @SerialName("created_at") val createdAt: String? = null,
+        @SerialName("html_url") val htmlUrl: String = "",
+        @SerialName("node_id") val nodeId: String = "",
+    )
+    @Serializable private data class ContentDto(val name: String, val type: String = "file")
+
+    @Serializable private data class GitAuthor(val name: String? = null, val date: String? = null)
+    @Serializable private data class Rename(val from: String? = null, val to: String? = null)
+    @Serializable private data class TeamDto(val name: String? = null)
+    @Serializable private data class TypeRef(val name: String? = null)
+    @Serializable private data class SourceRepo(@SerialName("full_name") val fullName: String? = null)
+    @Serializable private data class SourceIssue(
+        val number: Int = 0,
+        val title: String = "",
+        @SerialName("html_url") val htmlUrl: String? = null,
+        val repository: SourceRepo? = null,
+        @SerialName("repository_url") val repositoryUrl: String? = null,
+    )
+    @Serializable private data class Source(val issue: SourceIssue? = null)
+    @Serializable private data class TimelineDto(
+        val event: String? = null,
+        val actor: UserDto? = null,
+        val user: UserDto? = null,
+        val author: GitAuthor? = null,
+        @SerialName("created_at") val createdAt: String? = null,
+        @SerialName("submitted_at") val submittedAt: String? = null,
+        val label: LabelDto? = null,
+        val assignee: UserDto? = null,
+        val milestone: MilestoneTitle? = null,
+        val rename: Rename? = null,
+        @SerialName("state_reason") val stateReason: String? = null,
+        @SerialName("commit_id") val commitId: String? = null,
+        @SerialName("commit_url") val commitUrl: String? = null,
+        val source: Source? = null,
+        @SerialName("requested_reviewer") val requestedReviewer: UserDto? = null,
+        @SerialName("requested_team") val requestedTeam: TeamDto? = null,
+        @SerialName("lock_reason") val lockReason: String? = null,
+        val state: String? = null,
+        val body: String? = null,
+        @SerialName("html_url") val htmlUrl: String? = null,
+        val sha: String? = null,
+        val message: String? = null,
+        @SerialName("issue_type") val issueType: TypeRef? = null,
+        @SerialName("prev_issue_type") val prevIssueType: TypeRef? = null,
+    )
+    @Serializable private data class MilestoneTitle(val title: String? = null)
+}
