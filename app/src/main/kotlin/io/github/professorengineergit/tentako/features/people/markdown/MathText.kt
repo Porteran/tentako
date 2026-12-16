@@ -30,6 +30,14 @@ object MathText {
         "log" to "log", "ln" to "ln", "sin" to "sin", "cos" to "cos", "tan" to "tan", "exp" to "exp",
         "lim" to "lim", "max" to "max", "min" to "min", "det" to "det", "gcd" to "gcd", "mod" to "mod",
     )
+    /** Relations and operators keep space around them, as TeX sets them. */
+    private val spaced = setOf(
+        "times", "cdot", "div", "pm", "mp", "leq", "le", "geq", "ge", "neq", "ne", "approx", "equiv", "sim", "propto",
+        "to", "rightarrow", "leftarrow", "Rightarrow", "Leftarrow", "leftrightarrow", "Leftrightarrow", "implies", "iff",
+        "mapsto", "in", "notin", "ni", "subset", "subseteq", "supset", "supseteq", "cup", "cap", "setminus", "land",
+        "wedge", "lor", "vee", "oplus", "otimes", "mid",
+    )
+    private val bigOperators = setOf("sum", "prod", "int", "oint", "lim", "log", "ln", "sin", "cos", "tan", "exp", "max", "min", "det", "gcd")
     private val blackboard = mapOf('R' to "ℝ", 'N' to "ℕ", 'Z' to "ℤ", 'Q' to "ℚ", 'C' to "ℂ", 'P' to "ℙ", 'H' to "ℍ")
     private val sup: Map<Char, String> = "0123456789+-=()ni".zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ").associate { it.first to it.second.toString() } + mapOf('a' to "ᵃ", 'b' to "ᵇ", 'c' to "ᶜ",
         'd' to "ᵈ", 'e' to "ᵉ", 'k' to "ᵏ", 'm' to "ᵐ", 'o' to "ᵒ", 'p' to "ᵖ", 't' to "ᵗ", 'x' to "ˣ", 'T' to "ᵀ")
@@ -49,6 +57,8 @@ object MathText {
                     if (end == start && end < s.length) end++ // \, \{ ...
                     val name = s.substring(start, end)
                     i = end
+                    // TeX ignores the space that ends a command name.
+                    if (name.firstOrNull()?.isLetter() == true) while (i < s.length && s[i] == ' ') i++
                     when (name) {
                         "frac", "dfrac", "tfrac" -> {
                             val (a, afterA) = group(s, i)
@@ -75,6 +85,8 @@ object MathText {
                             i = after
                         }
                         "left", "right", "big", "Big", "bigg", "Bigg", "displaystyle", "limits" -> Unit
+                        in spaced -> out.append(' ').append(symbols[name]).append(' ')
+                        in bigOperators -> out.append(symbols[name]).append(' ')
                         else -> out.append(symbols[name] ?: name)
                     }
                 }
@@ -85,7 +97,7 @@ object MathText {
                     val mapped = inner.map { ch -> table[ch] }
                     out.append(
                         if (mapped.all { it != null }) mapped.joinToString("")
-                        else (if (c == '^') "^" else "_") + wrap(inner),
+                        else (if (c == '^') "^" else "_") + (if (inner.length > 1) "($inner)" else inner),
                     )
                     i = after
                 }

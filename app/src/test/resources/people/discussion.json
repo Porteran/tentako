@@ -1,0 +1,27 @@
+{
+  "data": {
+    "repository": {
+      "discussion": {
+        "id": "D_kwDOABC", "number": 7, "title": "How do I draw diagrams?", "body": "Question body",
+        "createdAt": "2024-05-01T10:00:00Z", "upvoteCount": 4, "viewerHasUpvoted": true, "viewerCanUpvote": true,
+        "isAnswered": true, "locked": false, "author": { "login": "mona" },
+        "category": { "name": "Q&A", "emoji": ":pray:", "isAnswerable": true },
+        "reactionGroups": [
+          { "content": "THUMBS_UP", "reactors": { "totalCount": 3 } },
+          { "content": "CONFUSED", "reactors": { "totalCount": 0 } }
+        ],
+        "poll": null,
+        "comments": { "nodes": [
+          { "id": "DC_1", "body": "Use mermaid", "createdAt": "2024-05-01T11:00:00Z", "isAnswer": true, "upvoteCount": 2,
+            "viewerHasUpvoted": false, "viewerCanUpvote": true, "viewerCanMarkAsAnswer": false, "viewerCanUnmarkAsAnswer": true,
+            "author": null, "reactionGroups": [],
+            "replies": { "nodes": [
+              { "id": "DC_2", "body": "Thanks!", "createdAt": "2024-05-01T12:00:00Z", "isAnswer": false, "upvoteCount": 0,
+                "viewerHasUpvoted": false, "viewerCanUpvote": false, "viewerCanMarkAsAnswer": false, "viewerCanUnmarkAsAnswer": false,
+                "author": { "login": "mona" }, "reactionGroups": [ { "content": "HEART", "reactors": { "totalCount": 1 } } ] }
+            ] } }
+        ] }
+      }
+    }
+  }
+}

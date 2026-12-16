@@ -59,7 +59,7 @@ object RichMarkdown {
         val out = mutableListOf<MdBlock>()
         val text = StringBuilder()
         fun flush() {
-            if (text.isNotBlank()) out += MdBlock.Text(text.toString().trimEnd('\n'))
+            if (text.isNotBlank()) out += MdBlock.Text(text.toString().trim('\n'))
             text.clear()
         }
         var i = 0

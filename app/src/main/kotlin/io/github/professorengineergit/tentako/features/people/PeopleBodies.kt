@@ -67,8 +67,8 @@ object PeopleBodies {
         put("description", description.trim())
         put("public", public)
         putJsonObject("files") {
-            files.filter { it.content.isNotBlank() }.forEachIndexed { index, file ->
-                putJsonObject(file.filename.trim().ifEmpty { "file${index + 1}.txt" }) { put("content", file.content) }
+            files.forEachIndexed { index, file ->
+                if (file.content.isNotBlank()) putJsonObject(file.filename.trim().ifEmpty { "file${index + 1}.txt" }) { put("content", file.content) }
             }
         }
     }.toString()
