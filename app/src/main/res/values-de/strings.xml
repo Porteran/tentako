@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_inbox">GitHub-Inbox</string>
+    <string name="tagline">Ein freier Open-Source-Client für GitHub.</string>
+    <string name="sign_in">Mit GitHub anmelden</string>
+    <string name="sign_in_unavailable">Die Browser-Anmeldung ist in diesem Build nicht eingerichtet.</string>
+    <string name="enter_code">Gib diesen Code auf GitHub ein:</string>
+    <string name="open_github">GitHub öffnen</string>
+    <string name="token_label">Oder klassisches Access-Token einfügen</string>
+    <string name="use_token">Token verwenden</string>
+    <string name="try_demo">Mit Beispieldaten ausprobieren</string>
+    <string name="inbox">Inbox</string>
+    <string name="all">Alle</string>
+    <string name="reviews">Reviews</string>
+    <string name="mentions">Erwähnungen</string>
+    <string name="assigned">Zugewiesen</string>
+    <string name="mine">Meine</string>
+    <string name="ci">CI</string>
+    <string name="other">Beobachtet</string>
+    <string name="done">Erledigt</string>
+    <string name="mark_read">Gelesen</string>
+    <string name="refresh">Neu laden</string>
+    <string name="sign_out">Abmelden</string>
+    <string name="dates">Genaue Daten</string>
+    <string name="empty_inbox">Nichts, was auf dich wartet.</string>
+    <string name="open_in_web">Im Web öffnen</string>
+    <string name="back">Zurück</string>
+    <string name="retry">Nochmal versuchen</string>
+</resources>

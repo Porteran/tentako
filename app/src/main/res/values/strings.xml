@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Tentako</string>
+    <string name="shortcut_inbox">GitHub inbox</string>
+    <string name="tagline">A free, open source client for GitHub.</string>
+    <string name="sign_in">Sign in with GitHub</string>
+    <string name="sign_in_unavailable">Browser sign-in is not configured in this build.</string>
+    <string name="enter_code">Enter this code on GitHub:</string>
+    <string name="open_github">Open GitHub</string>
+    <string name="token_label">Or paste a classic access token</string>
+    <string name="use_token">Use token</string>
+    <string name="try_demo">Try with demo data</string>
+    <string name="inbox">Inbox</string>
+    <string name="all">All</string>
+    <string name="reviews">Reviews</string>
+    <string name="mentions">Mentions</string>
+    <string name="assigned">Assigned</string>
+    <string name="mine">Mine</string>
+    <string name="ci">CI</string>
+    <string name="other">Watching</string>
+    <string name="done">Done</string>
+    <string name="mark_read">Read</string>
+    <string name="refresh">Refresh</string>
+    <string name="sign_out">Sign out</string>
+    <string name="dates">Exact dates</string>
+    <string name="empty_inbox">Nothing waiting for you.</string>
+    <string name="open_in_web">Open on the web</string>
+    <string name="back">Back</string>
+    <string name="retry">Try again</string>
+</resources>
