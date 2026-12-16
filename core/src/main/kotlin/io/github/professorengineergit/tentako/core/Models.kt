@@ -29,7 +29,8 @@ data class Notification(
 
 data class Label(val name: String, val color: String)
 
-data class Comment(val author: String, val body: String, val createdAt: Long)
+/** [id] is GitHub's comment id (0 in demo data), needed to edit, delete or react. */
+data class Comment(val author: String, val body: String, val createdAt: Long, val id: Long = 0)
 
 data class Thread(
     val repository: String,

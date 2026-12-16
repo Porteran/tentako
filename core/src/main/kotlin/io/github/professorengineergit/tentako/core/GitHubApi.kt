@@ -65,7 +65,7 @@ class GitHubApi(
             createdAt = millis(issue.createdAt),
             labels = issue.labels.map { Label(it.name, it.color) },
             comments = comments.map {
-                Comment(it.user?.login ?: "ghost", Images.proxied(it.body.orEmpty(), it.bodyHtml), millis(it.createdAt))
+                Comment(it.user?.login ?: "ghost", Images.proxied(it.body.orEmpty(), it.bodyHtml), millis(it.createdAt), it.id)
             },
             webUrl = issue.htmlUrl,
         )
@@ -105,7 +105,7 @@ class GitHubApi(
             val text = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, text)
             val dto = json.decodeFromString<CommentDto>(text)
-            Comment(dto.user?.login ?: "ghost", dto.body.orEmpty(), millis(dto.createdAt))
+            Comment(dto.user?.login ?: "ghost", dto.body.orEmpty(), millis(dto.createdAt), dto.id)
         }
     }
 
@@ -134,6 +134,48 @@ class GitHubApi(
             week.contributionDays.map { ContributionDay(it.date, it.contributionCount, level(it.contributionLevel)) }
         }
         return Loaded(ContributionCalendar(user.login, calendar.totalContributions, weeks), page.receivedAt, page.stale)
+    }
+
+    // General access for feature code. Paths are relative to the API ("/repos/o/r/pulls"); the
+    // same caching, offline copies and rate limit handling apply as everywhere else.
+
+    /** One GET, decoded with [parse]. */
+    suspend fun <T> read(path: String, refresh: Boolean = false, accept: String = JSON, parse: (String) -> T): Loaded<T> {
+        val page = get(url(path), refresh, accept)
+        return Loaded(parse(page.body), page.receivedAt, page.stale)
+    }
+
+    /** A paged GET (following the Link header), each page decoded with [parse]. */
+    suspend fun <T> readAll(path: String, refresh: Boolean = false, maxPages: Int = 5, accept: String = JSON, parse: (String) -> List<T>): Loaded<List<T>> =
+        pages(url(path), refresh, maxPages, accept).merge(parse)
+
+    /** Changes something. Returns GitHub's answer (may be empty). Throws [GitHubException] when refused. */
+    suspend fun write(method: String, path: String, body: String? = null, accept: String = JSON): String {
+        require(method in setOf("POST", "PATCH", "PUT", "DELETE")) { "Not a write: $method" }
+        val payload = (body ?: if (method == "DELETE") null else "{}")?.toRequestBody(JSON_MEDIA)
+        val request = request(url(path)).header("Accept", accept).method(method, payload).build()
+        return client.newCall(request).executeAsync().use { response ->
+            val text = withContext(Dispatchers.IO) { response.body.string() }
+            if (!response.isSuccessful) throw failure(response, text)
+            text
+        }
+    }
+
+    /** A GraphQL query; the last answer is kept under [key] and served when offline or limited. */
+    suspend fun query(query: String, variables: JsonObject = buildJsonObject {}, key: String): Loaded<String> {
+        val page = graphql(query, variables, key)
+        return Loaded(page.body, page.receivedAt, page.stale)
+    }
+
+    /** Only API paths: a crafted path must never send the token somewhere else. */
+    private fun url(path: String): String {
+        val absolute = if (path.startsWith("$api/")) path else {
+            require(path.startsWith("/") && !path.startsWith("//")) { "Not an API path: $path" }
+            api + path
+        }
+        val decoded = java.net.URLDecoder.decode(absolute.substringBefore('?').replace("+", "%2B"), "UTF-8")
+        require(!decoded.split('/').any { it == ".." || it == "." }) { "Not an API path: $path" }
+        return absolute
     }
 
     private suspend fun graphql(query: String, variables: JsonObject, key: String): Page {
@@ -211,9 +253,19 @@ class GitHubApi(
     }
 
     companion object {
-        private const val JSON = "application/vnd.github+json"
+        const val JSON = "application/vnd.github+json"
         /** Also returns the rendered HTML, which holds GitHub's image proxy addresses. */
-        private const val FULL = "application/vnd.github.full+json"
+        const val FULL = "application/vnd.github.full+json"
+        /** File contents as they are. */
+        const val RAW = "application/vnd.github.raw+json"
+        /** A pull request or commit as a unified diff. */
+        const val DIFF = "application/vnd.github.diff"
+
+        /** Lenient decoder for GitHub's JSON, for feature code. */
+        val decoder = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+        /** GitHub's ISO 8601 times as epoch milliseconds. */
+        fun time(iso: String): Long = Instant.parse(iso).toEpochMilli()
         /** "no-cache" would skip the cache entirely; max-age=0 makes OkHttp ask with the ETag. */
         private val REVALIDATE = CacheControl.Builder().maxAge(0, java.util.concurrent.TimeUnit.SECONDS).build()
         private val JSON_MEDIA = "application/json".toMediaType()
@@ -335,6 +387,7 @@ class GitHubApi(
     @Serializable private data class SearchDto(val items: List<SearchItemDto>)
 
     @Serializable private data class CommentDto(
+        val id: Long = 0,
         val body: String? = null,
         @SerialName("body_html") val bodyHtml: String? = null,
         val user: UserDto? = null,

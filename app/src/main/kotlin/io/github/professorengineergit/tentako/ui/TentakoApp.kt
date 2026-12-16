@@ -10,7 +10,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.Session
+import io.github.professorengineergit.tentako.features.Features
 import io.github.professorengineergit.tentako.openWeb
 
 @Composable
@@ -113,10 +115,16 @@ fun TentakoApp(main: MainViewModel) {
                                 label = { Text(stringResource(R.string.tab_work)) },
                             )
                             NavigationBarItem(
-                                selected = top == Route.Settings,
-                                onClick = { main.selectTab(Route.Settings) },
-                                icon = { Icon(Icons.Outlined.Settings, null) },
-                                label = { Text(stringResource(R.string.tab_settings)) },
+                                selected = top == Route.Explore,
+                                onClick = { main.selectTab(Route.Explore) },
+                                icon = { Icon(Icons.Outlined.Search, null) },
+                                label = { Text(stringResource(R.string.tab_explore)) },
+                            )
+                            NavigationBarItem(
+                                selected = top == Route.You,
+                                onClick = { main.selectTab(Route.You) },
+                                icon = { Icon(Icons.Outlined.Person, null) },
+                                label = { Text(stringResource(R.string.tab_you)) },
                             )
                         }
                     }
@@ -142,6 +150,7 @@ fun TentakoApp(main: MainViewModel) {
                         Route.Work -> WorkScreen(work, main)
                         Route.Settings -> SettingsScreen(main)
                         is Route.SettingsPage -> SettingsPageScreen(main, route.page)
+                        is Route.Screen -> Features.byId(route.feature)?.Screen(route.path, main) ?: ComingSoon(main)
                         is Route.Thread -> {
                             val detail: DetailViewModel = viewModel(key = "thread:${route.repository}#${route.number}") {
                                 DetailViewModel(route.repository, route.number, route.title)

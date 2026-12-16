@@ -95,7 +95,7 @@ private fun Page.icon(): ImageVector = when (this) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(main: MainViewModel) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) }) { padding ->
+    ScreenScaffold(stringResource(R.string.tab_settings), main) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
             Page.entries.forEach { page ->
                 item {

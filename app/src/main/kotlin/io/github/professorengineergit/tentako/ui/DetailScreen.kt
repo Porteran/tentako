@@ -67,6 +67,8 @@ import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.ItemState
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.Outbox
+import io.github.professorengineergit.tentako.features.Action
+import io.github.professorengineergit.tentako.features.Features
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -114,6 +116,14 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.reopen)) }, onClick = {
                                         menu = false
                                         model.change(Outbox.Kind.REOPEN)
+                                    })
+                                }
+                            }
+                            thread?.let { t ->
+                                Features.all.flatMap { it.threadActions(t) }.forEach { action ->
+                                    DropdownMenuItem(text = { Text(stringResource(action.label)) }, onClick = {
+                                        menu = false
+                                        action.run(main)
                                     })
                                 }
                             }
@@ -172,13 +182,19 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                                 stringResource(R.string.no_description), color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        // Pull request details, assignees, checks... come from the features.
+                        Features.all.forEach { it.ThreadSection(thread, main) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                     items(thread.comments) { comment ->
                         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(comment.author, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                Text(" · " + timeText(comment.createdAt), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    " · " + timeText(comment.createdAt), style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                                )
+                                CommentMenu(Features.all.flatMap { it.commentActions(thread, comment) }, main)
                             }
                             MarkdownText(comment.body)
                         }
@@ -306,5 +322,24 @@ private fun Composer(model: DetailViewModel, onDismiss: () -> Unit, onUploadOnWe
                 }) { Text(stringResource(R.string.attach_link)) }
             },
         )
+    }
+}
+
+@Composable
+private fun CommentMenu(actions: List<Action>, main: MainViewModel) {
+    if (actions.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.MoreVert, stringResource(R.string.more), Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.forEach { action ->
+                DropdownMenuItem(text = { Text(stringResource(action.label)) }, onClick = {
+                    open = false
+                    action.run(main)
+                })
+            }
+        }
     }
 }

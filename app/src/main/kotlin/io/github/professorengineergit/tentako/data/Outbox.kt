@@ -40,7 +40,11 @@ class Outbox(
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    enum class Kind { READ, DONE, COMMENT, CLOSE, CLOSE_NOT_PLANNED, REOPEN }
+    /**
+     * [REQUEST] is any other change, described by [Pending.method], [Pending.path] and [Pending.body].
+     * Features use it for their changes (labels, reviews, stars...).
+     */
+    enum class Kind { READ, DONE, COMMENT, CLOSE, CLOSE_NOT_PLANNED, REOPEN, REQUEST }
 
     @Serializable
     data class Pending(
@@ -57,6 +61,15 @@ class Outbox(
         val uncertain: Boolean = false,
         /** Set when GitHub refused for good; the user decides whether to retry or discard. */
         val error: String? = null,
+        val method: String? = null,
+        val path: String? = null,
+        /**
+         * Safe to send twice (setting labels, starring). If not, and it is unclear whether a send
+         * arrived, it is not sent again on its own: the person checks and decides.
+         */
+        val idempotent: Boolean = true,
+        /** Lets a feature find its own pending changes, e.g. "labels:owner/repo#12". */
+        val tag: String? = null,
     )
 
     private val prefs = context.getSharedPreferences("outbox", Context.MODE_PRIVATE)
@@ -74,9 +87,16 @@ class Outbox(
         number: Int? = null,
         isPullRequest: Boolean = false,
         body: String? = null,
+        method: String? = null,
+        path: String? = null,
+        idempotent: Boolean = true,
+        tag: String? = null,
     ): Pending {
         val now = clock()
-        val item = Pending(UUID.randomUUID().toString(), kind, threadId, repository, number, isPullRequest, body, now, now + delayMillis)
+        val item = Pending(
+            UUID.randomUUID().toString(), kind, threadId, repository, number, isPullRequest, body, now, now + delayMillis,
+            method = method, path = path, idempotent = idempotent, tag = tag,
+        )
         save(current.value + item)
         schedule()
         return item
@@ -112,7 +132,7 @@ class Outbox(
                 if (e.code == 401) break
                 update(item.id) { it.copy(error = e.message ?: "HTTP ${e.code}") }
             } catch (e: IOException) {
-                if (item.kind == Kind.COMMENT) update(item.id) { it.copy(uncertain = true) }
+                if (item.kind == Kind.COMMENT || (item.kind == Kind.REQUEST && !item.idempotent)) update(item.id) { it.copy(uncertain = true) }
                 break // no connection: keep everything for later
             }
         }
@@ -129,6 +149,10 @@ class Outbox(
                 isPullRequest = item.isPullRequest,
                 notPlanned = item.kind == Kind.CLOSE_NOT_PLANNED,
             )
+            Kind.REQUEST -> {
+                if (item.uncertain && !item.idempotent) throw GitHubException(0, UNCLEAR)
+                api.write(item.method!!, item.path!!, item.body)
+            }
             Kind.COMMENT -> {
                 if (item.uncertain && alreadyPosted(item)) return
                 api.addComment(item.repository!!, item.number!!, item.body!!)
@@ -174,9 +198,11 @@ class Outbox(
     private fun read(): List<Pending> =
         prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString<List<Pending>>(it) }.getOrNull() }.orEmpty()
 
-    private companion object {
-        const val KEY = "items"
-        const val WORK = "outbox"
+    companion object {
+        /** Error text of a change that may or may not have reached GitHub. */
+        const val UNCLEAR = "It is unclear whether this reached GitHub. Check there before sending it again."
+        private const val KEY = "items"
+        private const val WORK = "outbox"
     }
 }
 

@@ -118,4 +118,17 @@ class ResilienceTest {
         }
         assertTrue(server.requestCount == 0)
     }
+
+    @Test fun generalAccessOnlyAcceptsApiPaths() = runTest {
+        for (path in listOf("https://evil.example/x", "//evil.example/x", "/repos/o/r/../../user", "/repos/o/r/%2e%2e/x", "relative")) {
+            try {
+                api.read(path) { it }
+                fail("accepted $path")
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        assertEquals(0, server.requestCount)
+        server.enqueue(ok("""{"a":1}"""))
+        assertEquals("""{"a":1}""", api.read("/repos/o/r") { it }.value)
+    }
 }

@@ -12,6 +12,7 @@ import io.github.professorengineergit.tentako.core.DeviceFlow
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.StartTab
+import io.github.professorengineergit.tentako.features.Features
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -25,8 +26,15 @@ sealed interface Route {
     @Serializable data object Settings : Route
     @Serializable data class SettingsPage(val page: String) : Route
     @Serializable data class Thread(val repository: String, val number: Int, val title: String? = null) : Route
+    /** A screen of a [io.github.professorengineergit.tentako.features.Feature]. */
+    @Serializable data class Screen(val feature: String, val path: List<String> = emptyList()) : Route
 
-    val isTab: Boolean get() = this == Inbox || this == Work || this == Settings
+    val isTab: Boolean get() = this == Inbox || this == Work || this == Explore || this == You
+
+    companion object {
+        val Explore = Screen("repos")
+        val You = Screen("people")
+    }
 }
 
 /**
@@ -85,8 +93,23 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
         val target = if (graph.settings.value.linksInApp) GitHubLinks.route(url) else Destination.Web(url)
         when (target) {
             is Destination.Thread -> navigate(Route.Thread(target.repository, target.number))
-            is Destination.Web -> webLink = target.url
+            is Destination.Web -> featureRoute(url)?.let(::navigate) ?: run { webLink = target.url }
         }
+    }
+
+    /** Asks each feature whether it has a native screen for a github.com link. */
+    private fun featureRoute(url: String): Route? {
+        if (!graph.settings.value.linksInApp) return null
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return null
+        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf("github.com", "www.github.com")) return null
+        val parts = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+        if (parts.any { it == "." || it == ".." }) return null
+        val query = uri.query.orEmpty().split('&').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        for (feature in Features.all) {
+            val path = runCatching { feature.route(parts, query) }.getOrNull() ?: continue
+            return Route.Screen(feature.id, path)
+        }
+        return null
     }
 
     fun signInWithBrowser() = authenticate {
