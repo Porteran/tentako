@@ -39,6 +39,25 @@ as of December 2026.
 - [ ] Repository browser, search, releases, profile editing
 - [ ] Multiple accounts and GitHub Enterprise Server, later Forgejo and GitLab, later iOS
 
+## Widgets
+
+- [ ] Inbox count and the newest threads
+- [ ] Reviews waiting for you
+- [ ] CI status of a repository you pick
+- [ ] Contribution graph
+
+## Design
+
+- [ ] A proper visual identity and icon
+- [ ] Denser inbox rows that show type, state, CI and the latest comment
+- [ ] Pull request header with branches, checks and reviewers, actions within thumb reach
+- [ ] Smooth transitions, predictive back, two panes on tablets and foldables
+
+## Calm and control
+
+- [ ] No AI tab and nothing forced into the navigation ([140 votes](https://github.com/orgs/community/discussions/189689))
+- [ ] Choose which links open in the app ([109 votes](https://github.com/orgs/community/discussions/10108))
+
 ## Principles
 
 - Native for daily work, the real web page (in your browser) for rare and complex settings
