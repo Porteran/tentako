@@ -34,6 +34,7 @@
     <string name="action_read">Gelesen</string>
     <string name="action_snooze">Zurückstellen</string>
     <string name="action_none">Nichts</string>
+    <string name="too_late_to_undo">Schon gesendet, Rückgängig geht nicht mehr.</string>
     <string name="undo">Rückgängig</string>
     <string name="snack_done">Als erledigt markiert</string>
     <string name="snack_snoozed">Zurückgestellt bis %1$s</string>

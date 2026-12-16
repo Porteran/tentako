@@ -162,8 +162,9 @@ class InboxViewModel : ViewModel() {
         local.update { it.copy(done = it.done + item.id) }
         val pending = if (graph.session.demo) null else graph.outbox.add(Outbox.Kind.DONE, undoMillis, threadId = item.id)
         val undo = {
-            pending?.let { graph.outbox.cancel(it.id) }
-            local.update { it.copy(done = it.done - item.id) }
+            // Too late once it has been sent: GitHub cannot bring a thread back from done.
+            if (pending == null || graph.outbox.cancel(pending.id) != null) local.update { it.copy(done = it.done - item.id) }
+            else Snacks.show(Snack(R.string.too_late_to_undo))
         }
         if (graph.session.demo || undoMillis > 0) Snacks.show(Snack(R.string.snack_done, action = R.string.undo, onAction = { undo() }))
     }

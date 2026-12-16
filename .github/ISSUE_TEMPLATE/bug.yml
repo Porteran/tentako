@@ -1,0 +1,40 @@
+name: Something does not work
+description: A crash, wrong behaviour or something that looks broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to get there
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tentako version
+      description: Settings → About
+  - type: input
+    id: android
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 8, Android 16
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options: [F-Droid, Google Play, GitHub release, Built myself]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Never include your access token.

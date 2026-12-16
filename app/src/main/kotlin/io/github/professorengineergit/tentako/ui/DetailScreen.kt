@@ -79,6 +79,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
     var composing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Outbox.Kind?>(null) }
+    val draft = remember(composing) { AppGraph.drafts.get(model.draftKey) }
 
     Scaffold(
         topBar = {
@@ -129,7 +130,6 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
             if (thread != null) {
                 Surface(tonalElevation = 3.dp, modifier = Modifier.navigationBarsPadding()) {
                     Row(Modifier.fillMaxWidth().clickable { composing = true }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val draft = AppGraph.drafts.get(model.draftKey)
                         Text(
                             if (draft.isBlank()) stringResource(R.string.write_comment) else stringResource(R.string.continue_draft),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),

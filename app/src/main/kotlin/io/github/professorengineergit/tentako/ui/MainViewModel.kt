@@ -114,7 +114,6 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
             throw e
         }
         graph.session.signIn(token)
-        AppGraph.settings.update { it } // reschedules background work for the new account
     }
 
     private fun authenticate(block: suspend () -> Unit) {

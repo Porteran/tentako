@@ -102,7 +102,8 @@ class DetailViewModel(val repository: String, val number: Int, val title: String
         val pending = graph.outbox.add(Outbox.Kind.COMMENT, undoMillis, repository = repository, number = number, body = body)
         if (undoMillis > 0) {
             Snacks.show(Snack(R.string.snack_sending, action = R.string.undo) {
-                graph.outbox.cancel(pending.id)?.let { graph.drafts.put(draftKey, it.body.orEmpty()) }
+                val removed = graph.outbox.cancel(pending.id)
+                if (removed != null) graph.drafts.put(draftKey, removed.body.orEmpty()) else Snacks.show(Snack(R.string.too_late_to_undo))
             })
         }
     }
@@ -120,7 +121,9 @@ class DetailViewModel(val repository: String, val number: Int, val title: String
         }
         val pending = graph.outbox.add(kind, undoMillis, repository = repository, number = number, isPullRequest = thread.isPullRequest)
         val text = if (kind == Outbox.Kind.REOPEN) R.string.snack_reopened else R.string.snack_closed
-        Snacks.show(Snack(text, action = if (undoMillis > 0) R.string.undo else null) { graph.outbox.cancel(pending.id) })
+        Snacks.show(Snack(text, action = if (undoMillis > 0) R.string.undo else null) {
+            if (graph.outbox.cancel(pending.id) == null) Snacks.show(Snack(R.string.too_late_to_undo))
+        })
     }
 
     fun retry(id: String) = graph.outbox.retry(id)
