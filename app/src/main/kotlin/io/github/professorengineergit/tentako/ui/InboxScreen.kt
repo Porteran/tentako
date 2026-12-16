@@ -1,7 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
-import android.text.format.DateUtils
-import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,91 +19,166 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.github.professorengineergit.tentako.AppViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Notification
-import io.github.professorengineergit.tentako.core.Reason
-import java.text.DateFormat
-import java.util.Date
+import io.github.professorengineergit.tentako.data.RowDensity
+import io.github.professorengineergit.tentako.data.SwipeAction
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.launch
 
-private enum class Filter(@StringRes val label: Int, val reason: Reason?) {
-    ALL(R.string.all, null),
-    REVIEWS(R.string.reviews, Reason.REVIEW_REQUESTED),
-    MENTIONS(R.string.mentions, Reason.MENTION),
-    ASSIGNED(R.string.assigned, Reason.ASSIGN),
-    MINE(R.string.mine, Reason.AUTHOR),
-    CI(R.string.ci, Reason.CI),
-    WATCHING(R.string.other, Reason.SUBSCRIBED),
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun InboxScreen(model: AppViewModel) {
-    var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val visible = model.items.filter { filter.reason == null || it.reason == filter.reason }
+fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
+    val state by model.state.collectAsStateWithLifecycle()
+    var snoozing by remember { mutableStateOf<Notification?>(null) }
+    val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val settings = LocalSettings.current
+    LaunchedEffect(Unit) { model.load(refresh = false) }
+
+    fun open(item: Notification) {
+        if (settings.openMarksRead) model.read(item)
+        val number = item.number
+        if (number != null) main.navigate(Route.Thread(item.repository, number, item.title)) else main.webLink = item.webUrl
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.inbox)) },
-                actions = {
-                    TextButton(onClick = model::toggleExactDates) {
-                        Text((if (model.exactDates) "✓ " else "") + stringResource(R.string.dates))
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(stringResource(R.string.tab_inbox))
+                        state.fetchedAt?.let {
+                            Text(
+                                stringResource(R.string.updated, timeText(it)),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    TextButton(onClick = model::signOut) { Text(stringResource(R.string.sign_out)) }
                 },
                 scrollBehavior = scroll,
             )
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(Filter.entries) {
-                    FilterChip(selected = filter == it, onClick = { filter = it }, label = { Text(stringResource(it.label)) })
+            FilterRow(state, model::setFilter)
+            StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
+                when {
+                    !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    state.sections.isEmpty() && state.problem != null -> EmptyState(
+                        TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry),
+                    ) { model.load(refresh = true) }
+                    state.sections.isEmpty() -> EmptyState(TentakoIcons.Done, stringResource(R.string.empty_inbox), stringResource(R.string.empty_inbox_text))
+                    else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                        state.problem?.let { problem ->
+                            item { Text(problem.message(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
+                        }
+                        state.sections.forEach { section ->
+                            if (section.titleRes != null || section.title != null) {
+                                stickyHeader(key = "h:${section.titleRes}:${section.title}") {
+                                    SectionHeader(section.titleRes?.let { stringResource(it) } ?: section.title.orEmpty())
+                                }
+                            }
+                            items(section.items, key = { it.id }) { item ->
+                                SwipeRow(
+                                    item = item,
+                                    onAction = { action ->
+                                        when (action) {
+                                            SwipeAction.DONE -> model.done(item)
+                                            SwipeAction.READ -> model.read(item)
+                                            SwipeAction.SNOOZE -> if (state.filter == InboxFilter.SNOOZED) model.wake(item) else snoozing = item
+                                            SwipeAction.NONE -> Unit
+                                        }
+                                    },
+                                    onOpen = { open(item) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                        }
+                    }
                 }
             }
-            model.inboxError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
-            }
-            PullToRefreshBox(isRefreshing = model.refreshing, onRefresh = model::refresh, modifier = Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.fillMaxSize()) {
-                    if (visible.isEmpty() && !model.refreshing) {
-                        item { Text(stringResource(R.string.empty_inbox), Modifier.padding(24.dp)) }
-                    }
-                    items(visible, key = { it.id }) { item ->
-                        SwipeRow(model, item, Modifier.animateItem())
-                        HorizontalDivider()
+        }
+    }
+    snoozing?.let { item -> SnoozeSheet(onDismiss = { snoozing = null }) { until -> model.snooze(item, until); snoozing = null } }
+}
+
+@Composable
+private fun FilterRow(state: InboxState, onSelect: (InboxFilter) -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(InboxFilter.entries.filter { it.primary }) { filter ->
+            FilterChip(
+                selected = state.filter == filter,
+                onClick = { onSelect(filter) },
+                label = { Text(chipLabel(filter, state.counts[filter] ?: 0)) },
+            )
+        }
+        item {
+            val secondary = state.filter.takeIf { !it.primary }
+            Box {
+                FilterChip(
+                    selected = secondary != null,
+                    onClick = { more = true },
+                    label = { Text(secondary?.let { chipLabel(it, state.counts[it] ?: 0) } ?: stringResource(R.string.filter_more)) },
+                    trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+                )
+                DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    InboxFilter.entries.filter { !it.primary }.forEach { filter ->
+                        DropdownMenuItem(
+                            text = { Text(chipLabel(filter, state.counts[filter] ?: 0)) },
+                            onClick = {
+                                onSelect(filter)
+                                more = false
+                            },
+                        )
                     }
                 }
             }
@@ -111,61 +186,123 @@ fun InboxScreen(model: AppViewModel) {
     }
 }
 
-/** Swipe right: done. Swipe left: read. */
 @Composable
-private fun SwipeRow(model: AppViewModel, item: Notification, modifier: Modifier) {
+private fun chipLabel(filter: InboxFilter, count: Int): String =
+    stringResource(filter.label) + if (count > 0 && filter != InboxFilter.ALL) " $count" else ""
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> Unit, modifier: Modifier) {
+    val settings = LocalSettings.current
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
-        onDismiss = {
-            if (it == SwipeToDismissBoxValue.StartToEnd) {
-                model.markDone(item)
-            } else {
-                model.markRead(item)
-                scope.launch { state.reset() }
-            }
+        enableDismissFromStartToEnd = settings.swipeRight != SwipeAction.NONE,
+        enableDismissFromEndToStart = settings.swipeLeft != SwipeAction.NONE,
+        onDismiss = { direction ->
+            val action = if (direction == SwipeToDismissBoxValue.StartToEnd) settings.swipeRight else settings.swipeLeft
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            onAction(action)
+            if (action != SwipeAction.DONE) scope.launch { state.reset() }
         },
         backgroundContent = {
             val toRight = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 24.dp),
-                contentAlignment = if (toRight) Alignment.CenterStart else Alignment.CenterEnd,
+            val action = if (toRight) settings.swipeRight else settings.swipeLeft
+            val colors = MaterialTheme.colorScheme
+            val (background, icon, label) = when (action) {
+                SwipeAction.DONE -> Triple(colors.primaryContainer, TentakoIcons.Done, R.string.action_done)
+                SwipeAction.READ -> Triple(colors.secondaryContainer, TentakoIcons.MarkRead, R.string.action_read)
+                SwipeAction.SNOOZE -> Triple(colors.tertiaryContainer, TentakoIcons.Snooze, R.string.action_snooze)
+                SwipeAction.NONE -> Triple(Color.Transparent, TentakoIcons.Done, R.string.action_done)
+            }
+            Row(
+                Modifier.fillMaxSize().background(background).padding(horizontal = 24.dp),
+                horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(if (toRight) R.string.done else R.string.mark_read))
+                Icon(icon, null)
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
             }
         },
     ) {
-        Row(
-            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                .clickable { model.open(item) }.padding(16.dp),
-            verticalAlignment = Alignment.Top,
+        NotificationRow(item, onOpen)
+    }
+}
+
+@Composable
+private fun NotificationRow(item: Notification, onOpen: () -> Unit) {
+    val compact = LocalSettings.current.density == RowDensity.COMPACT
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(colors.surface).clickable(onClick = onOpen)
+            .padding(start = 8.dp, end = 16.dp, top = if (compact) 8.dp else 14.dp, bottom = if (compact) 8.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(3.dp).height(if (compact) 28.dp else 40.dp)
+                .background(if (item.unread) colors.primary else Color.Transparent, RoundedCornerShape(2.dp)),
+        )
+        Spacer(Modifier.width(9.dp))
+        Box(
+            Modifier.size(if (compact) 32.dp else 40.dp).background(colors.surfaceContainerHigh, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            val dot = if (item.unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-            Box(Modifier.padding(top = 6.dp).size(8.dp).background(dot, CircleShape))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            Icon(kindIcon(item.kind), null, Modifier.size(20.dp), tint = if (item.unread) colors.primary else colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     item.repository + (item.number?.let { " #$it" } ?: ""),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
+                Text(timeText(item.updatedAt), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+            Text(
+                item.title,
+                style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                fontWeight = if (item.unread) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
+            )
+            if (!compact) {
                 Text(
-                    item.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (item.unread) FontWeight.SemiBold else FontWeight.Normal,
-                )
-                Text(
-                    formatTime(item.updatedAt, model.exactDates),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(reasonText(item.reason)), style = MaterialTheme.typography.labelSmall,
+                    color = if (item.reason.needsYou) colors.tertiary else colors.onSurfaceVariant,
                 )
             }
         }
     }
 }
 
-fun formatTime(millis: Long, exact: Boolean): String =
-    if (exact) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(millis))
-    else DateUtils.getRelativeTimeSpanString(millis).toString()
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SnoozeSheet(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
+    val now = ZonedDateTime.now()
+    val at = { time: ZonedDateTime -> time.toInstant().toEpochMilli() }
+    val evening = now.with(LocalTime.of(18, 0))
+    val options = buildList {
+        add(R.string.snooze_hours to at(now.plusHours(3)))
+        if (now.isBefore(evening.minusHours(1))) add(R.string.snooze_evening to at(evening))
+        add(R.string.snooze_tomorrow to at(now.plusDays(1).with(LocalTime.of(8, 0))))
+        add(R.string.snooze_monday to at(now.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).with(LocalTime.of(8, 0))))
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(stringResource(R.string.snooze_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        options.forEach { (label, until) ->
+            ListItem(
+                headlineContent = { Text(stringResource(label)) },
+                supportingContent = { Text(formatTime(androidx.compose.ui.platform.LocalContext.current, until, io.github.professorengineergit.tentako.data.DateStyle.EXACT)) },
+                leadingContent = { Icon(TentakoIcons.Snooze, null) },
+                modifier = Modifier.clickable { onPick(until) },
+            )
+        }
+        Text(
+            stringResource(R.string.snooze_note), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
+        )
+    }
+}

@@ -13,7 +13,10 @@ kotlin {
 
 dependencies {
     api(libs.coroutines.core)
-    implementation(libs.okhttp)
+    api(libs.okhttp)
+    implementation(libs.okhttp.coroutines)
     implementation(libs.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.coroutines.test)
 }

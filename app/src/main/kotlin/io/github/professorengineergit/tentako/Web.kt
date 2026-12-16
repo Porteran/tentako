@@ -4,32 +4,48 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.WebMode
+import io.github.professorengineergit.tentako.ui.Snack
+import io.github.professorengineergit.tentako.ui.Snacks
 
 /**
- * Opens a page in the user's browser, never in this app again: without naming the browser,
- * a user who lets Tentako open github.com links would be sent straight back here.
+ * Opens a web page. In-app tabs take Tentako's colours, so they feel part of the app. Offline,
+ * nothing opens: a note says why, instead of a browser error page.
  */
-fun openInBrowser(context: Context, url: String) {
+fun openWeb(context: Context, url: String, toolbar: Int, toolbarDark: Int) {
     val uri = url.toUri()
     if (uri.scheme != "https" && uri.scheme != "http") return
-    // Ask for browsers with a neutral URL, so this app is never among the answers.
+    if (!AppGraph.connectivity.state.value.online) {
+        Snacks.show(Snack(R.string.web_offline))
+        return
+    }
+    // Ask for browsers with a neutral address, so Tentako itself is never among the answers.
     val probe = Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
     val browsers = context.packageManager.queryIntentActivities(probe, PackageManager.MATCH_ALL)
         .map { it.activityInfo.packageName }
         .filter { it != context.packageName }
     val preferred = context.packageManager.resolveActivity(probe, 0)?.activityInfo?.packageName
-    val browser = CustomTabsClient.getPackageName(context, browsers)
-        ?: preferred?.takeIf { it in browsers }
-        ?: browsers.firstOrNull()
-        ?: return
-    val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
-    tab.intent.setPackage(browser)
+    val browser = preferred?.takeIf { it in browsers } ?: browsers.firstOrNull()
     try {
+        if (AppGraph.settings.value.web == WebMode.BROWSER || browser == null) {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(browser))
+            return
+        }
+        val tabs = CustomTabsClient.getPackageName(context, browsers) ?: browser
+        val tab = CustomTabsIntent.Builder()
+            .setShowTitle(true)
+            .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+            .setDefaultColorSchemeParams(CustomTabColorSchemeParams.Builder().setToolbarColor(toolbar).build())
+            .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, CustomTabColorSchemeParams.Builder().setToolbarColor(toolbarDark).build())
+            .build()
+        tab.intent.setPackage(tabs)
         tab.launchUrl(context, uri)
     } catch (_: ActivityNotFoundException) {
-        // No browser installed: nothing sensible to open.
+        Snacks.show(Snack(R.string.web_no_browser))
     }
 }

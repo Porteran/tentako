@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -65,4 +66,10 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.markdown.m3)
     implementation(libs.markdown.coil)
+    implementation(libs.compose.icons.core)
+    implementation(libs.serialization.json)
+    implementation(libs.work.runtime)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+    testImplementation(libs.junit)
 }

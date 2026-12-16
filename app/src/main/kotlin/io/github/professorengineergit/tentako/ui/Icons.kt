@@ -1,0 +1,80 @@
+package io.github.professorengineergit.tentako.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** Line icons in the spirit of GitHub's, drawn for Tentako so issues and pull requests look familiar. */
+object TentakoIcons {
+    private sealed interface Part
+    private class Line(val d: String) : Part
+    private class Fill(val d: String) : Part
+
+    private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r},$cy a$r,$r 0 1,0 ${2 * r},0 a$r,$r 0 1,0 ${-2 * r},0"
+
+    private fun icon(name: String, vararg parts: Part): ImageVector = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+        parts.forEach { part ->
+            when (part) {
+                is Line -> addPath(
+                    addPathNodes(part.d), stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,
+                    strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+                )
+                is Fill -> addPath(addPathNodes(part.d), fill = SolidColor(Color.Black))
+            }
+        }
+    }.build()
+
+    val IssueOpen = icon("issue", Line(circle(12f, 12f, 9f)), Fill(circle(12f, 12f, 2f)))
+    val IssueClosed = icon("issueClosed", Line(circle(12f, 12f, 9f)), Line("M8,12.5 L11,15.5 L16,9.5"))
+    val NotPlanned = icon("notPlanned", Line(circle(12f, 12f, 9f)), Line("M6.5,17.5 L17.5,6.5"))
+    val PullRequest = icon(
+        "pull", Line(circle(6f, 5.5f, 2.5f)), Line(circle(6f, 18.5f, 2.5f)), Line("M6,8 V16"),
+        Line(circle(18f, 18.5f, 2.5f)), Line("M18,16 V9 a3,3 0 0,0 -3,-3 H10"), Line("M12.5,3.5 L10,6 L12.5,8.5"),
+    )
+    val Merged = icon(
+        "merged", Line(circle(6f, 5f, 2.5f)), Line(circle(6f, 19f, 2.5f)), Line(circle(18f, 14f, 2.5f)),
+        Line("M6,7.5 V16.5"), Line("M6,7.5 C6,12 10,14 15.5,14"),
+    )
+    val Draft = icon(
+        "draft", Line(circle(6f, 5.5f, 2.5f)), Line(circle(6f, 18.5f, 2.5f)), Line("M6,8 V16"),
+        Line(circle(18f, 18.5f, 2.5f)), Fill(circle(18f, 7f, 1.2f)), Fill(circle(18f, 12f, 1.2f)),
+    )
+    val PullClosed = icon(
+        "pullClosed", Line(circle(6f, 5.5f, 2.5f)), Line(circle(6f, 18.5f, 2.5f)), Line("M6,8 V16"),
+        Line(circle(18f, 18.5f, 2.5f)), Line("M18,11 V16"), Line("M15.5,4 L20.5,9 M20.5,4 L15.5,9"),
+    )
+    val Release = icon("release", Line("M3,12 V4.5 a1.5,1.5 0 0,1 1.5,-1.5 H12 L21,12 L12,21 Z"), Fill(circle(7.5f, 7.5f, 1.5f)))
+    val Discussion = icon("discussion", Line("M4,4 H16 a2,2 0 0,1 2,2 V13 a2,2 0 0,1 -2,2 H9 L5,19 V15 H4 a2,2 0 0,1 -2,-2 V6 a2,2 0 0,1 2,-2 Z"))
+    val Commit = icon("commit", Line(circle(12f, 12f, 3.5f)), Line("M2,12 H8.5 M15.5,12 H22"))
+    val Checks = icon("checks", Line(circle(12f, 12f, 9f)), Fill("M10,8.5 L15.5,12 L10,15.5 Z"))
+    val Inbox = icon(
+        "inbox", Line("M3,13 L5.6,5 a1.5,1.5 0 0,1 1.4,-1 H17 a1.5,1.5 0 0,1 1.4,1 L21,13 V19 a2,2 0 0,1 -2,2 H5 a2,2 0 0,1 -2,-2 Z"),
+        Line("M3,13 H8 L9.5,15.5 H14.5 L16,13 H21"),
+    )
+    val Work = icon(
+        "work", Line("M10,6 H20 M10,12 H20 M10,18 H20"),
+        Line("M3.5,6 L4.8,7.3 L7,4.8 M3.5,12 L4.8,13.3 L7,10.8 M3.5,18 L4.8,19.3 L7,16.8"),
+    )
+    val CloudOff = icon(
+        "cloudOff", Line("M7,18 H17.5 a4,4 0 0,0 0.5,-7.97 A6,6 0 0,0 6.2,10.1 A4,4 0 0,0 7,18 Z"), Line("M3,3 L21,21"),
+    )
+    val Snooze = icon("snooze", Line(circle(12f, 13f, 8f)), Line("M12,9 V13 L14.5,15"), Line("M4,4 L7,2 M20,4 L17,2"))
+    val OpenInNew = icon(
+        "openInNew", Line("M14,4 H20 V10 M20,4 L11,13"),
+        Line("M18,14 V19 a1,1 0 0,1 -1,1 H5 a1,1 0 0,1 -1,-1 V7 a1,1 0 0,1 1,-1 H10"),
+    )
+    val MarkRead = icon("read", Line("M3,10 L12,4 L21,10 V19 a1,1 0 0,1 -1,1 H4 a1,1 0 0,1 -1,-1 Z"), Line("M3,10 L12,15 L21,10"))
+    val Done = icon("done", Line("M4.5,12.5 L9.5,17.5 L19.5,7"))
+    val Palette = icon(
+        "palette", Line("M12,3 a9,9 0 1,0 0,18 c1.5,0 2,-1 2,-2 c0,-1.5 -1,-2 0,-3 c0.8,-0.8 2,-0.5 3,-0.5 c2.5,0 4,-1.5 4,-4 C21,6.5 17,3 12,3 Z"),
+        Fill(circle(7.5f, 11f, 1.3f)), Fill(circle(10f, 7f, 1.3f)), Fill(circle(14.5f, 7f, 1.3f)),
+    )
+    val Attach = icon("attach", Line("M20,11.5 L12,19.5 a5,5 0 0,1 -7,-7 L13.5,4 a3.3,3.3 0 0,1 4.7,4.7 L10,17 a1.7,1.7 0 0,1 -2.4,-2.4 L15,7.2"))
+    val Storage = icon(
+        "storage", Line("M4,6 a8,3 0 1,0 16,0 a8,3 0 1,0 -16,0"), Line("M4,6 V18 a8,3 0 0,0 16,0 V6"), Line("M4,12 a8,3 0 0,0 16,0"),
+    )
+}

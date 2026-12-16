@@ -1,0 +1,114 @@
+package io.github.professorengineergit.tentako.data
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.professorengineergit.tentako.core.Reason
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class Palette { WALLPAPER, GITHUB, TENTAKO }
+enum class DateStyle { RELATIVE, EXACT, BOTH }
+enum class RowDensity { COMFORTABLE, COMPACT }
+enum class Grouping { NEEDS_YOU, REPOSITORY, NONE }
+enum class SwipeAction { DONE, READ, SNOOZE, NONE }
+enum class ImageMode { ALWAYS, UNMETERED, NEVER }
+enum class WebMode { IN_APP_TAB, BROWSER }
+enum class StartTab { INBOX, WORK }
+
+/** Every user choice in one place. Defaults should suit most people without touching anything. */
+data class Settings(
+    // Appearance
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val palette: Palette = Palette.WALLPAPER,
+    val pureBlack: Boolean = false,
+    val density: RowDensity = RowDensity.COMFORTABLE,
+    val dates: DateStyle = DateStyle.RELATIVE,
+    val startTab: StartTab = StartTab.INBOX,
+    // Inbox
+    val showRead: Boolean = true,
+    val grouping: Grouping = Grouping.NEEDS_YOU,
+    val swipeRight: SwipeAction = SwipeAction.DONE,
+    val swipeLeft: SwipeAction = SwipeAction.READ,
+    val openMarksRead: Boolean = true,
+    /** Seconds during which "done" and sending can be undone. 0 sends at once. */
+    val undoSeconds: Int = 5,
+    // Reading
+    val images: ImageMode = ImageMode.ALWAYS,
+    val linksInApp: Boolean = true,
+    val web: WebMode = WebMode.IN_APP_TAB,
+    // Notifications on this device
+    val backgroundMinutes: Int = 30,
+    val notifyReasons: Set<Reason> = setOf(Reason.REVIEW_REQUESTED, Reason.MENTION, Reason.ASSIGN, Reason.CI),
+    val onlyUnmetered: Boolean = false,
+    /** Hours of the day (0 to 23) without sound. Equal values mean no quiet hours. */
+    val quietFrom: Int = 22,
+    val quietUntil: Int = 7,
+)
+
+class SettingsStore(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val current = MutableStateFlow(read())
+    val state: StateFlow<Settings> = current.asStateFlow()
+    val value: Settings get() = current.value
+
+    fun update(change: (Settings) -> Settings) {
+        val next = change(current.value)
+        current.value = next
+        write(next)
+    }
+
+    private inline fun <reified E : Enum<E>> enum(key: String, default: E): E =
+        prefs.getString(key, null)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+    private fun read(): Settings {
+        val d = Settings()
+        return Settings(
+            theme = enum("theme", d.theme),
+            palette = enum("palette", d.palette),
+            pureBlack = prefs.getBoolean("pureBlack", d.pureBlack),
+            density = enum("density", d.density),
+            dates = enum("dates", d.dates),
+            startTab = enum("startTab", d.startTab),
+            showRead = prefs.getBoolean("showRead", d.showRead),
+            grouping = enum("grouping", d.grouping),
+            swipeRight = enum("swipeRight", d.swipeRight),
+            swipeLeft = enum("swipeLeft", d.swipeLeft),
+            openMarksRead = prefs.getBoolean("openMarksRead", d.openMarksRead),
+            undoSeconds = prefs.getInt("undoSeconds", d.undoSeconds),
+            images = enum("images", d.images),
+            linksInApp = prefs.getBoolean("linksInApp", d.linksInApp),
+            web = enum("web", d.web),
+            backgroundMinutes = prefs.getInt("backgroundMinutes", d.backgroundMinutes),
+            notifyReasons = prefs.getStringSet("notifyReasons", null)
+                ?.mapNotNull { name -> Reason.entries.firstOrNull { it.name == name } }?.toSet() ?: d.notifyReasons,
+            onlyUnmetered = prefs.getBoolean("onlyUnmetered", d.onlyUnmetered),
+            quietFrom = prefs.getInt("quietFrom", d.quietFrom),
+            quietUntil = prefs.getInt("quietUntil", d.quietUntil),
+        )
+    }
+
+    private fun write(s: Settings) = prefs.edit {
+        putString("theme", s.theme.name)
+        putString("palette", s.palette.name)
+        putBoolean("pureBlack", s.pureBlack)
+        putString("density", s.density.name)
+        putString("dates", s.dates.name)
+        putString("startTab", s.startTab.name)
+        putBoolean("showRead", s.showRead)
+        putString("grouping", s.grouping.name)
+        putString("swipeRight", s.swipeRight.name)
+        putString("swipeLeft", s.swipeLeft.name)
+        putBoolean("openMarksRead", s.openMarksRead)
+        putInt("undoSeconds", s.undoSeconds)
+        putString("images", s.images.name)
+        putBoolean("linksInApp", s.linksInApp)
+        putString("web", s.web.name)
+        putInt("backgroundMinutes", s.backgroundMinutes)
+        putStringSet("notifyReasons", s.notifyReasons.map { it.name }.toSet())
+        putBoolean("onlyUnmetered", s.onlyUnmetered)
+        putInt("quietFrom", s.quietFrom)
+        putInt("quietUntil", s.quietUntil)
+    }
+}

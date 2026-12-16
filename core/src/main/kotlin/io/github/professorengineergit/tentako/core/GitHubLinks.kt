@@ -13,6 +13,8 @@ object GitHubLinks {
     private val owner = Regex("[A-Za-z0-9-]{1,39}")
     private val name = Regex("[A-Za-z0-9._-]{1,100}")
 
+    fun isLogin(login: String): Boolean = owner.matches(login)
+
     /** Guards API paths: anything else could point a signed-in request somewhere unintended. */
     fun isRepository(repository: String): Boolean {
         val parts = repository.split('/')

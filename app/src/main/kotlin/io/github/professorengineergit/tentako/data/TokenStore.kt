@@ -1,4 +1,4 @@
-package io.github.professorengineergit.tentako
+package io.github.professorengineergit.tentako.data
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
