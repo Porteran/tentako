@@ -60,5 +60,9 @@ object RepoIcons {
     val Raw = icon("raw", Line("M5,4 H19 M5,9 H19 M5,14 H14 M5,19 H11"))
     val Up = icon("up", Line("M6,15 L12,9 L18,15"))
     val Down = icon("down", Line("M6,9 L12,15 L18,9"))
+    val Undo = icon("undo", Line("M9,14 L4,9 L9,4"), Line("M4,9 H15 a5,5 0 0,1 0,10 H11"))
+    val Redo = icon("redo", Line("M15,14 L20,9 L15,4"), Line("M20,9 H9 a5,5 0 0,0 0,10 H13"))
+    val Upload = icon("upload", Line("M12,15 V3 M7,8 L12,3 L17,8"), Line("M4,19 H20"))
+    val Plus = icon("plus", Line("M12,5 V19 M5,12 H19"))
     val Filter = icon("filter", Line("M3,5 H21 L14,13 V20 L10,18 V13 Z"))
 }

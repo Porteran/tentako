@@ -5,7 +5,11 @@ import java.net.URLDecoder
 
 /** What kind of code page: a folder, a file, or the history of either. */
 enum class CodeKind(val key: String) {
-    TREE("tree"), BLOB("blob"), COMMITS("commits");
+    TREE("tree"), BLOB("blob"), COMMITS("commits"),
+    /** Edit a file; its path is the file. */
+    EDIT("edit"),
+    /** Add a file; its path is the folder. */
+    NEW("new");
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key }
@@ -72,6 +76,8 @@ sealed interface RepoPage {
     }
     data class Section(val repo: String, val section: RepoSection) : RepoPage
     data class Release(val repo: String, val tag: String?) : RepoPage
+    data class CreateRepo(val owner: String?) : RepoPage
+    data class RepoSettings(val repo: String) : RepoPage
 }
 
 enum class RepoSection(val key: String) {
@@ -85,11 +91,13 @@ enum class RepoSection(val key: String) {
 
 object RepoPaths {
     const val LATEST = "latest"
+    const val NEW = "new"
 
     fun decode(path: List<String>): RepoPage? {
         if (path.isEmpty()) return RepoPage.Explore
         val head = path[0]
         if (head == "settings" && path.size == 1) return RepoPage.Settings
+        if (head == NEW) return RepoPage.CreateRepo(path.getOrNull(1)?.takeIf(GitHubLinks::isLogin))
         if (head == "search") {
             val scope = SearchScope.of(path.getOrNull(1)) ?: SearchScope.REPOSITORIES
             return RepoPage.Search(scope, path.getOrNull(2).orEmpty())
@@ -104,6 +112,7 @@ object RepoPaths {
             if (rest.any { it == ".." || it == "." || it.isEmpty() }) return null
             return RepoPage.Code(head, kind, ref?.takeIf { it.isNotEmpty() }, rest, lines)
         }
+        if (path[1] == "settings" && path.size == 2) return RepoPage.RepoSettings(head)
         if (path[1] == "releases" && path.size >= 3) {
             return when (path[2]) {
                 LATEST -> RepoPage.Release(head, null)
@@ -139,6 +148,8 @@ object RepoPaths {
             val scope = SearchScope.of(query["type"]) ?: SearchScope.REPOSITORIES
             return search(scope, q)
         }
+        if (parts == listOf("new")) return listOf(NEW)
+        if (parts.size == 4 && parts[0] == "organizations" && parts[2] == "repositories" && parts[3] == "new" && GitHubLinks.isLogin(parts[1])) return listOf(NEW, parts[1])
         if (parts.size < 2 || parts[0].lowercase() in reserved) return null
         val repo = "${parts[0]}/${parts[1].removeSuffix(".git")}"
         if (!GitHubLinks.isRepository(repo)) return null
@@ -146,14 +157,15 @@ object RepoPaths {
         val anchor = (query["#"] ?: query["#fragment"])?.let(LineRange::parse)
         return when {
             rest.isEmpty() -> listOf(repo)
-            rest[0] == "tree" || rest[0] == "blob" || rest[0] == "commits" -> {
+            rest[0] in setOf("tree", "blob", "commits", "edit", "new") -> {
                 val segments = rest.drop(1)
-                if (segments.isEmpty() && rest[0] != "commits") return listOf(repo)
+                if (segments.isEmpty() && rest[0] != "commits" && rest[0] != "new") return listOf(repo)
                 if (segments.any { it == "." || it == ".." }) return null
                 val lines = if (rest[0] == "blob") anchor else null
                 listOf(repo, rest[0], "") + segments + listOfNotNull(lines?.anchor)
             }
             rest.size == 1 && rest[0] == "pulls" -> section(repo, RepoSection.PULLS)
+            rest.size == 1 && rest[0] == "settings" -> listOf(repo, "settings")
             rest[0] == "releases" -> when {
                 rest.size == 1 -> section(repo, RepoSection.RELEASES)
                 rest.size == 2 && rest[1] == LATEST -> release(repo, null)

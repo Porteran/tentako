@@ -22,6 +22,8 @@ object ReposFeature : Feature {
             is RepoPage.Repository -> RepoScreen(page.repo, main)
             is RepoPage.Code -> if (page.ref == null) ResolveScreen(page, main) else when (page.kind) {
                 CodeKind.COMMITS -> CommitsScreen(page.repo, page.ref, page.path, main)
+                CodeKind.EDIT -> EditorScreen(page.repo, page.ref, page.path, isNew = false, main)
+                CodeKind.NEW -> EditorScreen(page.repo, page.ref, page.path, isNew = true, main)
                 else -> CodeScreen(page.repo, page.ref, page.path, page.lines, main)
             }
             is RepoPage.Section -> when (page.section) {
@@ -32,6 +34,8 @@ object ReposFeature : Feature {
                 else -> PeopleScreen(page.repo, page.section, main)
             }
             is RepoPage.Release -> ReleaseScreen(page.repo, page.tag, main)
+            is RepoPage.CreateRepo -> CreateRepoScreen(page.owner, main)
+            is RepoPage.RepoSettings -> RepoSettingsScreen(page.repo, main)
             null -> ComingSoon(main)
         }
     }
