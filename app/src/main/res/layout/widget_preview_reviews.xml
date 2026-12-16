@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget picker preview, Android 12 to 14. Later versions draw the real widget. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:backgroundTint="?android:attr/colorBackground"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawableEnd="@drawable/widget_ic_review"
+        android:drawableTint="?android:attr/colorAccent"
+        android:gravity="center_vertical"
+        android:text="@string/widget_preview_count"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="34sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_reviews_picker"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp" />
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_marginTop="14dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_background"
+        android:tint="?android:attr/textColorSecondary"
+        android:alpha="0.35"
+        android:scaleType="fitXY" />
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_background"
+        android:tint="?android:attr/textColorSecondary"
+        android:alpha="0.35"
+        android:scaleType="fitXY" />
+    <ImageView
+        android:layout_width="90dp"
+        android:layout_height="10dp"
+        android:layout_marginTop="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_background"
+        android:tint="?android:attr/textColorSecondary"
+        android:alpha="0.35"
+        android:scaleType="fitXY" />
+</LinearLayout>
