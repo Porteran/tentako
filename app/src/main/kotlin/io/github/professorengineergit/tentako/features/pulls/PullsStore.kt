@@ -82,9 +82,10 @@ object PullsStore {
         return stored
     }
 
+    /** Marked here: the blob SHA when viewed, [UNVIEWED] when un-marked (which beats GitHub's mark). */
     fun setViewed(repository: String, number: Int, path: String, sha: String?, viewed: Boolean) {
         val k = key(repository, number)
-        val next = if (viewed) viewedFiles(repository, number) + (path to sha.orEmpty()) else viewedFiles(repository, number) - path
+        val next = viewedFiles(repository, number) + (path to if (viewed) sha.orEmpty() else UNVIEWED)
         viewedFlow.value = viewedFlow.value + (k to next)
         prefs.edit { if (next.isEmpty()) remove(VIEWED + k) else putString(VIEWED + k, json.encodeToString(next)) }
     }
@@ -103,6 +104,7 @@ object PullsStore {
         viewedFlow.value = emptyMap()
     }
 
+    const val UNVIEWED = "-"
     private const val REVIEW = "review:"
     private const val VIEWED = "viewed:"
     private const val DELETE = "delete:"

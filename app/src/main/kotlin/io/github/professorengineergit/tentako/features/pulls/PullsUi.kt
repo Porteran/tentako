@@ -1,3 +1,9 @@
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+)
+
 package io.github.professorengineergit.tentako.features.pulls
 
 import android.content.ClipData
@@ -16,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Create
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -104,7 +108,6 @@ fun <T> rememberLoader(key: String, fetch: suspend (refresh: Boolean) -> Loaded<
  * The frame of every list in this feature: pull to refresh, the saved-copy banner, and an empty
  * state with Try again (or the web page, when GitHub refused access) only if nothing was loaded.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> LoadedContent(
     state: LoadState<T>,

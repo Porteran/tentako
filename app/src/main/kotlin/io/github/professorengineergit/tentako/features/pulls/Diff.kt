@@ -178,6 +178,33 @@ object Diff {
         return "```suggestion\n" + kept.joinToString("\n") { it.text } + "\n```"
     }
 
+    /**
+     * For each removed line paired with an added line (as in [split]), the part that changed:
+     * everything between the common start and the common end. Keyed by line index. Lets the
+     * view mark the changed words more strongly than the rest of the line, like GitHub.
+     */
+    fun changes(hunks: List<Hunk>): Map<Int, IntRange> {
+        val out = HashMap<Int, IntRange>()
+        for (hunk in hunks) for (row in split(hunk)) {
+            val old = row.left ?: continue
+            val new = row.right ?: continue
+            if (old.kind != LineKind.DELETED || new.kind != LineKind.ADDED) continue
+            val a = old.text
+            val b = new.text
+            var start = 0
+            while (start < a.length && start < b.length && a[start] == b[start]) start++
+            var end = 0
+            while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] == b[b.length - 1 - end]) end++
+            // Mostly different lines read better without a highlight.
+            val changedA = a.length - start - end
+            val changedB = b.length - start - end
+            if (start + end < 3) continue
+            if (changedA > 0) out[old.index] = start until a.length - end
+            if (changedB > 0) out[new.index] = start until b.length - end
+        }
+        return out
+    }
+
     /** Tabs as spaces, so code lines up with the chosen tab width. */
     fun expandTabs(text: String, width: Int): String {
         if ('\t' !in text) return text
