@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rich Markdown -->
+    <string name="md_note">Note</string>
+    <string name="md_tip">Tip</string>
+    <string name="md_important">Important</string>
+    <string name="md_warning">Warning</string>
+    <string name="md_caution">Caution</string>
+    <string name="md_diagram">Diagram</string>
+    <string name="md_show_diagram">Show diagram</string>
+    <string name="md_diagram_as_source">This kind of diagram is shown as its source.</string>
+    <string name="md_expand">Expand</string>
+    <string name="md_collapse">Collapse</string>
+    <!-- People -->
+    <string name="people_forbidden_hint">Your organisation may need single sign-on, or the token lacks a permission. The web page may still work.</string>
+    <string name="people_discard">Discard</string>
+</resources>

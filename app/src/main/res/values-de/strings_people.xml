@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rich Markdown -->
+    <string name="md_note">Hinweis</string>
+    <string name="md_tip">Tipp</string>
+    <string name="md_important">Wichtig</string>
+    <string name="md_warning">Warnung</string>
+    <string name="md_caution">Vorsicht</string>
+    <string name="md_diagram">Diagramm</string>
+    <string name="md_show_diagram">Diagramm zeigen</string>
+    <string name="md_diagram_as_source">Diese Art Diagramm wird als Quelltext gezeigt.</string>
+    <string name="md_expand">Aufklappen</string>
+    <string name="md_collapse">Zuklappen</string>
+    <!-- People -->
+    <string name="people_forbidden_hint">Deine Organisation braucht vielleicht Single Sign-on, oder dem Token fehlt eine Berechtigung. Die Webseite klappt eventuell trotzdem.</string>
+    <string name="people_discard">Verwerfen</string>
+</resources>

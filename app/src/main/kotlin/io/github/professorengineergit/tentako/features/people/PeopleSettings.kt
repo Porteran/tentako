@@ -1,0 +1,69 @@
+package io.github.professorengineergit.tentako.features.people
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.professorengineergit.tentako.data.AppGraph
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Options for profiles and for rich Markdown. */
+data class PeopleOptions(
+    /** Draw Mermaid diagrams; off shows their source. */
+    val mermaid: Boolean = true,
+    /** Draw LaTeX math; off shows the TeX source. */
+    val math: Boolean = true,
+    /** Draw diagrams only after a tap, for long threads on slow phones. */
+    val diagramsOnTap: Boolean = false,
+    /** Turn @mentions, #123 and :emoji: into links and emoji. */
+    val smartText: Boolean = true,
+    val showContributions: Boolean = true,
+    val showProfileReadme: Boolean = true,
+    /** Gist code wraps long lines instead of scrolling sideways. */
+    val wrapCode: Boolean = false,
+)
+
+/** Backed by its own SharedPreferences, so it never touches the app's main settings. */
+object PeopleSettings {
+    private var store: Store? = null
+
+    private class Store(context: Context) {
+        val prefs = context.getSharedPreferences("people_settings", Context.MODE_PRIVATE)
+        val state = MutableStateFlow(read())
+
+        fun read(): PeopleOptions {
+            val d = PeopleOptions()
+            return PeopleOptions(
+                mermaid = prefs.getBoolean("mermaid", d.mermaid),
+                math = prefs.getBoolean("math", d.math),
+                diagramsOnTap = prefs.getBoolean("diagramsOnTap", d.diagramsOnTap),
+                smartText = prefs.getBoolean("smartText", d.smartText),
+                showContributions = prefs.getBoolean("showContributions", d.showContributions),
+                showProfileReadme = prefs.getBoolean("showProfileReadme", d.showProfileReadme),
+                wrapCode = prefs.getBoolean("wrapCode", d.wrapCode),
+            )
+        }
+
+        fun write(o: PeopleOptions) = prefs.edit {
+            putBoolean("mermaid", o.mermaid)
+            putBoolean("math", o.math)
+            putBoolean("diagramsOnTap", o.diagramsOnTap)
+            putBoolean("smartText", o.smartText)
+            putBoolean("showContributions", o.showContributions)
+            putBoolean("showProfileReadme", o.showProfileReadme)
+            putBoolean("wrapCode", o.wrapCode)
+        }
+    }
+
+    private fun store(): Store = store ?: synchronized(this) { store ?: Store(AppGraph.context).also { store = it } }
+
+    val state: StateFlow<PeopleOptions> get() = store().state.asStateFlow()
+    val value: PeopleOptions get() = store().state.value
+
+    fun update(change: (PeopleOptions) -> PeopleOptions) {
+        val s = store()
+        val next = change(s.state.value)
+        s.state.value = next
+        s.write(next)
+    }
+}

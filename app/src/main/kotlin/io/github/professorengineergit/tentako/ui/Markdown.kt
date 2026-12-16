@@ -1,43 +1,209 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.ImageTransformer
+import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Images
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.ImageMode
+import io.github.professorengineergit.tentako.features.people.PeopleSettings
+import io.github.professorengineergit.tentako.features.people.markdown.AlertKind
+import io.github.professorengineergit.tentako.features.people.markdown.Diagram
+import io.github.professorengineergit.tentako.features.people.markdown.MathBlock
+import io.github.professorengineergit.tentako.features.people.markdown.MdBlock
+import io.github.professorengineergit.tentako.features.people.markdown.MdOptions
+import io.github.professorengineergit.tentako.features.people.markdown.Mermaid
+import io.github.professorengineergit.tentako.features.people.markdown.MermaidView
+import io.github.professorengineergit.tentako.features.people.markdown.RichMarkdown
 
-/** GitHub-flavoured Markdown with SVG, tables and task lists, following the image setting. */
+/**
+ * GitHub-flavoured Markdown with SVG, tables and task lists, following the image setting, plus
+ * GitHub's extras: alerts, collapsible `<details>`, Mermaid diagrams and LaTeX math (both drawn
+ * offline), footnotes, emoji shortcodes, @mentions and light/dark pictures. With [repository]
+ * ("owner/repo"), `#123` links to that repository's issue or pull request.
+ */
 @Composable
-fun MarkdownText(markdown: String, modifier: Modifier = Modifier) {
+fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: String? = null) {
     val settings = LocalSettings.current
     val network by AppGraph.connectivity.state.collectAsStateWithLifecycle()
+    val options by PeopleSettings.state.collectAsStateWithLifecycle()
     val loadImages = when (settings.images) {
         ImageMode.ALWAYS -> true
         ImageMode.UNMETERED -> network.unmetered
         ImageMode.NEVER -> false
     }
-    val content = remember(markdown, loadImages) { if (loadImages) markdown else Images.asLinks(markdown) }
-    val type = MaterialTheme.typography
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val md = MdOptions(repository, dark, options.mermaid, options.math, options.smartText)
+    val blocks = remember(markdown, loadImages, md) {
+        val content = if (loadImages) markdown else Images.asLinks(markdown)
+        if (RichMarkdown.isPlain(content)) listOf(MdBlock.Text(content)) else RichMarkdown.parse(content, md)
+    }
     SelectionContainer {
-        Markdown(
-            content = content,
-            imageTransformer = CssPixelImages,
-            typography = markdownTypography(h1 = type.titleLarge, h2 = type.titleMedium, h3 = type.titleSmall),
-            modifier = modifier.fillMaxWidth(),
-        )
+        if (blocks.size == 1 && blocks[0] is MdBlock.Text) PlainMarkdown((blocks[0] as MdBlock.Text).markdown, modifier)
+        else Blocks(blocks, options.diagramsOnTap, modifier)
+    }
+}
+
+@Composable
+private fun PlainMarkdown(content: String, modifier: Modifier = Modifier) {
+    val type = MaterialTheme.typography
+    Markdown(
+        content = content,
+        imageTransformer = CssPixelImages,
+        typography = markdownTypography(h1 = type.titleLarge, h2 = type.titleMedium, h3 = type.titleSmall),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Blocks(blocks: List<MdBlock>, diagramsOnTap: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        blocks.forEach { Block(it, diagramsOnTap) }
+    }
+}
+
+@Composable
+private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
+    when (block) {
+        is MdBlock.Text -> PlainMarkdown(block.markdown)
+        is MdBlock.Math -> MathBlock(block.tex, fallback = { PlainMarkdown("```tex\n${block.tex}\n```") })
+        is MdBlock.Mermaid -> MermaidBlock(block.source, diagramsOnTap)
+        is MdBlock.Alert -> Alert(block, diagramsOnTap)
+        is MdBlock.Details -> Details(block, diagramsOnTap)
+        is MdBlock.Footnotes -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            PlainMarkdown(block.notes.mapIndexed { i, (_, text) -> "${RichMarkdown.superscript(i + 1)} $text" }.joinToString("  \n"))
+        }
+    }
+}
+
+@Composable
+private fun MermaidBlock(source: String, onTap: Boolean) {
+    val diagram = remember(source) { runCatching { Mermaid.parse(source) }.getOrElse { Diagram.Unsupported("") } }
+    if (diagram is Diagram.Unsupported) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            PlainMarkdown("```mermaid\n$source\n```")
+            Text(
+                stringResource(R.string.md_diagram_as_source), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    var shown by rememberSaveable(source) { mutableStateOf(!onTap) }
+    val description = stringResource(R.string.md_diagram)
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        if (shown) MermaidView(diagram, description, Modifier.padding(8.dp))
+        else Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { shown = true }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null)
+            Text(stringResource(R.string.md_show_diagram), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+private fun alertColor(kind: AlertKind, dark: Boolean): Color = when (kind) {
+    AlertKind.NOTE -> if (dark) Color(0xFF4493F8) else Color(0xFF0969DA)
+    AlertKind.TIP -> if (dark) Color(0xFF3FB950) else Color(0xFF1A7F37)
+    AlertKind.IMPORTANT -> if (dark) Color(0xFFAB7DF8) else Color(0xFF8250DF)
+    AlertKind.WARNING -> if (dark) Color(0xFFD29922) else Color(0xFF9A6700)
+    AlertKind.CAUTION -> if (dark) Color(0xFFF85149) else Color(0xFFCF222E)
+}
+
+@Composable
+private fun Alert(block: MdBlock.Alert, diagramsOnTap: Boolean) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val color = alertColor(block.kind, dark)
+    val bar = with(LocalDensity.current) { 4.dp.toPx() }
+    val (icon, title) = when (block.kind) {
+        AlertKind.NOTE -> Icons.Outlined.Info to R.string.md_note
+        AlertKind.TIP -> Icons.Outlined.CheckCircle to R.string.md_tip
+        AlertKind.IMPORTANT -> Icons.Outlined.Notifications to R.string.md_important
+        AlertKind.WARNING -> Icons.Outlined.Warning to R.string.md_warning
+        AlertKind.CAUTION -> Icons.Outlined.Warning to R.string.md_caution
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRect(color.copy(alpha = 0.08f))
+                drawRect(color, Offset.Zero, Size(bar, size.height))
+            }
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(18.dp), tint = color)
+            Text(stringResource(title), color = color, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+        }
+        Blocks(block.blocks, diagramsOnTap)
+    }
+}
+
+@Composable
+private fun Details(block: MdBlock.Details, diagramsOnTap: Boolean) {
+    var open by rememberSaveable(block.summary) { mutableStateOf(block.open) }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (open) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    stringResource(if (open) R.string.md_collapse else R.string.md_expand),
+                )
+                Column(Modifier.weight(1f).padding(start = 4.dp)) { PlainMarkdown(block.summary) }
+            }
+            AnimatedVisibility(open) {
+                Blocks(block.blocks, diagramsOnTap, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
+            }
+        }
     }
 }
 
