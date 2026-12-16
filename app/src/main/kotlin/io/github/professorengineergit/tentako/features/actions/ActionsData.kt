@@ -1,0 +1,176 @@
+package io.github.professorengineergit.tentako.features.actions
+
+import io.github.professorengineergit.tentako.core.ActionsApi
+import io.github.professorengineergit.tentako.core.ActionsJson
+import io.github.professorengineergit.tentako.core.Annotation
+import io.github.professorengineergit.tentako.core.Artifact
+import io.github.professorengineergit.tentako.core.Branch
+import io.github.professorengineergit.tentako.core.GitHubApi
+import io.github.professorengineergit.tentako.core.GitHubLinks
+import io.github.professorengineergit.tentako.core.Http
+import io.github.professorengineergit.tentako.core.Job
+import io.github.professorengineergit.tentako.core.JobLog
+import io.github.professorengineergit.tentako.core.Loaded
+import io.github.professorengineergit.tentako.core.PendingDeployment
+import io.github.professorengineergit.tentako.core.Workflow
+import io.github.professorengineergit.tentako.core.WorkflowRun
+import io.github.professorengineergit.tentako.data.AppGraph
+import java.io.File
+import java.net.URLEncoder
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+data class RunsPage(val runs: List<WorkflowRun>, val total: Int)
+
+/**
+ * Every read of the Actions screens, from GitHub or, in demo mode, from [ActionsDemo]. Reads go
+ * through the shared API client, so they are cached with ETags and work offline.
+ */
+object ActionsData {
+    const val PER_PAGE = 30
+    private val api get() = AppGraph.api
+    private val demo get() = AppGraph.session.demo
+    private fun now() = System.currentTimeMillis()
+    private fun <T> demo(value: T) = Loaded(value, now(), null)
+
+    /** Logs stream through their own client without a disk cache; completed logs are kept in files instead. */
+    private val logs by lazy { ActionsApi({ AppGraph.session.token }, Http.client(null, AppGraph.limits)) }
+    private var me: String? = null
+
+    private fun check(repository: String) = require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
+
+    suspend fun viewer(): String? {
+        if (demo) return "you"
+        me?.let { return it }
+        return runCatching { api.viewer() }.getOrNull()?.also { me = it }
+    }
+
+    suspend fun workflows(repo: String, refresh: Boolean): Loaded<List<Workflow>> {
+        check(repo)
+        if (demo) return demo(ActionsDemo.workflows(repo))
+        return api.readAll("/repos/$repo/actions/workflows?per_page=100", refresh, maxPages = 3) { ActionsJson.workflows(it) }
+    }
+
+    suspend fun runs(repo: String, filter: RunFilter, page: Int, refresh: Boolean): Loaded<RunsPage> {
+        check(repo)
+        if (demo) {
+            val file = filter.workflowFile
+            val all = ActionsDemo.runs(repo).filter { run ->
+                (filter.workflowId == null || run.workflowId == filter.workflowId) &&
+                    (file == null || run.path?.endsWith("/$file") == true) &&
+                    (filter.branch == null || run.branch == filter.branch) &&
+                    (filter.event == null || run.event == filter.event) &&
+                    (filter.actor == null || run.actor == filter.actor) &&
+                    (filter.status == null || run.state.name.equals(filter.status, ignoreCase = true) ||
+                        (filter.status == "completed" && !run.state.isActive))
+            }
+            return demo(RunsPage(if (page == 1) all else emptyList(), all.size))
+        }
+        // The API takes a workflow's id or its file name.
+        val workflow = filter.workflowId?.toString() ?: filter.workflowFile?.let { URLEncoder.encode(it, "UTF-8") }
+        val base = workflow?.let { "/repos/$repo/actions/workflows/$it/runs" } ?: "/repos/$repo/actions/runs"
+        return api.read("$base?${filter.query(page, PER_PAGE)}", refresh) { RunsPage(ActionsJson.runs(it, repo), ActionsJson.runsTotal(it)) }
+    }
+
+    suspend fun run(repo: String, id: Long, attempt: Int?, refresh: Boolean): Loaded<WorkflowRun> {
+        check(repo)
+        if (demo) return demo(ActionsDemo.runs(repo).firstOrNull { it.id == id } ?: ActionsDemo.runs(repo).first().copy(id = id))
+        val path = if (attempt != null) "/repos/$repo/actions/runs/$id/attempts/$attempt" else "/repos/$repo/actions/runs/$id"
+        return api.read(path, refresh) { ActionsJson.run(it, repo) }
+    }
+
+    suspend fun jobs(repo: String, run: WorkflowRun, attempt: Int?, refresh: Boolean): Loaded<List<Job>> {
+        if (demo) return demo(ActionsDemo.jobs(repo, run))
+        val path = if (attempt != null) "/repos/$repo/actions/runs/${run.id}/attempts/$attempt/jobs?per_page=100"
+        else "/repos/$repo/actions/runs/${run.id}/jobs?per_page=100"
+        return api.readAll(path, refresh, maxPages = 3) { ActionsJson.jobs(it) }
+    }
+
+    suspend fun job(repo: String, jobId: Long, refresh: Boolean): Loaded<Job> {
+        check(repo)
+        if (demo) {
+            val all = ActionsDemo.runs(repo).flatMap { ActionsDemo.jobs(repo, it) }
+            return demo(all.firstOrNull { it.id == jobId } ?: all.first { it.state.isFailure })
+        }
+        return api.read("/repos/$repo/actions/jobs/$jobId", refresh) { ActionsJson.job(it) }
+    }
+
+    suspend fun annotations(repo: String, job: Job, refresh: Boolean): List<Annotation> {
+        if (demo) return ActionsDemo.annotations(repo, job)
+        val checkRun = job.checkRunId ?: return emptyList()
+        return api.read("/repos/$repo/check-runs/$checkRun/annotations?per_page=50", refresh) { ActionsJson.annotations(it) }.value
+    }
+
+    suspend fun artifacts(repo: String, run: WorkflowRun, refresh: Boolean): List<Artifact> {
+        if (demo) return ActionsDemo.artifacts(run)
+        return api.read("/repos/$repo/actions/runs/${run.id}/artifacts?per_page=50", refresh) { ActionsJson.artifacts(it) }.value
+    }
+
+    suspend fun pendingDeployments(repo: String, run: WorkflowRun, refresh: Boolean): List<PendingDeployment> {
+        if (demo) return ActionsDemo.pendingDeployments(run)
+        return api.read("/repos/$repo/actions/runs/${run.id}/pending_deployments", refresh) { ActionsJson.pendingDeployments(it) }.value
+    }
+
+    suspend fun branches(repo: String): Pair<List<Branch>, String?> {
+        check(repo)
+        if (demo) return ActionsDemo.branches() to "main"
+        val default = runCatching { api.read("/repos/$repo") { ActionsJson.defaultBranch(it) }.value }.getOrNull()
+        val branches = api.readAll("/repos/$repo/branches?per_page=100", false, maxPages = 3) { ActionsJson.branches(it) }.value
+        return branches to default
+    }
+
+    suspend fun workflowFile(repo: String, path: String, ref: String?): String {
+        check(repo)
+        if (demo) return ActionsDemo.workflowFile(path)
+        require(path.startsWith(".github/workflows/") && path.split('/').none { it == ".." }) { "Not a workflow file: $path" }
+        val encoded = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        val query = ref?.let { "?ref=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
+        return api.read("/repos/$repo/contents/$encoded$query", accept = GitHubApi.RAW) { it }.value
+    }
+
+    /**
+     * A completed job's log: from the saved file when there is one, otherwise from GitHub (and
+     * then saved, as a finished log never changes).
+     */
+    suspend fun log(repo: String, job: Job, refresh: Boolean): JobLog {
+        check(repo)
+        if (demo) return JobLog(ActionsDemo.log(job), false, null)
+        val maxBytes = ActionsSettingsStore.value.maxLogMegabytes * 1024L * 1024L
+        val file = logFile(repo, job.id)
+        val cutMarker = File(file.path + ".cut")
+        if (!refresh && file.isFile) {
+            return withContext(Dispatchers.IO) { JobLog(file.readText(), cutMarker.isFile, null) }
+        }
+        val log = logs.jobLog(repo, job.id, maxBytes)
+        if (!job.state.isActive) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    file.parentFile?.mkdirs()
+                    file.writeText(log.text)
+                    if (log.truncated) cutMarker.writeText("") else cutMarker.delete()
+                    pruneLogs(file.parentFile)
+                }
+            }
+        }
+        return log
+    }
+
+    private fun logFile(repo: String, jobId: Long): File {
+        val hash = MessageDigest.getInstance("SHA-256").digest(repo.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
+        return File(File(AppGraph.context.cacheDir, "actions-logs"), "$hash-$jobId.log")
+    }
+
+    /** Keeps the newest logs only, so saved logs never take much space. */
+    private fun pruneLogs(dir: File?) {
+        val files = dir?.listFiles { f -> f.name.endsWith(".log") }?.sortedByDescending { it.lastModified() } ?: return
+        var total = 0L
+        files.forEachIndexed { i, f ->
+            total += f.length()
+            if (i >= 30 || total > 40L * 1024 * 1024) {
+                f.delete()
+                File(f.path + ".cut").delete()
+            }
+        }
+    }
+}
