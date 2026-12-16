@@ -30,6 +30,7 @@ object PeopleSettings {
     private class Store(context: Context) {
         val prefs = context.getSharedPreferences("people_settings", Context.MODE_PRIVATE)
         val state = MutableStateFlow(read())
+        val public: StateFlow<PeopleOptions> = state.asStateFlow()
 
         fun read(): PeopleOptions {
             val d = PeopleOptions()
@@ -57,7 +58,7 @@ object PeopleSettings {
 
     private fun store(): Store = store ?: synchronized(this) { store ?: Store(AppGraph.context).also { store = it } }
 
-    val state: StateFlow<PeopleOptions> get() = store().state.asStateFlow()
+    val state: StateFlow<PeopleOptions> get() = store().public
     val value: PeopleOptions get() = store().state.value
 
     fun update(change: (PeopleOptions) -> PeopleOptions) {

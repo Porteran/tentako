@@ -284,7 +284,7 @@ fun CodeView(code: String, wrap: Boolean, maxLines: Int = 3000) {
     }
     if (lines.size > maxLines) {
         Text(
-            stringResource(R.string.people_file_cut, maxLines), style = MaterialTheme.typography.labelSmall,
+            androidx.compose.ui.res.pluralStringResource(R.plurals.people_file_cut, maxLines, maxLines), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp),
         )
     }

@@ -297,7 +297,7 @@ private fun Pie(chart: Diagram.Pie) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).background(pieColors[i % pieColors.size], CircleShape))
                         Text(
-                            "$name · ${String.format(java.util.Locale.getDefault(), "%.1f", value / total * 100)} %", style = MaterialTheme.typography.bodySmall,
+                            "$name · ${kotlin.math.round(value / total * 1000) / 10} %", style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 6.dp),
                         )
                     }

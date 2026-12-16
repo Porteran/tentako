@@ -56,7 +56,6 @@
     <string name="people_field_twitter">X-(Twitter-)Name</string>
     <string name="people_field_website">Website</string>
     <string name="people_file_content_hint">Dateiinhalt</string>
-    <string name="people_file_cut">Die ersten %1$d Zeilen werden gezeigt.</string>
     <string name="people_file_not_loaded">Diese Datei wurde nicht geladen.</string>
     <string name="people_file_truncated">Die Datei ist groß: vollständig im Web öffnen</string>
     <string name="people_filename">Dateiname</string>
@@ -67,7 +66,6 @@
     <string name="people_filter_owner">Eigene</string>
     <string name="people_follow">Folgen</string>
     <string name="people_followers_title">Follower</string>
-    <string name="people_following_count">folgt %1$d</string>
     <string name="people_following_title">Folgt</string>
     <string name="people_fork">Forken</string>
     <string name="people_forked_from">Von einem anderen Gist geforkt</string>
@@ -188,5 +186,13 @@
     <plurals name="people_votes">
         <item quantity="one">%1$d Stimme</item>
         <item quantity="other">%1$d Stimmen</item>
+    </plurals>
+    <plurals name="people_file_cut">
+        <item quantity="one">Die erste %1$d Zeile wird gezeigt.</item>
+        <item quantity="other">Die ersten %1$d Zeilen werden gezeigt.</item>
+    </plurals>
+    <plurals name="people_following_count">
+        <item quantity="one">folgt %1$d</item>
+        <item quantity="other">folgt %1$d</item>
     </plurals>
 </resources>

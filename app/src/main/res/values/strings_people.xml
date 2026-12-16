@@ -56,7 +56,6 @@
     <string name="people_field_twitter">X (Twitter) username</string>
     <string name="people_field_website">Website</string>
     <string name="people_file_content_hint">File content</string>
-    <string name="people_file_cut">Showing the first %1$d lines.</string>
     <string name="people_file_not_loaded">This file was not loaded.</string>
     <string name="people_file_truncated">The file is large: open it in full on the web</string>
     <string name="people_filename">Filename</string>
@@ -67,7 +66,6 @@
     <string name="people_filter_owner">Owner</string>
     <string name="people_follow">Follow</string>
     <string name="people_followers_title">Followers</string>
-    <string name="people_following_count">%1$d following</string>
     <string name="people_following_title">Following</string>
     <string name="people_fork">Fork</string>
     <string name="people_forked_from">Forked from another gist</string>
@@ -188,5 +186,13 @@
     <plurals name="people_votes">
         <item quantity="one">%1$d vote</item>
         <item quantity="other">%1$d votes</item>
+    </plurals>
+    <plurals name="people_file_cut">
+        <item quantity="one">Showing the first %1$d line.</item>
+        <item quantity="other">Showing the first %1$d lines.</item>
+    </plurals>
+    <plurals name="people_following_count">
+        <item quantity="one">%1$d following</item>
+        <item quantity="other">%1$d following</item>
     </plurals>
 </resources>

@@ -63,7 +63,7 @@ fun ProfileHeader(p: Profile, main: MainViewModel, modifier: Modifier = Modifier
                     main.navigate(PeopleFeature.screen("followers", p.login))
                 }
                 Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                CountLink(stringResource(R.string.people_following_count, p.following)) {
+                CountLink(pluralStringResource(R.plurals.people_following_count, p.following, p.following)) {
                     main.navigate(PeopleFeature.screen("following", p.login))
                 }
             }
