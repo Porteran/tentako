@@ -60,7 +60,7 @@ object AppGraph {
             connectivity.state.map { it.online }.distinctUntilChanged().drop(1).filter { it }.collect { outbox.flush() }
         }
         scope.launch {
-            settings.state.collect { BackgroundSync.schedule(context, it, session.state.value == Session.Kind.ACCOUNT) }
+            kotlinx.coroutines.flow.combine(settings.state, session.state, ::Pair).collect { (s, kind) -> BackgroundSync.schedule(context, s, kind == Session.Kind.ACCOUNT) }
         }
         scope.launch { outbox.flush() }
     }

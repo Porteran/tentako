@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_channel_reviews">Review requests</string>
+    <string name="bg_channel_mentions">Mentions</string>
+    <string name="bg_channel_assigned">Assigned</string>
+    <string name="bg_channel_checks">Checks</string>
+    <string name="bg_channel_yours">Your issues and PRs</string>
+    <string name="bg_channel_watching">Watching</string>
+    <!-- Notification text: "owner/repo #12 · Review requested" -->
+    <string name="bg_text">%1$s · %2$s</string>
+    <string name="bg_action_done">Done</string>
+    <string name="bg_action_read">Mark read</string>
+    <plurals name="bg_summary">
+        <item quantity="one">%d new notification</item>
+        <item quantity="other">%d new notifications</item>
+    </plurals>
+</resources>
