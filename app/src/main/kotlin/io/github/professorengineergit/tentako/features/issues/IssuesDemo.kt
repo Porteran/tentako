@@ -101,4 +101,48 @@ object IssuesDemo {
         val sorted = if (filter.sort == IssueSort.OLDEST) rows.sortedBy { it.createdAt } else rows
         return SearchPage(sorted.size, sorted)
     }
+
+    fun templates() = Templates(
+        listOfNotNull(
+            IssueForms.parseForm("bug_report.yml", BUG_FORM),
+            IssueForms.parseMarkdown("feature.md", "---\nname: Feature request\nabout: Suggest an idea\nlabels: enhancement\n---\n**What problem does it solve?**\n\n"),
+        ),
+        TemplateConfig(true, listOf(ContactLink("Questions", "https://github.com/orgs/community/discussions", "Ask the community"))),
+    )
+
+    private val BUG_FORM = """
+        name: Bug report
+        description: Something does not work as it should.
+        title: "[Bug]: "
+        labels: [bug, needs triage]
+        body:
+          - type: markdown
+            attributes:
+              value: Thanks for taking the time to report this!
+          - type: textarea
+            id: what
+            attributes:
+              label: What happened?
+              placeholder: Tell us what you see
+            validations:
+              required: true
+          - type: dropdown
+            id: version
+            attributes:
+              label: Version
+              options: [2.1.0, 2.0.3, Older]
+              default: 0
+          - type: textarea
+            id: logs
+            attributes:
+              label: Log output
+              render: shell
+          - type: checkboxes
+            id: terms
+            attributes:
+              label: Before you send
+              options:
+                - label: I searched for existing issues
+                  required: true
+    """.trimIndent()
 }
