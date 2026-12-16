@@ -4,18 +4,43 @@ The order follows what people miss most in GitHub's own mobile app. Vote counts 
 [GitHub Community, category Mobile](https://github.com/community/community/discussions/categories/mobile),
 as of December 2026.
 
-## Next: foundation
+## Goal
 
-- [ ] Local cache, so the inbox opens instantly and works offline
-- [ ] Paging for notifications and comments, conditional requests, rate limit handling
+Everything you do on github.com, on a phone, without switching to the browser and turning it
+sideways: create a repository, edit a file, review and merge, re-run a workflow. GitHub's own app
+covers a fraction of that. Tentako aims for all of it, with the known problems fixed, and lets you
+shape the app the way you work.
+
+## Your layout, your way
+
+- [ ] Layouts to switch between: the default (Inbox, My work, Explore, You), a **maintainer mode**
+      built around triage across your repositories, and a minimal reading mode
+- [ ] Choose and order the tabs, bottom bar or top tabs, start screen per layout
+- [ ] Quick switch between layouts from the top bar
+- [ ] Settings redesigned in Material 3 Expressive: search, previews of what a setting changes,
+      grouped cards
+- [ ] Smoother motion: shared element transitions from lists into issues, pull requests and files
+
+## Widgets
+
+- [x] Contribution graph: several users in one widget, period, colours, totals
+- [x] Inbox and reviews
+- [ ] Widget builder: text size, density, which rows and counts, what a tap opens
+      (app, a repository, a search, a web page), transparency, corner style
+- [ ] More widgets: CI status of a repository, a search as a list, a repository's stars and issues
+
+## Foundation
+
+- [x] Local cache, so the inbox opens instantly and works offline
+- [x] Paging for notifications and comments, conditional requests, rate limit handling
 - [ ] Survive being closed in the background (current screen, pending sign-in)
 - [ ] Open links inside comments and file paths natively where possible
 
 ## Inbox
 
-- [ ] "Needs you" above "for your information"
-- [ ] Undo, snooze, multi-select, mute
-- [ ] Background checks and system notifications with actions
+- [x] "Needs you" above "for your information"
+- [x] Undo and snooze; [ ] multi-select, mute
+- [x] Background checks and system notifications with actions
 - [ ] Optional push through UnifiedPush and a self-hostable relay
 
 ## Reading
@@ -39,12 +64,6 @@ as of December 2026.
 - [ ] Repository browser, search, releases, profile editing
 - [ ] Multiple accounts and GitHub Enterprise Server, later Forgejo and GitLab, later iOS
 
-## Widgets
-
-- [ ] Inbox count and the newest threads
-- [ ] Reviews waiting for you
-- [ ] CI status of a repository you pick
-- [ ] Contribution graph
 
 ## Design
 
@@ -55,8 +74,8 @@ as of December 2026.
 
 ## Calm and control
 
-- [ ] No AI tab and nothing forced into the navigation ([140 votes](https://github.com/orgs/community/discussions/189689))
-- [ ] Choose which links open in the app ([109 votes](https://github.com/orgs/community/discussions/10108))
+- [x] No AI tab and nothing forced into the navigation ([140 votes](https://github.com/orgs/community/discussions/189689))
+- [x] Choose which links open in the app ([109 votes](https://github.com/orgs/community/discussions/10108))
 
 ## Principles
 
