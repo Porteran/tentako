@@ -40,3 +40,14 @@ fun PillField(
         modifier = modifier,
     )
 }
+
+/** Colours for filled, rounded text fields without an outline or underline. */
+@Composable
+fun softFieldColors() = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+)

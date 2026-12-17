@@ -38,6 +38,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -284,7 +285,8 @@ private fun Composer(model: DetailViewModel, onDismiss: () -> Unit, onUploadOnWe
                     else MarkdownText(text)
                 }
             } else {
-                OutlinedTextField(
+                TextField(
+                    shape = MaterialTheme.shapes.extraLarge, colors = softFieldColors(),
                     value = text, onValueChange = { text = it }, minLines = 6, maxLines = 14,
                     placeholder = { Text(stringResource(R.string.comment_placeholder)) }, modifier = Modifier.fillMaxWidth(),
                 )

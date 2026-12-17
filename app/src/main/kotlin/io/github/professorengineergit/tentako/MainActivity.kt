@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(GitHubLinks::findIn)
             else -> null
         }
+        intent.getStringExtra("io.github.professorengineergit.tentako.extra.SECTION")?.let(model::openSection)
         // Other apps can send anything here, so only web links get through.
         link?.takeIf { it.startsWith("https://") }?.let(model::openLink)
     }

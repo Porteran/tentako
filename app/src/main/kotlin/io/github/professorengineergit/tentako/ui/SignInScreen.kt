@@ -15,7 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,7 +58,8 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier) {
             Button(onClick = main::signInWithBrowser, enabled = !main.signingIn) { Text(stringResource(R.string.sign_in)) }
         }
         Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
+            TextField(
+                shape = MaterialTheme.shapes.extraLarge, colors = softFieldColors(),
                 value = token,
                 onValueChange = { token = it },
                 label = { Text(stringResource(R.string.token_label)) },

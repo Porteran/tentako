@@ -180,10 +180,24 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
 
     /** github.com links open natively where Tentako has a screen for them, the rest on the web. */
     fun openLink(url: String) {
+        if (url.trimEnd('/').let { it == "https://github.com/notifications" || it == "https://www.github.com/notifications" }) {
+            selectTab(Route.Inbox)
+            return
+        }
         val target = if (graph.settings.value.linksInApp) GitHubLinks.route(url) else Destination.Web(url)
         when (target) {
             is Destination.Thread -> navigate(Route.Thread(target.repository, target.number))
             is Destination.Web -> featureRoute(url)?.let(::navigate) ?: run { webLink = target.url }
+        }
+    }
+
+    /** Where a widget tap lands when it names a section of the app rather than a link. */
+    fun openSection(section: String) {
+        when (section) {
+            "inbox" -> selectTab(Route.Inbox)
+            "work" -> selectTab(Route.Work)
+            "explore", "search" -> selectTab(Route.Explore)
+            "you" -> selectTab(Route.You)
         }
     }
 
