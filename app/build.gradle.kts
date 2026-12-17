@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.markdown.m3)
     implementation(libs.markdown.coil)
     implementation(libs.compose.icons.core)
+    // LaTeX math in Markdown, drawn offline without a WebView.
+    implementation(libs.jlatexmath)
     implementation(libs.serialization.json)
     implementation(libs.work.runtime)
     implementation(libs.glance.appwidget)

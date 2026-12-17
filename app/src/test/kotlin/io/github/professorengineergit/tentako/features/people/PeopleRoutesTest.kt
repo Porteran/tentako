@@ -1,0 +1,74 @@
+package io.github.professorengineergit.tentako.features.people
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PeopleRoutesTest {
+    private fun route(vararg parts: String, query: Map<String, String> = emptyMap()) = PeopleRoutes.route(parts.toList(), query)
+
+    @Test fun profileLinksOpenTheProfile() {
+        assertEquals(listOf("user", "octocat"), route("octocat"))
+        assertEquals(listOf("user", "mona-lisa"), route("mona-lisa", query = mapOf("tab" to "overview")))
+    }
+
+    @Test fun reservedTopLevelPathsStayOnTheWeb() {
+        for (path in listOf(
+            "settings", "notifications", "explore", "marketplace", "pulls", "issues", "orgs", "organizations", "sponsors",
+            "features", "topics", "trending", "collections", "about", "pricing", "login", "logout", "new", "search",
+            "codespaces", "apps", "enterprise", "security", "site", "readme", "stars", "dashboard", "account",
+            "customer-stories", "team", "events", "resources", "solutions", "copilot", "github-copilot", "home", "nonprofit", "mobile",
+        )) {
+            assertNull(path, route(path))
+            assertNull(path, route(path, query = mapOf("tab" to "repositories")))
+        }
+        assertNull(route("Settings"))
+    }
+
+    @Test fun invalidLoginsAreNotClaimed() {
+        assertNull(route("-bad"))
+        assertNull(route("bad-"))
+        assertNull(route("has_underscore"))
+        assertNull(route("a".repeat(40)))
+    }
+
+    @Test fun profileTabs() {
+        assertEquals(listOf("repos", "octocat"), route("octocat", query = mapOf("tab" to "repositories")))
+        assertEquals(listOf("starred", "octocat"), route("octocat", query = mapOf("tab" to "stars")))
+        assertEquals(listOf("followers", "octocat"), route("octocat", query = mapOf("tab" to "followers")))
+        assertEquals(listOf("following", "octocat"), route("octocat", query = mapOf("tab" to "following")))
+        assertNull(route("octocat", query = mapOf("tab" to "packages")))
+        assertNull(route("octocat", query = mapOf("tab" to "achievements")))
+    }
+
+    @Test fun organisations() {
+        assertEquals(listOf("org", "github"), route("orgs", "github"))
+        assertEquals(listOf("repos", "github"), route("orgs", "github", "repositories"))
+        assertEquals(listOf("members", "github"), route("orgs", "github", "people"))
+        assertNull(route("orgs", "github", "teams"))
+    }
+
+    @Test fun discussions() {
+        assertEquals(listOf("octo/repo", "discussions"), route("octo", "repo", "discussions"))
+        assertEquals(listOf("octo/repo", "discussions", "42"), route("octo", "repo", "discussions", "42"))
+        assertNull(route("octo", "repo", "discussions", "categories"))
+        assertNull(route("octo", "repo", "discussions", "0"))
+        assertNull(route("octo", "repo", "issues"))
+        assertNull(route("octo", "repo"))
+    }
+
+    @Test fun gistLinks() {
+        val id = "aa5a315d61ae9438b18d"
+        assertEquals(listOf("gist", id), route("gist", "octocat", id))
+        assertEquals(listOf("gist", id), route("gist", id))
+        assertEquals(listOf("gist", id), route("gist", "octocat", id.uppercase()))
+        assertEquals(listOf("gist", id, "revisions"), route("gist", "octocat", id, "revisions"))
+        assertEquals(listOf("gist", id, "rev", "3c1d0e9a"), route("gist", "octocat", id, "3c1d0e9a"))
+        assertEquals(listOf("gists"), route("gist"))
+        assertEquals(listOf("gists", "octocat"), route("gist", "octocat"))
+        assertEquals(listOf("gists"), route("gist", "octocat", "starred"))
+        assertNull(route("gist", "discover"))
+        assertNull(route("gist", "octocat", "not-a-gist"))
+        assertNull(route("gist", "octocat", id, "raw", "x"))
+    }
+}

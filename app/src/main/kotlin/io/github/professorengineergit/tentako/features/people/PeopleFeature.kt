@@ -1,37 +1,60 @@
 package io.github.professorengineergit.tentako.features.people
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.features.Feature
+import io.github.professorengineergit.tentako.ui.ComingSoon
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.Route
-import io.github.professorengineergit.tentako.ui.ScreenScaffold
 
-/** The "You" tab: profile, your repositories and stars, gists, organisations, and settings. */
+/**
+ * The "You" tab and everything about people: profiles, organisations, your repositories and
+ * stars, gists, discussions, and the options for rich Markdown.
+ *
+ * Paths: `[]` You, `["user", login]`, `["org", login]`, `["edit"]`, `["repos"(, login)]`,
+ * `["starred"(, login)]`, `["followers"(, login)]`, `["following"(, login)]`, `["orgs"(, login)]`,
+ * `["members", org]`, `["gists"(, login)]`, `["gist-new"]`, `["gist", id(, "edit" | "revisions" | "rev", sha)]`,
+ * `["discussions"]`, `["owner/repo", "discussions"(, number | "new")]`, `["settings"]`.
+ */
 object PeopleFeature : Feature {
     override val id = "people"
 
+    fun screen(vararg path: String) = Route.Screen(id, path.toList())
+
     @Composable
     override fun Screen(path: List<String>, main: MainViewModel) {
-        ScreenScaffold(stringResource(R.string.tab_you), main) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.tab_settings)) },
-                    leadingContent = { Icon(Icons.Outlined.Settings, null) },
-                    modifier = Modifier.clickable { main.navigate(Route.Settings) },
-                )
+        val first = path.getOrNull(0)
+        val second = path.getOrNull(1)
+        when {
+            path.isEmpty() -> YouScreen(main)
+            first == "user" && second != null -> ProfileScreen(second, main)
+            first == "org" && second != null -> ProfileScreen(second, main)
+            first == "edit" -> EditProfileScreen(main)
+            first == "repos" -> RepoListScreen(RepoList.REPOS, second, main)
+            first == "starred" -> RepoListScreen(RepoList.STARRED, second, main)
+            first == "followers" -> AccountListScreen(AccountList.FOLLOWERS, second, main)
+            first == "following" -> AccountListScreen(AccountList.FOLLOWING, second, main)
+            first == "orgs" -> AccountListScreen(AccountList.ORGS, second, main)
+            first == "members" && second != null -> AccountListScreen(AccountList.MEMBERS, second, main)
+            first == "gists" -> GistsScreen(second, main)
+            first == "gist-new" -> GistEditScreen(null, main)
+            first == "gist" && second != null -> when (path.getOrNull(2)) {
+                null -> GistScreen(second, null, main)
+                "edit" -> GistEditScreen(second, main)
+                "revisions" -> GistRevisionsScreen(second, main)
+                "rev" -> GistScreen(second, path.getOrNull(3), main)
+                else -> ComingSoon(main)
             }
+            first == "discussions" -> DiscussionsScreen(null, main)
+            first == "settings" -> PeopleSettingsScreen(main)
+            first != null && GitHubLinks.isRepository(first) && second == "discussions" -> when (val third = path.getOrNull(2)) {
+                null -> DiscussionsScreen(first, main)
+                "new" -> NewDiscussionScreen(first, main)
+                else -> third.toIntOrNull()?.let { DiscussionScreen(first, it, main) } ?: ComingSoon(main)
+            }
+            else -> ComingSoon(main)
         }
     }
+
+    override fun route(parts: List<String>, query: Map<String, String>): List<String>? = PeopleRoutes.route(parts, query)
 }

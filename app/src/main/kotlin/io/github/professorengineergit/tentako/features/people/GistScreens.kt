@@ -1,0 +1,316 @@
+package io.github.professorengineergit.tentako.features.people
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.core.Loaded
+import io.github.professorengineergit.tentako.ui.MainViewModel
+import io.github.professorengineergit.tentako.ui.MarkdownText
+import io.github.professorengineergit.tentako.ui.ScreenScaffold
+import io.github.professorengineergit.tentako.ui.TentakoIcons
+import io.github.professorengineergit.tentako.ui.timeText
+
+/** Your gists and starred gists, or someone else's gists. */
+@Composable
+fun GistsScreen(owner: String?, main: MainViewModel) {
+    val who = owner?.takeIf { it != PeopleDemo.ME || !PeopleApi.demo }
+    var starred by rememberSaveable { mutableStateOf(false) }
+    val pager = rememberPager("gists:${who ?: "@me"}", PeopleParse::gists) { p -> PeopleDemo.gists(who, p == PeopleApi.STARRED_GISTS) }
+    val path = if (who == null && starred) PeopleApi.STARRED_GISTS else PeopleApi.gistsPath(who)
+    LaunchedEffect(path) { pager.show(path) }
+    val deleted = pendingWith("gist-delete:").map { it.tag!!.removePrefix("gist-delete:") }.toSet()
+    OnSent("gist-") { pager.refresh() }
+    ScreenScaffold(
+        stringResource(R.string.people_gists), main, subtitle = who,
+        actions = {
+            IconButton(onClick = { main.webLink = if (who == null) "https://gist.github.com/" else "https://gist.github.com/$who" }) {
+                Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web))
+            }
+        },
+        floatingActionButton = {
+            if (who == null) {
+                ExtendedFloatingActionButton(onClick = { main.navigate(PeopleFeature.screen("gist-new")) }, icon = { Icon(Icons.Outlined.Add, null) }, text = {
+                    Text(stringResource(R.string.people_new_gist))
+                })
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            PagedList(
+                pager, main, "https://gist.github.com/", R.string.people_no_gists, key = { it.id },
+                visible = { it.id !in deleted },
+                header = {
+                    Column {
+                        if (who == null) {
+                            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item { FilterChip(selected = !starred, onClick = { starred = false }, label = { Text(stringResource(R.string.people_yours)) }) }
+                                item { FilterChip(selected = starred, onClick = { starred = true }, label = { Text(stringResource(R.string.people_starred)) }) }
+                            }
+                        }
+                        FailedChanges("gist-", Modifier.padding(horizontal = 16.dp))
+                    }
+                },
+            ) { gist -> GistRow(gist) { main.navigate(PeopleFeature.screen("gist", gist.id)) } }
+        }
+    }
+}
+
+@Composable
+private fun GistRow(gist: Gist, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                listOfNotNull(gist.owner, gist.files.firstOrNull()?.filename).joinToString(" / "),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+            if (!gist.public) Badge(stringResource(R.string.people_secret))
+        }
+        Text(gist.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            listOf(
+                androidx.compose.ui.res.pluralStringResource(R.plurals.people_files, gist.files.size, gist.files.size),
+                timeText(gist.updatedAt),
+            ).joinToString(" · ") + if (gist.comments > 0) " · 💬 ${gist.comments}" else "",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** One gist with its files; [revision] shows an older version. */
+@Composable
+fun GistScreen(id: String, revision: String?, main: MainViewModel) {
+    val loader = rememberLoader("gist:$id:${revision.orEmpty()}") { PeopleApi.gist(id, revision, it) }
+    val state by loader.state.collectAsStateWithLifecycle()
+    val gist = state.loaded?.value
+    val me by rememberLoader("me") { PeopleApi.me(it) }.state.collectAsStateWithLifecycle()
+    val mine = gist != null && gist.owner != null && gist.owner == me.loaded?.value?.login
+    val starLoader = rememberLoader("gist-star:$id") { Loaded(PeopleApi.gistStarred(id), System.currentTimeMillis(), null) }
+    val starState by starLoader.state.collectAsStateWithLifecycle()
+    val pendingStar = pendingWith("gist-star:$id").lastOrNull { it.error == null }
+    val isStarred = pendingStar?.let { it.method == "PUT" } ?: starState.loaded?.value ?: false
+    val context = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val webUrl = gist?.url ?: "https://gist.github.com/$id"
+    OnSent("gist-edit:$id") { loader.load(true) }
+
+    ScreenScaffold(
+        gist?.title ?: stringResource(R.string.people_gist), main,
+        subtitle = revision?.let { stringResource(R.string.people_revision, it.take(7)) } ?: gist?.owner,
+        actions = {
+            if (revision == null) {
+                IconButton(onClick = {
+                    val next = !isStarred
+                    if (PeopleApi.demo) starLoader.edit { next }
+                    PeopleWrites.send(if (next) "PUT" else "DELETE", "/gists/$id/star", null, "gist-star:$id",
+                        if (next) R.string.people_snack_starred else R.string.people_snack_unstarred)
+                }) {
+                    Icon(if (isStarred) Icons.Filled.Star else Icons.Outlined.Star, stringResource(if (isStarred) R.string.people_unstar else R.string.people_star))
+                }
+            }
+            IconButton(onClick = {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, webUrl), null))
+            }) { Icon(Icons.Filled.Share, stringResource(R.string.share)) }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (mine && revision == null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.people_edit)) }, onClick = { menu = false; main.navigate(PeopleFeature.screen("gist", id, "edit")) })
+                    }
+                    if (!mine && gist != null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.people_fork)) }, onClick = {
+                            menu = false
+                            PeopleWrites.send("POST", "/gists/$id/forks", null, "gist-fork:$id", R.string.people_snack_forking, idempotent = false)
+                        })
+                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.people_revisions)) }, onClick = { menu = false; main.navigate(PeopleFeature.screen("gist", id, "revisions")) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.open_in_web)) }, onClick = { menu = false; main.webLink = webUrl })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.copy_link)) }, onClick = {
+                        menu = false
+                        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("link", webUrl))
+                    })
+                    if (mine && revision == null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.people_delete), color = MaterialTheme.colorScheme.error) }, onClick = {
+                            menu = false; confirmDelete = true
+                        })
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        LoadedBody(loader, main, webUrl, Modifier.padding(padding)) { g -> GistBody(g, main) }
+    }
+    if (confirmDelete && gist != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.people_delete_gist_title)) },
+            text = { Text(stringResource(R.string.people_delete_gist_text, gist.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    PeopleWrites.send("DELETE", "/gists/$id", null, "gist-delete:$id", R.string.people_snack_gist_deleted)
+                    main.back()
+                }) { Text(stringResource(R.string.people_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun GistBody(g: Gist, main: MainViewModel) {
+    val options by PeopleSettings.state.collectAsStateWithLifecycle()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                g.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                Text(
+                    listOfNotNull(
+                        g.owner, stringResource(if (g.public) R.string.people_public else R.string.people_secret),
+                        stringResource(R.string.people_updated, timeText(g.updatedAt)),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                g.forkOf?.let { TextButton(onClick = { main.navigate(PeopleFeature.screen("gist", it)) }) { Text(stringResource(R.string.people_forked_from)) } }
+                if (g.comments > 0) {
+                    // Gist comments have an API, but reading them here is not built yet; the web shows them.
+                    TextButton(onClick = { main.webLink = g.url + "#comments" }) {
+                        Text(androidx.compose.ui.res.pluralStringResource(R.plurals.people_comments_on_web, g.comments, g.comments))
+                    }
+                }
+            }
+        }
+        items(g.files, key = { it.filename }) { file -> GistFileCard(file, options.wrapCode, main) }
+    }
+}
+
+@Composable
+private fun GistFileCard(file: GistFile, wrap: Boolean, main: MainViewModel) {
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(file.filename, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                file.language?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val content = file.content
+            when {
+                content == null -> Text(stringResource(R.string.people_file_not_loaded), Modifier.padding(12.dp))
+                file.isMarkdown -> Box(Modifier.padding(12.dp)) { MarkdownText(content) }
+                else -> CodeView(content, wrap)
+            }
+            if (file.truncated && file.rawUrl != null) {
+                TextButton(onClick = { main.webLink = file.rawUrl }, modifier = Modifier.padding(4.dp)) { Text(stringResource(R.string.people_file_truncated)) }
+            }
+        }
+    }
+}
+
+/** Monospace code with line numbers. Very long files show their start; the raw file is on the web. */
+@Composable
+fun CodeView(code: String, wrap: Boolean, maxLines: Int = 3000) {
+    val lines = remember(code) { code.removeSuffix("\n").split('\n') }
+    val shown = if (lines.size > maxLines) lines.take(maxLines) else lines
+    val numbers = remember(shown.size) { AnnotatedString((1..shown.size).joinToString("\n")) }
+    val text = remember(code, shown.size) { shown.joinToString("\n") }
+    val style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            numbers, style = style.copy(textAlign = TextAlign.End), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            softWrap = false, modifier = Modifier.padding(start = 8.dp, end = 10.dp),
+        )
+        SelectionContainer(Modifier.weight(1f)) {
+            if (wrap) Text(text, style = style, modifier = Modifier.padding(end = 12.dp))
+            else Text(text, style = style, softWrap = false, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(end = 12.dp))
+        }
+    }
+    if (lines.size > maxLines) {
+        Text(
+            androidx.compose.ui.res.pluralStringResource(R.plurals.people_file_cut, maxLines, maxLines), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+/** The history of a gist; each revision opens as it was then. */
+@Composable
+fun GistRevisionsScreen(id: String, main: MainViewModel) {
+    val loader = rememberLoader("gist-revisions:$id") { PeopleApi.revisions(id, it) }
+    ScreenScaffold(stringResource(R.string.people_revisions), main) { padding ->
+        LoadedBody(loader, main, "https://gist.github.com/$id/revisions", Modifier.padding(padding)) { revisions ->
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(revisions, key = { it.version }) { r ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable { main.navigate(PeopleFeature.screen("gist", id, "rev", r.version)) }
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        Text(r.version.take(7), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace)
+                        Text(
+                            listOfNotNull(r.user, timeText(r.committedAt), "+${r.additions} −${r.deletions}").joinToString(" · "),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+        }
+    }
+}

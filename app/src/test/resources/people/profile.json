@@ -1,0 +1,25 @@
+{
+  "data": {
+    "repositoryOwner": {
+      "__typename": "User",
+      "login": "octocat", "name": "The Octocat", "avatarUrl": "https://avatars.githubusercontent.com/u/583231?v=4",
+      "bio": "", "pronouns": "they/them", "company": "@github", "location": "San Francisco", "websiteUrl": "https://github.blog",
+      "twitterUsername": null, "email": "", "isHireable": false, "createdAt": "2011-01-25T18:44:36Z",
+      "isViewer": false, "viewerIsFollowing": true, "viewerCanFollow": true,
+      "followers": { "totalCount": 18000 }, "following": { "totalCount": 9 },
+      "status": { "emoji": ":coffee:", "message": "Brewing", "indicatesLimitedAvailability": true, "expiresAt": null },
+      "organizations": { "nodes": [ { "login": "github", "name": "GitHub", "avatarUrl": "https://avatars.githubusercontent.com/u/9919?v=4" } ] },
+      "pinnedItems": { "nodes": [
+        { "__typename": "Repository", "nameWithOwner": "octocat/Spoon-Knife", "description": "This repo is for demonstration purposes only.",
+          "url": "https://github.com/octocat/Spoon-Knife", "stargazerCount": 12000, "primaryLanguage": { "name": "HTML", "color": "#e34c26" } },
+        { "__typename": "Gist", "name": "aa5a315d61ae9438b18d", "description": "Hello World Examples", "url": "https://gist.github.com/aa5a315d61ae9438b18d",
+          "stargazerCount": 3, "files": [ { "name": "hello_world.rb", "language": { "name": "Ruby", "color": "#701516" } } ] }
+      ] },
+      "repositories": { "totalCount": 8, "nodes": [
+        { "nameWithOwner": "octocat/Hello-World", "description": "My first repository on GitHub!", "url": "https://github.com/octocat/Hello-World",
+          "stargazerCount": 3000, "forkCount": 2000, "isPrivate": false, "isFork": false, "isArchived": false, "updatedAt": "2024-01-01T00:00:00Z",
+          "primaryLanguage": null }
+      ] }
+    }
+  }
+}
