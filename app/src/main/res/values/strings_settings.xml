@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overview -->
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_clear">Clear search</string>
+    <string name="settings_search_results">Found</string>
+    <string name="settings_search_none">Nothing found</string>
+    <string name="settings_search_none_text">Try another word, for example \"dark\" or \"font\".</string>
+    <string name="settings_group_look">Look and feel</string>
+    <string name="settings_group_use">Using Tentako</string>
+    <string name="settings_group_areas">Areas</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_text">Text and motion</string>
+    <string name="settings_text_summary">Text size, animations, vibration</string>
+    <string name="settings_general">Start and confirmations</string>
+    <string name="settings_general_summary">First screen, asking before acting, undo</string>
+    <string name="settings_area_issues">Issues</string>
+    <string name="settings_area_issues_summary">Default list, triage, snippets</string>
+    <string name="settings_area_pulls">Pull requests</string>
+    <string name="settings_area_pulls_summary">Diffs, reviews, merging</string>
+    <string name="settings_area_actions">Actions</string>
+    <string name="settings_area_actions_summary">Logs, runs</string>
+    <string name="settings_area_repos">Repositories and code</string>
+    <string name="settings_area_repos_summary">Code font, tab width, highlighting, search</string>
+    <string name="settings_area_people">Profiles and Markdown</string>
+    <string name="settings_area_people_summary">Diagrams, maths, READMEs</string>
+
+    <!-- Appearance -->
+    <string name="settings_header_theme">Theme</string>
+    <string name="settings_header_layout">Shape and layout</string>
+    <string name="theme_system_short">System</string>
+    <string name="palette_wallpaper_short">Wallpaper</string>
+    <string name="set_accent">Accent colour</string>
+    <string name="set_accent_summary">Replaces the main colour of the palette</string>
+    <string name="accent_palette">Palette</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_teal">Teal</string>
+    <string name="set_corners">Corners</string>
+    <string name="corners_sharp">Sharp</string>
+    <string name="corners_medium">Medium</string>
+    <string name="corners_round">Round</string>
+    <string name="set_density_summary">Compact fits more rows on the screen</string>
+    <string name="dates_relative_short">Relative</string>
+    <string name="dates_exact_short">Exact</string>
+    <string name="preview_label">Preview</string>
+    <string name="preview_repo">octo-org/tentako #128</string>
+    <string name="preview_title">Fix crash when a file has no name</string>
+    <string name="preview_body">Looks good to me. One small thing in the second file, then this can be merged.</string>
+    <string name="preview_button">Merge</string>
+    <string name="preview_label_chip">bug</string>
+
+    <!-- Text and motion -->
+    <string name="settings_header_text">Text</string>
+    <string name="set_text_scale">Text size</string>
+    <string name="percent">%1$d %%</string>
+    <string name="set_text_scale_reset" formatted="false">Back to 100 %</string>
+    <string name="set_text_scale_note">On top of the font size set in Android.</string>
+    <string name="settings_header_motion">Motion</string>
+    <string name="set_motion">Animations</string>
+    <string name="set_motion_summary">Reduced moves less and does not bounce</string>
+    <string name="set_motion_system_off">Android has animations turned off, so Tentako keeps still.</string>
+    <string name="motion_full">Full</string>
+    <string name="motion_reduced">Reduced</string>
+    <string name="motion_off">Off</string>
+    <string name="set_haptics">Vibration on touch</string>
+    <string name="set_haptics_summary">Short taps for switches, swipes and sliders</string>
+
+    <!-- Start and confirmations -->
+    <string name="settings_header_start">Start</string>
+    <string name="settings_header_confirm">Ask before</string>
+    <string name="set_confirm_bulk">Changing many at once</string>
+    <string name="set_confirm_bulk_summary">Marking several notifications done or read</string>
+    <string name="set_confirm_send">Sending</string>
+    <string name="set_confirm_send_summary">Comments, reviews and new issues</string>
+    <string name="set_confirm_note">Merging, closing and deleting always ask first.</string>
+    <string name="set_undo_summary">How long Undo shows after done and sending</string>
+    <string name="undo_off_short">Off</string>
+    <string name="seconds_short">%1$d s</string>
+
+    <!-- Inbox, reading, notifications -->
+    <string name="settings_header_list">List</string>
+    <string name="settings_header_images">Images</string>
+    <string name="settings_header_checking">Checking</string>
+    <string name="settings_header_quiet">Quiet hours</string>
+    <string name="settings_header_channels">Sound and vibration per kind</string>
+    <string name="set_channel_summary">Opens Android\'s settings for this kind</string>
+    <string name="set_channel_missing">This kind has not notified yet, so Android shows all of Tentako\'s notifications.</string>
+
+    <!-- Data -->
+    <string name="settings_header_storage">Storage</string>
+    <string name="set_cache_measuring">Measuring…</string>
+    <string name="settings_header_backup">Back up settings</string>
+    <string name="backup_export">Save to a file</string>
+    <string name="backup_export_summary">All settings, including those of the areas</string>
+    <string name="backup_import">Load from a file</string>
+    <string name="backup_import_summary">Replaces the settings in the file</string>
+    <string name="backup_note">The file holds no token, drafts or history, so it is safe to keep or share.</string>
+    <string name="backup_exported">Settings saved: %1$d</string>
+    <string name="backup_export_failed">Could not write the file.</string>
+    <string name="backup_import_failed">Could not read the file.</string>
+    <string name="backup_not_ours">This is not a Tentako settings file.</string>
+    <string name="backup_empty">The file has no settings in it.</string>
+    <string name="backup_import_title">Load settings?</string>
+    <plurals name="backup_import_text">
+        <item quantity="one">%1$d setting will replace yours. Settings of the areas apply after Tentako restarts.</item>
+        <item quantity="other">%1$d settings will replace yours. Settings of the areas apply after Tentako restarts.</item>
+    </plurals>
+    <string name="backup_import_confirm">Load</string>
+    <string name="backup_imported">Settings loaded</string>
+
+    <!-- More words for search -->
+    <string name="search_terms_theme">dark light night mode system</string>
+    <string name="search_terms_palette">colours colors wallpaper material you github</string>
+    <string name="search_terms_corners">round rounded shape sharp</string>
+    <string name="search_terms_dates">time relative exact ago format</string>
+    <string name="search_terms_text">font size large small zoom accessibility</string>
+    <string name="search_terms_motion">animation reduce motion accessibility bounce</string>
+    <string name="search_terms_start">first screen tab inbox work default</string>
+    <string name="search_terms_cache">cache offline saved copies storage space clear</string>
+    <string name="search_version">Version</string>
+</resources>

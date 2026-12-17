@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overview -->
+    <string name="settings_search">Einstellungen durchsuchen</string>
+    <string name="settings_search_clear">Suche leeren</string>
+    <string name="settings_search_results">Gefunden</string>
+    <string name="settings_search_none">Nichts gefunden</string>
+    <string name="settings_search_none_text">Versuch ein anderes Wort, zum Beispiel „dunkel“ oder „Schrift“.</string>
+    <string name="settings_group_look">Aussehen und Gefühl</string>
+    <string name="settings_group_use">Tentako benutzen</string>
+    <string name="settings_group_areas">Bereiche</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_text">Text und Bewegung</string>
+    <string name="settings_text_summary">Textgröße, Animationen, Vibration</string>
+    <string name="settings_general">Start und Nachfragen</string>
+    <string name="settings_general_summary">Erster Bildschirm, Nachfragen, Rückgängig</string>
+    <string name="settings_area_issues">Issues</string>
+    <string name="settings_area_issues_summary">Standardliste, Triage, Textbausteine</string>
+    <string name="settings_area_pulls">Pull Requests</string>
+    <string name="settings_area_pulls_summary">Diffs, Reviews, Mergen</string>
+    <string name="settings_area_actions">Actions</string>
+    <string name="settings_area_actions_summary">Logs, Läufe</string>
+    <string name="settings_area_repos">Repositorys und Code</string>
+    <string name="settings_area_repos_summary">Code-Schrift, Tabbreite, Hervorhebung, Suche</string>
+    <string name="settings_area_people">Profile und Markdown</string>
+    <string name="settings_area_people_summary">Diagramme, Formeln, READMEs</string>
+
+    <!-- Appearance -->
+    <string name="settings_header_theme">Design</string>
+    <string name="settings_header_layout">Form und Layout</string>
+    <string name="theme_system_short">System</string>
+    <string name="palette_wallpaper_short">Hintergrund</string>
+    <string name="set_accent">Akzentfarbe</string>
+    <string name="set_accent_summary">Ersetzt die Hauptfarbe der Palette</string>
+    <string name="accent_palette">Palette</string>
+    <string name="accent_blue">Blau</string>
+    <string name="accent_green">Grün</string>
+    <string name="accent_purple">Lila</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_teal">Petrol</string>
+    <string name="set_corners">Ecken</string>
+    <string name="corners_sharp">Spitz</string>
+    <string name="corners_medium">Mittel</string>
+    <string name="corners_round">Rund</string>
+    <string name="set_density_summary">Kompakt zeigt mehr Zeilen auf einmal</string>
+    <string name="dates_relative_short">Relativ</string>
+    <string name="dates_exact_short">Genau</string>
+    <string name="preview_label">Vorschau</string>
+    <string name="preview_repo">octo-org/tentako #128</string>
+    <string name="preview_title">Absturz bei Dateien ohne Namen beheben</string>
+    <string name="preview_body">Sieht gut aus. Eine Kleinigkeit in der zweiten Datei, dann kann das gemergt werden.</string>
+    <string name="preview_button">Mergen</string>
+    <string name="preview_label_chip">bug</string>
+
+    <!-- Text and motion -->
+    <string name="settings_header_text">Text</string>
+    <string name="set_text_scale">Textgröße</string>
+    <string name="percent">%1$d %%</string>
+    <string name="set_text_scale_reset" formatted="false">Zurück auf 100 %</string>
+    <string name="set_text_scale_note">Zusätzlich zur Schriftgröße in Android.</string>
+    <string name="settings_header_motion">Bewegung</string>
+    <string name="set_motion">Animationen</string>
+    <string name="set_motion_summary">Reduziert bewegt weniger und federt nicht</string>
+    <string name="set_motion_system_off">In Android sind Animationen aus, darum bleibt Tentako ruhig.</string>
+    <string name="motion_full">Voll</string>
+    <string name="motion_reduced">Reduziert</string>
+    <string name="motion_off">Aus</string>
+    <string name="set_haptics">Vibration bei Berührung</string>
+    <string name="set_haptics_summary">Kurzes Tippen bei Schaltern, Wischen und Schiebereglern</string>
+
+    <!-- Start and confirmations -->
+    <string name="settings_header_start">Start</string>
+    <string name="settings_header_confirm">Nachfragen vor</string>
+    <string name="set_confirm_bulk">Vielem auf einmal</string>
+    <string name="set_confirm_bulk_summary">Mehrere Benachrichtigungen erledigen oder als gelesen markieren</string>
+    <string name="set_confirm_send">Dem Senden</string>
+    <string name="set_confirm_send_summary">Kommentare, Reviews und neue Issues</string>
+    <string name="set_confirm_note">Mergen, Schließen und Löschen fragen immer vorher.</string>
+    <string name="set_undo_summary">Wie lange „Rückgängig“ nach Erledigen und Senden bleibt</string>
+    <string name="undo_off_short">Aus</string>
+    <string name="seconds_short">%1$d s</string>
+
+    <!-- Inbox, reading, notifications -->
+    <string name="settings_header_list">Liste</string>
+    <string name="settings_header_images">Bilder</string>
+    <string name="settings_header_checking">Abrufen</string>
+    <string name="settings_header_quiet">Ruhezeit</string>
+    <string name="settings_header_channels">Ton und Vibration je Art</string>
+    <string name="set_channel_summary">Öffnet die Android-Einstellungen für diese Art</string>
+    <string name="set_channel_missing">Diese Art hat noch nicht benachrichtigt, darum zeigt Android alle Benachrichtigungen von Tentako.</string>
+
+    <!-- Data -->
+    <string name="settings_header_storage">Speicher</string>
+    <string name="set_cache_measuring">Wird gemessen…</string>
+    <string name="settings_header_backup">Einstellungen sichern</string>
+    <string name="backup_export">In einer Datei speichern</string>
+    <string name="backup_export_summary">Alle Einstellungen, auch die der Bereiche</string>
+    <string name="backup_import">Aus einer Datei laden</string>
+    <string name="backup_import_summary">Ersetzt die Einstellungen aus der Datei</string>
+    <string name="backup_note">Die Datei enthält kein Token, keine Entwürfe und keinen Verlauf. Du kannst sie also ruhig aufheben oder teilen.</string>
+    <string name="backup_exported">Einstellungen gespeichert: %1$d</string>
+    <string name="backup_export_failed">Die Datei konnte nicht geschrieben werden.</string>
+    <string name="backup_import_failed">Die Datei konnte nicht gelesen werden.</string>
+    <string name="backup_not_ours">Das ist keine Einstellungsdatei von Tentako.</string>
+    <string name="backup_empty">In der Datei stehen keine Einstellungen.</string>
+    <string name="backup_import_title">Einstellungen laden?</string>
+    <plurals name="backup_import_text">
+        <item quantity="one">%1$d Einstellung ersetzt deine. Einstellungen der Bereiche gelten nach einem Neustart von Tentako.</item>
+        <item quantity="other">%1$d Einstellungen ersetzen deine. Einstellungen der Bereiche gelten nach einem Neustart von Tentako.</item>
+    </plurals>
+    <string name="backup_import_confirm">Laden</string>
+    <string name="backup_imported">Einstellungen geladen</string>
+
+    <!-- More words for search -->
+    <string name="search_terms_theme">dunkel hell nacht modus system dark</string>
+    <string name="search_terms_palette">farben hintergrundbild material you github</string>
+    <string name="search_terms_corners">rund abgerundet form spitz</string>
+    <string name="search_terms_dates">zeit relativ genau vor format datum</string>
+    <string name="search_terms_text">schrift größe groß klein zoom barrierefreiheit</string>
+    <string name="search_terms_motion">animation bewegung reduzieren barrierefreiheit federn</string>
+    <string name="search_terms_start">erster bildschirm tab posteingang arbeit standard</string>
+    <string name="search_terms_cache">cache offline gespeicherte kopien speicher platz leeren</string>
+    <string name="search_version">Version</string>
+</resources>

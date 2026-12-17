@@ -45,6 +45,18 @@ data class Settings(
     /** Hours of the day (0 to 23) without sound. Equal values mean no quiet hours. */
     val quietFrom: Int = 22,
     val quietUntil: Int = 7,
+    // Look and feel (see SettingsExtras.kt)
+    /** Multiplies the system font size; 1 keeps it as it is. */
+    val textScale: Float = 1f,
+    val corners: CornerStyle = CornerStyle.MEDIUM,
+    val motion: MotionLevel = MotionLevel.FULL,
+    val haptics: Boolean = true,
+    val accent: Accent = Accent.PALETTE,
+    // Confirmations
+    /** Ask before marking several notifications done or read at once. */
+    val confirmBulk: Boolean = true,
+    /** Ask once more before a comment, review or issue is sent. */
+    val confirmSend: Boolean = false,
 )
 
 class SettingsStore(context: Context) {
@@ -52,6 +64,11 @@ class SettingsStore(context: Context) {
     private val current = MutableStateFlow(read())
     val state: StateFlow<Settings> = current.asStateFlow()
     val value: Settings get() = current.value
+
+    /** Reads the saved values again, after they were replaced from outside (import). */
+    fun reload() {
+        current.value = read()
+    }
 
     fun update(change: (Settings) -> Settings) {
         val next = change(current.value)
@@ -86,6 +103,13 @@ class SettingsStore(context: Context) {
             onlyUnmetered = prefs.getBoolean("onlyUnmetered", d.onlyUnmetered),
             quietFrom = prefs.getInt("quietFrom", d.quietFrom),
             quietUntil = prefs.getInt("quietUntil", d.quietUntil),
+            textScale = prefs.getFloat("textScale", d.textScale).coerceIn(TEXT_SCALES.start, TEXT_SCALES.endInclusive),
+            corners = enum("corners", d.corners),
+            motion = enum("motion", d.motion),
+            haptics = prefs.getBoolean("haptics", d.haptics),
+            accent = enum("accent", d.accent),
+            confirmBulk = prefs.getBoolean("confirmBulk", d.confirmBulk),
+            confirmSend = prefs.getBoolean("confirmSend", d.confirmSend),
         )
     }
 
@@ -110,5 +134,12 @@ class SettingsStore(context: Context) {
         putBoolean("onlyUnmetered", s.onlyUnmetered)
         putInt("quietFrom", s.quietFrom)
         putInt("quietUntil", s.quietUntil)
+        putFloat("textScale", s.textScale)
+        putString("corners", s.corners.name)
+        putString("motion", s.motion.name)
+        putBoolean("haptics", s.haptics)
+        putString("accent", s.accent.name)
+        putBoolean("confirmBulk", s.confirmBulk)
+        putBoolean("confirmSend", s.confirmSend)
     }
 }

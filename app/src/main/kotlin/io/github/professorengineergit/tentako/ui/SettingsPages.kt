@@ -1,0 +1,298 @@
+package io.github.professorengineergit.tentako.ui
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.background.ReasonGroup
+import io.github.professorengineergit.tentako.core.Reason
+import io.github.professorengineergit.tentako.data.Accent
+import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.CornerStyle
+import io.github.professorengineergit.tentako.data.DateStyle
+import io.github.professorengineergit.tentako.data.Grouping
+import io.github.professorengineergit.tentako.data.ImageMode
+import io.github.professorengineergit.tentako.data.MotionLevel
+import io.github.professorengineergit.tentako.data.Palette
+import io.github.professorengineergit.tentako.data.RowDensity
+import io.github.professorengineergit.tentako.data.Settings
+import io.github.professorengineergit.tentako.data.StartTab
+import io.github.professorengineergit.tentako.data.SwipeAction
+import io.github.professorengineergit.tentako.data.TEXT_SCALES
+import io.github.professorengineergit.tentako.data.TEXT_SCALE_STEP
+import io.github.professorengineergit.tentako.data.ThemeMode
+import io.github.professorengineergit.tentako.data.WebMode
+import io.github.professorengineergit.tentako.data.snapTextScale
+import androidx.compose.foundation.isSystemInDarkTheme
+import kotlin.math.roundToInt
+
+/** The current settings and a way to change them, for the pages below. */
+@Composable
+private fun settingsState(): Pair<Settings, ((Settings) -> Settings) -> Unit> {
+    val settings by AppGraph.settings.state.collectAsStateWithLifecycle()
+    return settings to AppGraph.settings::update
+}
+
+@Composable
+internal fun AppearancePage() {
+    val (s, set) = settingsState()
+    AppearancePreview(s)
+    SettingsGroup(stringResource(R.string.settings_header_theme)) {
+        row("theme") {
+            SegmentRow(stringResource(R.string.set_theme), null, s.theme, ThemeMode.entries, { stringResource(themeShort(it)) }) { v -> set { it.copy(theme = v) } }
+        }
+        row("palette") { PalettePicker(s) { v -> set { it.copy(palette = v) } } }
+        row("accent") { AccentPicker(s) { v -> set { it.copy(accent = v) } } }
+        row("pureBlack") {
+            ToggleRow(stringResource(R.string.set_pure_black), stringResource(R.string.set_pure_black_summary), s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
+        }
+    }
+    SettingsGroup(stringResource(R.string.settings_header_layout)) {
+        row("corners") {
+            SegmentRow(stringResource(R.string.set_corners), null, s.corners, CornerStyle.entries, { stringResource(cornerText(it)) }) { v -> set { it.copy(corners = v) } }
+        }
+        row("density") {
+            SegmentRow(stringResource(R.string.set_density), stringResource(R.string.set_density_summary), s.density, RowDensity.entries, {
+                stringResource(if (it == RowDensity.COMPACT) R.string.density_compact else R.string.density_comfortable)
+            }) { v -> set { it.copy(density = v) } }
+        }
+        row("dates") {
+            SegmentRow(stringResource(R.string.set_dates), null, s.dates, DateStyle.entries, { stringResource(dateShort(it)) }) { v -> set { it.copy(dates = v) } }
+        }
+    }
+}
+
+@Composable
+private fun PalettePicker(s: Settings, onSelect: (Palette) -> Unit) {
+    val dark = isDark(s, isSystemInDarkTheme())
+    val palettes = Palette.entries.filter { it != Palette.WALLPAPER || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    androidx.compose.foundation.layout.Column(Modifier.padding(vertical = 12.dp)) {
+        Text(stringResource(R.string.set_palette), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp)) {
+            palettes.forEach { palette ->
+                val scheme = paletteScheme(palette, dark)
+                Swatch(listOf(scheme.primary, scheme.secondaryContainer, scheme.tertiary), stringResource(paletteText(palette)), palette == s.palette) { onSelect(palette) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccentPicker(s: Settings, onSelect: (Accent) -> Unit) {
+    val dark = isDark(s, isSystemInDarkTheme())
+    val base = paletteScheme(s.palette, dark)
+    androidx.compose.foundation.layout.Column(Modifier.padding(vertical = 12.dp)) {
+        Text(stringResource(R.string.set_accent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp))
+        Text(
+            stringResource(R.string.set_accent_summary), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp)) {
+            Accent.entries.forEach { accent ->
+                val color = if (accent == Accent.PALETTE) base.primary else androidx.compose.ui.graphics.Color(if (dark) accent.dark else accent.light)
+                Swatch(listOf(color), stringResource(accentText(accent)), accent == s.accent) { onSelect(accent) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TextPage() {
+    val (s, set) = settingsState()
+    val systemOff = systemAnimatorScale() <= 0f
+    TextPreview()
+    SettingsGroup(stringResource(R.string.settings_header_text)) {
+        row("textScale") {
+            val steps = ((TEXT_SCALES.endInclusive - TEXT_SCALES.start) / TEXT_SCALE_STEP).roundToInt() - 1
+            SliderRow(
+                stringResource(R.string.set_text_scale), stringResource(R.string.percent, (s.textScale * 100).roundToInt()),
+                s.textScale, TEXT_SCALES, steps,
+            ) { v -> set { it.copy(textScale = snapTextScale(v)) } }
+        }
+        if (s.textScale != 1f) {
+            row { NavRow(stringResource(R.string.set_text_scale_reset), null, trailing = null) { set { it.copy(textScale = 1f) } } }
+        }
+    }
+    SettingsNote(stringResource(R.string.set_text_scale_note))
+    SettingsGroup(stringResource(R.string.settings_header_motion)) {
+        row("motion") {
+            SegmentRow(
+                stringResource(R.string.set_motion), stringResource(if (systemOff) R.string.set_motion_system_off else R.string.set_motion_summary),
+                s.motion, MotionLevel.entries, { stringResource(motionText(it)) },
+            ) { v -> set { it.copy(motion = v) } }
+        }
+        row("haptics") {
+            ToggleRow(stringResource(R.string.set_haptics), stringResource(R.string.set_haptics_summary), s.haptics) { v -> set { it.copy(haptics = v) } }
+        }
+    }
+}
+
+@Composable
+internal fun GeneralPage() {
+    val (s, set) = settingsState()
+    SettingsGroup(stringResource(R.string.settings_header_start)) {
+        row("startTab") {
+            SegmentRow(stringResource(R.string.set_start), null, s.startTab, StartTab.entries, {
+                stringResource(if (it == StartTab.WORK) R.string.tab_work else R.string.tab_inbox)
+            }) { v -> set { it.copy(startTab = v) } }
+        }
+    }
+    SettingsGroup(stringResource(R.string.settings_header_confirm)) {
+        row("confirmBulk") {
+            ToggleRow(stringResource(R.string.set_confirm_bulk), stringResource(R.string.set_confirm_bulk_summary), s.confirmBulk) { v -> set { it.copy(confirmBulk = v) } }
+        }
+        row("confirmSend") {
+            ToggleRow(stringResource(R.string.set_confirm_send), stringResource(R.string.set_confirm_send_summary), s.confirmSend) { v -> set { it.copy(confirmSend = v) } }
+        }
+        row("undo") { UndoRow(s, set) }
+    }
+    SettingsNote(stringResource(R.string.set_confirm_note))
+}
+
+@Composable
+private fun UndoRow(s: Settings, set: ((Settings) -> Settings) -> Unit) =
+    SegmentRow(stringResource(R.string.set_undo), stringResource(R.string.set_undo_summary), s.undoSeconds, listOf(0, 5, 10, 20), {
+        if (it == 0) stringResource(R.string.undo_off_short) else stringResource(R.string.seconds_short, it)
+    }) { v -> set { it.copy(undoSeconds = v) } }
+
+@Composable
+internal fun InboxPage() {
+    val (s, set) = settingsState()
+    SettingsGroup(stringResource(R.string.settings_header_list)) {
+        row("showRead") {
+            ToggleRow(stringResource(R.string.set_show_read), stringResource(R.string.set_show_read_summary), s.showRead) { v -> set { it.copy(showRead = v) } }
+        }
+        row("grouping") {
+            ChoiceRow(stringResource(R.string.set_grouping), s.grouping, Grouping.entries, { stringResource(groupingText(it)) }) { v -> set { it.copy(grouping = v) } }
+        }
+        row("openMarksRead") {
+            ToggleRow(stringResource(R.string.set_open_marks_read), null, s.openMarksRead) { v -> set { it.copy(openMarksRead = v) } }
+        }
+    }
+    SettingsGroup(stringResource(R.string.header_swipe)) {
+        row("swipeRight") {
+            SegmentRow(stringResource(R.string.set_swipe_right), null, s.swipeRight, SwipeAction.entries, { stringResource(swipeText(it)) }) { v -> set { it.copy(swipeRight = v) } }
+        }
+        row("swipeLeft") {
+            SegmentRow(stringResource(R.string.set_swipe_left), null, s.swipeLeft, SwipeAction.entries, { stringResource(swipeText(it)) }) { v -> set { it.copy(swipeLeft = v) } }
+        }
+    }
+    SettingsGroup(stringResource(R.string.header_behaviour)) {
+        row("undo") { UndoRow(s, set) }
+    }
+}
+
+@Composable
+internal fun ReadingPage() {
+    val (s, set) = settingsState()
+    val context = LocalContext.current
+    SettingsGroup(stringResource(R.string.settings_header_images)) {
+        row("images") {
+            ChoiceRow(stringResource(R.string.set_images), s.images, ImageMode.entries, { stringResource(imageText(it)) }) { v -> set { it.copy(images = v) } }
+        }
+    }
+    SettingsNote(stringResource(R.string.set_images_note))
+    SettingsGroup(stringResource(R.string.header_links)) {
+        row("linksInApp") {
+            ToggleRow(stringResource(R.string.set_links_in_app), stringResource(R.string.set_links_in_app_summary), s.linksInApp) { v -> set { it.copy(linksInApp = v) } }
+        }
+        row("web") {
+            ChoiceRow(stringResource(R.string.set_web), s.web, WebMode.entries, {
+                stringResource(if (it == WebMode.BROWSER) R.string.web_browser else R.string.web_in_app)
+            }) { v -> set { it.copy(web = v) } }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            row("openByDefault") {
+                NavRow(stringResource(R.string.set_open_by_default), stringResource(R.string.set_open_by_default_summary)) {
+                    context.startActivity(Intent(AndroidSettings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, "package:${context.packageName}".toUri()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NotificationsPage() {
+    val (s, set) = settingsState()
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) Snacks.show(Snack(R.string.permission_denied))
+    }
+    SettingsGroup(stringResource(R.string.settings_header_checking)) {
+        row("interval") {
+            ChoiceRow(stringResource(R.string.set_interval), s.backgroundMinutes, listOf(0, 15, 30, 60, 180), {
+                if (it == 0) stringResource(R.string.interval_off) else pluralStringResource(R.plurals.interval_minutes, it, it)
+            }) { v ->
+                set { it.copy(backgroundMinutes = v) }
+                if (v > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        row("unmetered") {
+            ToggleRow(stringResource(R.string.set_unmetered), stringResource(R.string.set_unmetered_summary), s.onlyUnmetered) { v -> set { it.copy(onlyUnmetered = v) } }
+        }
+    }
+    SettingsNote(stringResource(R.string.set_interval_note))
+    SettingsGroup(stringResource(R.string.header_notify_about)) {
+        Reason.entries.forEach { reason ->
+            row("reason_${reason.name}") {
+                ToggleRow(stringResource(reasonText(reason)), null, reason in s.notifyReasons) { on ->
+                    set { it.copy(notifyReasons = if (on) it.notifyReasons + reason else it.notifyReasons - reason) }
+                }
+            }
+        }
+    }
+    SettingsGroup(stringResource(R.string.settings_header_quiet)) {
+        val hours = (0..23).toList()
+        row("quietFrom") { ChoiceRow(stringResource(R.string.set_quiet_from), s.quietFrom, hours, { "%02d:00".format(it) }) { v -> set { it.copy(quietFrom = v) } } }
+        row("quietUntil") { ChoiceRow(stringResource(R.string.set_quiet_until), s.quietUntil, hours, { "%02d:00".format(it) }) { v -> set { it.copy(quietUntil = v) } } }
+    }
+    SettingsGroup(stringResource(R.string.settings_header_channels)) {
+        ReasonGroup.entries.forEach { group ->
+            row("channel_${group.name}") {
+                NavRow(stringResource(channelText(group)), stringResource(R.string.set_channel_summary)) { openChannel(context, group) }
+            }
+        }
+        row("systemNotifications") {
+            NavRow(stringResource(R.string.set_system_notifications), stringResource(R.string.set_system_notifications_summary)) {
+                context.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        }
+    }
+}
+
+/**
+ * Opens Android's page for one notification channel. Channels exist only after the first
+ * notification, so before that the app's notification page opens instead.
+ */
+private fun openChannel(context: android.content.Context, group: ReasonGroup) {
+    val id = "threads_" + group.name.lowercase() // Same ids as background/Notifier.kt.
+    val exists = NotificationManagerCompat.from(context).getNotificationChannelCompat(id) != null
+    val intent = if (exists) {
+        Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(AndroidSettings.EXTRA_CHANNEL_ID, id)
+    } else {
+        Snacks.show(Snack(R.string.set_channel_missing))
+        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    context.startActivity(intent)
+}
