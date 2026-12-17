@@ -1,6 +1,17 @@
 package io.github.professorengineergit.tentako.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -92,44 +103,48 @@ fun TentakoApp(main: MainViewModel) {
             val top = main.stack.last()
             BackHandler(enabled = main.stack.size > 1) { main.back() }
 
+            val tabs = listOf(
+                Tab(Route.Inbox, R.string.tab_inbox, { Icon(TentakoIcons.Inbox, null) }, inboxState.unread),
+                Tab(Route.Work, R.string.tab_work, { Icon(TentakoIcons.Work, null) }),
+                Tab(Route.Explore, R.string.tab_explore, { Icon(Icons.Outlined.Search, null) }),
+                Tab(Route.You, R.string.tab_you, { Icon(Icons.Outlined.Person, null) }),
+            )
+            // Phones get a bottom bar on the main tabs; wide screens a rail that is always there.
+            val wide = LocalConfiguration.current.screenWidthDp >= 600
+
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 contentWindowInsets = WindowInsets(0),
                 bottomBar = {
-                    if (top.isTab) {
+                    if (!wide && top.isTab) {
                         NavigationBar {
-                            NavigationBarItem(
-                                selected = top == Route.Inbox,
-                                onClick = { main.selectTab(Route.Inbox) },
-                                icon = {
-                                    BadgedBox(badge = { if (inboxState.unread > 0) Badge { Text("${inboxState.unread}") } }) {
-                                        Icon(TentakoIcons.Inbox, null)
-                                    }
-                                },
-                                label = { Text(stringResource(R.string.tab_inbox)) },
-                            )
-                            NavigationBarItem(
-                                selected = top == Route.Work,
-                                onClick = { main.selectTab(Route.Work) },
-                                icon = { Icon(TentakoIcons.Work, null) },
-                                label = { Text(stringResource(R.string.tab_work)) },
-                            )
-                            NavigationBarItem(
-                                selected = top == Route.Explore,
-                                onClick = { main.selectTab(Route.Explore) },
-                                icon = { Icon(Icons.Outlined.Search, null) },
-                                label = { Text(stringResource(R.string.tab_explore)) },
-                            )
-                            NavigationBarItem(
-                                selected = top == Route.You,
-                                onClick = { main.selectTab(Route.You) },
-                                icon = { Icon(Icons.Outlined.Person, null) },
-                                label = { Text(stringResource(R.string.tab_you)) },
-                            )
+                            tabs.forEach { tab ->
+                                NavigationBarItem(
+                                    selected = top == tab.route,
+                                    onClick = { main.selectTab(tab.route) },
+                                    icon = { TabIcon(tab) },
+                                    label = { Text(stringResource(tab.label)) },
+                                )
+                            }
                         }
                     }
                 },
             ) { padding ->
+                Row(Modifier.padding(padding)) {
+                if (wide) {
+                    NavigationRail(Modifier.fillMaxHeight().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))) {
+                        Spacer(Modifier.weight(1f))
+                        tabs.forEach { tab ->
+                            NavigationRailItem(
+                                selected = main.stack.first() == tab.route,
+                                onClick = { main.selectTab(tab.route) },
+                                icon = { TabIcon(tab) },
+                                label = { Text(stringResource(tab.label)) },
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
                 AnimatedContent(
                     targetState = main.stack,
                     transitionSpec = {
@@ -142,7 +157,7 @@ fun TentakoApp(main: MainViewModel) {
                         }
                     },
                     contentKey = { it.last() },
-                    modifier = Modifier.padding(padding),
+                    modifier = Modifier.weight(1f),
                     label = "screens",
                 ) { stack ->
                     when (val route = stack.last()) {
@@ -159,7 +174,15 @@ fun TentakoApp(main: MainViewModel) {
                         }
                     }
                 }
+                }
             }
         }
     }
+}
+
+private class Tab(val route: Route, @StringRes val label: Int, val icon: @Composable () -> Unit, val badge: Int = 0)
+
+@Composable
+private fun TabIcon(tab: Tab) {
+    if (tab.badge > 0) BadgedBox(badge = { Badge { Text("${tab.badge}") } }) { tab.icon() } else tab.icon()
 }

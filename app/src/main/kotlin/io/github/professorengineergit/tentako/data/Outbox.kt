@@ -77,6 +77,13 @@ class Outbox(
     private val current = MutableStateFlow(read())
     val state: StateFlow<List<Pending>> = current.asStateFlow()
     private val lock = Mutex()
+    private val answers = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /**
+     * GitHub's answers to recently sent [Kind.REQUEST]s, by pending id and by tag (the latest
+     * per tag), so a feature can open what it just created. Kept in memory only, for the last 20.
+     */
+    val results: StateFlow<Map<String, String>> = answers.asStateFlow()
     private var timer: Job? = null
 
     fun add(
@@ -151,7 +158,9 @@ class Outbox(
             )
             Kind.REQUEST -> {
                 if (item.uncertain && !item.idempotent) throw GitHubException(0, UNCLEAR)
-                api.write(item.method!!, item.path!!, item.body)
+                val answer = api.write(item.method!!, item.path!!, item.body)
+                val keys = listOfNotNull(item.id, item.tag)
+                answers.value = (answers.value - keys.toSet() + keys.map { it to answer }).entries.toList().takeLast(40).associate { it.toPair() }
             }
             Kind.COMMENT -> {
                 if (item.uncertain && alreadyPosted(item)) return

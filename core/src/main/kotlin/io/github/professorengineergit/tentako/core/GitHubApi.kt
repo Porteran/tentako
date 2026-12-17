@@ -157,6 +157,11 @@ class GitHubApi(
         return client.newCall(request).executeAsync().use { response ->
             val text = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, text)
+            // GraphQL answers 200 even when a mutation fails; the errors are in the body.
+            if (request.url.encodedPath.endsWith("/graphql")) {
+                val errors = runCatching { json.decodeFromString<GraphQlErrors>(text).errors }.getOrNull()
+                if (!errors.isNullOrEmpty()) throw GitHubException(422, errors.first().message)
+            }
             text
         }
     }
@@ -286,6 +291,16 @@ class GitHubApi(
             else -> 0
         }
 
+        /**
+         * GitHub gives no run address for CI notifications. The title ("CI workflow run failed for
+         * main branch") names the branch, so at least the runs of that branch open.
+         */
+        internal fun actionsUrl(base: String, title: String): String {
+            val branch = Regex("""for (\S+) branch$""").find(title.trim())?.groupValues?.get(1)
+                ?: return "$base/actions"
+            return "$base/actions?query=" + java.net.URLEncoder.encode("branch:$branch", "UTF-8")
+        }
+
         internal fun nextLink(header: String?): String? = header?.split(',')
             ?.map { it.trim() }
             ?.firstOrNull { it.endsWith("rel=\"next\"") }
@@ -328,7 +343,7 @@ class GitHubApi(
                         kind == SubjectKind.ISSUE && number != null -> "$base/issues/$number"
                         kind == SubjectKind.RELEASE -> "$base/releases"
                         kind == SubjectKind.DISCUSSION -> "$base/discussions"
-                        kind == SubjectKind.CHECK_SUITE -> "$base/actions"
+                        kind == SubjectKind.CHECK_SUITE -> actionsUrl(base, dto.subject.title)
                         else -> base
                     },
                 )

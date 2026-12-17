@@ -1,0 +1,10 @@
+{"data": {"repository": {"id": "R_1", "viewerPermission": "TRIAGE", "issueOrPullRequest": {
+  "__typename": "Issue", "id": "I_42", "locked": true, "activeLockReason": "TOO_HEATED", "viewerSubscription": "SUBSCRIBED", "isPinned": true,
+  "assignees": {"nodes": [{"login": "octocat", "avatarUrl": "https://avatars/1"}]},
+  "labels": {"nodes": [{"name": "bug", "color": "d73a4a", "description": "Broken"}]},
+  "milestone": {"number": 3, "title": "v2", "dueOn": "2026-03-01T08:00:00Z", "state": "OPEN"},
+  "participants": {"totalCount": 4, "nodes": [{"login": "octocat", "avatarUrl": "x"}, {"login": "hubot", "avatarUrl": "y"}]},
+  "reactionGroups": [{"content": "THUMBS_UP", "viewerHasReacted": true, "reactors": {"totalCount": 3}}, {"content": "EYES", "viewerHasReacted": false, "reactors": {"totalCount": 0}}],
+  "comments": {"nodes": [{"id": "IC_7", "databaseId": 7001, "isMinimized": true, "minimizedReason": "off-topic", "viewerCanMinimize": true, "reactionGroups": [{"content": "HEART", "viewerHasReacted": false, "reactors": {"totalCount": 2}}]}]},
+  "closedByPullRequestsReferences": {"nodes": [{"number": 50, "title": "Fix it", "state": "MERGED", "merged": true, "repository": {"nameWithOwner": "o/r"}}]}
+}}}}

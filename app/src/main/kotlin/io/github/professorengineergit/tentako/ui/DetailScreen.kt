@@ -82,6 +82,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Outbox.Kind?>(null) }
     val draft = remember(composing) { AppGraph.drafts.get(model.draftKey) }
+    var sheet by remember { mutableStateOf<Action?>(null) }
 
     Scaffold(
         topBar = {
@@ -123,7 +124,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                                 Features.all.flatMap { it.threadActions(t) }.forEach { action ->
                                     DropdownMenuItem(text = { Text(stringResource(action.label)) }, onClick = {
                                         menu = false
-                                        action.run(main)
+                                        if (action.sheet != null) sheet = action else action.run(main)
                                     })
                                 }
                             }
@@ -194,9 +195,10 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                                     " · " + timeText(comment.createdAt), style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                                 )
-                                CommentMenu(Features.all.flatMap { it.commentActions(thread, comment) }, main)
+                                CommentMenu(Features.all.flatMap { it.commentActions(thread, comment) }, main) { sheet = it }
                             }
                             MarkdownText(comment.body)
+                            Features.all.forEach { it.CommentFooter(thread, comment, main) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -206,6 +208,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
         }
     }
 
+    sheet?.let { action -> ActionSheet(action) { sheet = null } }
     if (composing) Composer(model, onDismiss = { composing = false }, onUploadOnWeb = { main.webLink = webUrl })
     confirm?.let { kind ->
         AlertDialog(
@@ -325,8 +328,16 @@ private fun Composer(model: DetailViewModel, onDismiss: () -> Unit, onUploadOnWe
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentMenu(actions: List<Action>, main: MainViewModel) {
+private fun ActionSheet(action: Action, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        action.sheet?.invoke(onDismiss)
+    }
+}
+
+@Composable
+private fun CommentMenu(actions: List<Action>, main: MainViewModel, onSheet: (Action) -> Unit) {
     if (actions.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     Box {
@@ -337,7 +348,7 @@ private fun CommentMenu(actions: List<Action>, main: MainViewModel) {
             actions.forEach { action ->
                 DropdownMenuItem(text = { Text(stringResource(action.label)) }, onClick = {
                     open = false
-                    action.run(main)
+                    if (action.sheet != null) onSheet(action) else action.run(main)
                 })
             }
         }

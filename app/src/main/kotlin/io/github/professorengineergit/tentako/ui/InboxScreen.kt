@@ -82,7 +82,7 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
     fun open(item: Notification) {
         if (settings.openMarksRead) model.read(item)
         val number = item.number
-        if (number != null) main.navigate(Route.Thread(item.repository, number, item.title)) else main.webLink = item.webUrl
+        if (number != null) main.navigate(Route.Thread(item.repository, number, item.title)) else main.openLink(item.webUrl)
     }
 
     Scaffold(

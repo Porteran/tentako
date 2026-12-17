@@ -1,0 +1,12 @@
+[
+  {"id": 1, "node_id": "LE_1", "event": "labeled", "actor": {"login": "octocat", "avatar_url": "https://a/1"}, "created_at": "2026-01-02T10:00:00Z", "label": {"name": "bug", "color": "d73a4a"}},
+  {"id": 2, "event": "assigned", "actor": {"login": "octocat"}, "assignee": {"login": "hubot"}, "created_at": "2026-01-02T10:01:00Z"},
+  {"id": 3, "event": "renamed", "actor": {"login": "hubot"}, "created_at": "2026-01-03T09:00:00Z", "rename": {"from": "Old", "to": "New title"}},
+  {"event": "cross-referenced", "actor": {"login": "monalisa"}, "created_at": "2026-01-04T09:00:00Z", "source": {"type": "issue", "issue": {"number": 99, "title": "Related bug", "html_url": "https://github.com/other/repo/issues/99", "repository": {"full_name": "other/repo"}}}},
+  {"id": 5, "event": "commented", "actor": {"login": "hubot"}, "user": {"login": "hubot"}, "created_at": "2026-01-05T09:00:00Z", "body": "Fixed in main.", "html_url": "https://github.com/o/r/issues/1#issuecomment-5"},
+  {"sha": "abcdef1234567", "event": "committed", "author": {"name": "Mona", "date": "2026-01-05T10:00:00Z"}, "message": "Fix crash\n\nLonger text", "html_url": "https://github.com/o/r/commit/abcdef1"},
+  {"id": 6, "event": "closed", "actor": {"login": "octocat"}, "created_at": "2026-01-06T09:00:00Z", "state_reason": "not_planned", "commit_id": null},
+  {"id": 7, "event": "mentioned", "actor": {"login": "octocat"}, "created_at": "2026-01-06T09:00:00Z"},
+  {"id": 8, "event": "some_future_event", "actor": {"login": "octocat"}, "created_at": "2026-01-07T09:00:00Z"},
+  {"id": 9, "event": "labeled", "actor": {"login": "octocat"}}
+]

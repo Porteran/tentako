@@ -101,8 +101,11 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
     private fun featureRoute(url: String): Route? {
         if (!graph.settings.value.linksInApp) return null
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return null
-        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf("github.com", "www.github.com")) return null
-        val parts = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+        val host = uri.host?.lowercase()
+        if (uri.scheme != "https" || host !in setOf("github.com", "www.github.com", "gist.github.com")) return null
+        // Gists live on their own host; features see them as ["gist", user, id].
+        val parts = (if (host == "gist.github.com") listOf("gist") else emptyList()) +
+            uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
         if (parts.any { it == "." || it == ".." }) return null
         val query = uri.query.orEmpty().split('&').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
         for (feature in Features.all) {

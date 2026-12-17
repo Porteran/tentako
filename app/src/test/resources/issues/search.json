@@ -1,0 +1,4 @@
+{"total_count": 2, "incomplete_results": false, "items": [
+  {"number": 12, "title": "Crash on start", "state": "open", "state_reason": null, "user": {"login": "mona"}, "labels": [{"name": "bug", "color": "d73a4a"}], "assignees": [], "milestone": null, "comments": 3, "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "repository_url": "https://api.github.com/repos/o/r", "body": "It crashes"},
+  {"number": 13, "title": "A pull request", "state": "open", "user": {"login": "mona"}, "pull_request": {"url": "x"}, "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "repository_url": "https://api.github.com/repos/o/r"}
+]}

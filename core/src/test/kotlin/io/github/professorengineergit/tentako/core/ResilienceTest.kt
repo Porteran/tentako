@@ -131,4 +131,15 @@ class ResilienceTest {
         server.enqueue(ok("""{"a":1}"""))
         assertEquals("""{"a":1}""", api.read("/repos/o/r") { it }.value)
     }
+
+    @Test fun failedGraphQlMutationsAreErrorsDespite200() = runTest {
+        server.enqueue(ok("""{"data":null,"errors":[{"message":"Could not resolve to a node"}]}"""))
+        try {
+            api.write("POST", "/graphql", """{"query":"mutation { x }"}""")
+            fail("accepted a failed mutation")
+        } catch (e: GitHubException) {
+            assertEquals(422, e.code)
+            assertEquals("Could not resolve to a node", e.message)
+        }
+    }
 }
