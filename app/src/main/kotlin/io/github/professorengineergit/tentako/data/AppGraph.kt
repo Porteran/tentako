@@ -70,6 +70,7 @@ object AppGraph {
         outbox.clear()
         drafts.clearAll()
         store.clear()
+        io.github.professorengineergit.tentako.features.pulls.PullsStore.clear()
         runCatching { http.cache?.evictAll() }
         BackgroundSync.schedule(context, settings.value, signedIn = false)
         scope.launch { Widgets.refreshAll(context) }
