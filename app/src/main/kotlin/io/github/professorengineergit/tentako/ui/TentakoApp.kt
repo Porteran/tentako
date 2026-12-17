@@ -2,6 +2,14 @@ package io.github.professorengineergit.tentako.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.Alignment
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -35,7 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -115,10 +124,11 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     BackHandler(enabled = main.stack.size > 1) { main.back() }
     BackHandler(enabled = main.drawerOpen) { main.drawerOpen = false }
 
-    val configuration = LocalConfiguration.current
-    val nav = Tabs.navigation(settings.layout, configuration.screenWidthDp, configuration.screenHeightDp)
+    val window = LocalWindowInfo.current.containerSize
+    val (width, height) = with(LocalDensity.current) { window.width.toDp().value.toInt() to window.height.toDp().value.toInt() }
+    val nav = Tabs.navigation(settings.layout, width, height)
     // The rail takes about 80dp; two panes need room beyond that.
-    val twoPane = Tabs.twoPane(configuration.screenWidthDp - if (nav == NavKind.RAIL) 80 else 0)
+    val twoPane = Tabs.twoPane(width - if (nav == NavKind.RAIL) 80 else 0)
     SideEffect { main.twoPane = twoPane }
 
     val tabs = tabSpecs(Tabs.visible(settings.layout, settings.tabs), inboxState.unread)
@@ -130,8 +140,16 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets(0),
-            topBar = { if (nav == NavKind.TOP_TABS && top.isTab) TopTabs(tabs, selected, settings.tabLabels, select, openSheet) },
-            bottomBar = { if (nav == NavKind.BAR && top.isTab) TabBar(tabs, selected, settings.tabLabels, select, openSheet) },
+            topBar = {
+                BarVisibility(nav == NavKind.TOP_TABS && top.isTab, fromTop = true) {
+                    TopTabs(tabs, selected, settings.tabLabels, select, openSheet)
+                }
+            },
+            bottomBar = {
+                BarVisibility(nav == NavKind.BAR && top.isTab, fromTop = false) {
+                    TabBar(tabs, selected, settings.tabLabels, select, openSheet)
+                }
+            },
         ) { padding ->
             // Bars added here already cover the system bars; screens inside must not pad again.
             Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
@@ -158,6 +176,22 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     } else {
         frame()
     }
+}
+
+/** Tab bars slide away when a screen opens on top and come back with the tab. */
+@Composable
+private fun BarVisibility(visible: Boolean, fromTop: Boolean, content: @Composable () -> Unit) {
+    val level = LocalSettings.current.animations
+    if (level == AnimationLevel.OFF) {
+        if (visible) content()
+        return
+    }
+    val full = level == AnimationLevel.FULL
+    AnimatedVisibility(
+        visible = visible,
+        enter = (if (full) expandVertically(Motion.sizeSpring, expandFrom = if (fromTop) Alignment.Top else Alignment.Bottom) else EnterTransition.None) + fadeIn(),
+        exit = (if (full) shrinkVertically(Motion.sizeSpring, shrinkTowards = if (fromTop) Alignment.Top else Alignment.Bottom) else ExitTransition.None) + fadeOut(),
+    ) { content() }
 }
 
 /**

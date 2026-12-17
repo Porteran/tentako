@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.data.AnimationLevel
 
@@ -40,6 +41,8 @@ object Motion {
     private val fadeSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
     private val scaleSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
     private val quickFade = tween<Float>(140)
+    /** Bars and panels growing or shrinking. */
+    val sizeSpring = spring(dampingRatio = 0.9f, stiffness = 500f, visibilityThreshold = IntSize.VisibilityThreshold)
 
     /** Shared axis along X between tabs: [forward] when the new tab is further right. */
     fun tabs(level: AnimationLevel, forward: Boolean): ContentTransform = when (level) {

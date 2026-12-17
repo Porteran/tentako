@@ -91,7 +91,9 @@ fun DashboardScreen(inbox: InboxViewModel, main: MainViewModel) {
     LaunchedEffect(Unit) { inbox.load(refresh = false) }
     val buckets = dashboardBuckets(state.active)
     var chosen by rememberSaveable { mutableStateOf<DashSection?>(null) }
-    val section = chosen ?: if (state.loadedOnce) firstSection(buckets) else DashSection.REVIEW
+    // Pick the first section once; reading items must not make the screen jump to another.
+    LaunchedEffect(state.loadedOnce) { if (chosen == null && state.loadedOnce) chosen = firstSection(buckets) }
+    val section = chosen ?: DashSection.REVIEW
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     Scaffold(
@@ -138,7 +140,7 @@ fun DashboardScreen(inbox: InboxViewModel, main: MainViewModel) {
 @Composable
 private fun NotificationSection(items: List<Notification>, state: InboxState, inbox: InboxViewModel, main: MainViewModel) {
     val settings = LocalSettings.current
-    val open = (main.stack.last() as? Route.Thread)?.let { Motion.threadKey(it.repository, it.number) }
+    val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }?.let { Motion.threadKey(it.repository, it.number) }
     PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { inbox.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
         when {
             !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
@@ -152,7 +154,7 @@ private fun NotificationSection(items: List<Notification>, state: InboxState, in
                         item = item,
                         onAction = { action -> swipeAction(action, item, inbox, snooze = null) },
                         onOpen = { openNotification(item, inbox, main, settings.openMarksRead) },
-                        highlighted = item.number?.let { Motion.threadKey(item.repository, it) } == open,
+                        highlighted = open != null && item.number?.let { Motion.threadKey(item.repository, it) } == open,
                         modifier = Modifier.animateItem(Motion.itemFade(settings.animations), Motion.itemPlacement(settings.animations), Motion.itemFade(settings.animations)),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

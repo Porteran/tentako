@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -102,7 +103,7 @@ fun LayoutSheet(main: MainViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
                 )
-                SectionHeader(stringResource(R.string.layout_tabs))
+                SheetHeader(stringResource(R.string.layout_tabs))
                 Text(
                     stringResource(R.string.layout_tabs_text), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
@@ -130,12 +131,12 @@ fun LayoutSheet(main: MainViewModel) {
                 }
             }
             item {
-                SectionHeader(stringResource(R.string.layout_labels))
+                SheetHeader(stringResource(R.string.layout_labels))
                 Choice(
                     TabLabels.entries, settings.tabLabels,
                     label = { when (it) { TabLabels.ALWAYS -> R.string.layout_labels_always; TabLabels.SELECTED -> R.string.layout_labels_selected; TabLabels.NEVER -> R.string.layout_labels_never } },
                 ) { value -> AppGraph.settings.update { it.copy(tabLabels = value) } }
-                SectionHeader(stringResource(R.string.layout_motion))
+                SheetHeader(stringResource(R.string.layout_motion))
                 Choice(
                     AnimationLevel.entries, settings.animations,
                     label = { when (it) { AnimationLevel.FULL -> R.string.motion_full; AnimationLevel.REDUCED -> R.string.motion_reduced; AnimationLevel.OFF -> R.string.motion_off } },
@@ -143,6 +144,14 @@ fun LayoutSheet(main: MainViewModel) {
             }
         }
     }
+}
+
+@Composable
+private fun SheetHeader(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -164,7 +173,7 @@ private fun LayoutChoice(mode: LayoutMode, selected: Boolean, level: AnimationLe
     val border by animateColorAsState(if (selected) colors.primary else colors.outlineVariant, label = "layoutBorder")
     val scale by animateFloatAsState(if (selected) 1f else 0.94f, Motion.bouncy(level), label = "layoutScale")
     Column(
-        modifier.selectable(selected = selected, onClick = onClick, role = Role.RadioButton).padding(vertical = 4.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).selectable(selected = selected, onClick = onClick, role = Role.RadioButton).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(

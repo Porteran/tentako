@@ -35,7 +35,6 @@
     <string name="dash_untriaged">Untriaged issues</string>
     <string name="dash_empty">Nothing here</string>
     <string name="dash_empty_text">When something lands in this section, it shows up here.</string>
-    <string name="dash_open_inbox">Open inbox</string>
     <string name="hub_pulls_review">Review requests</string>
     <string name="hub_pulls_created">Created</string>
     <string name="hub_pulls_assigned">Assigned</string>

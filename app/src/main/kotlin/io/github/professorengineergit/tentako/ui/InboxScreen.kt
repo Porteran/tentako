@@ -45,6 +45,10 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.abs
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +86,7 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
     val settings = LocalSettings.current
     LaunchedEffect(Unit) { model.load(refresh = false) }
 
-    val open = (main.stack.last() as? Route.Thread)?.let { Motion.threadKey(it.repository, it.number) }
+    val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }?.let { Motion.threadKey(it.repository, it.number) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -133,7 +137,7 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
                                         swipeAction(action, item, model, snooze = if (state.filter == InboxFilter.SNOOZED) null else ({ snoozing = it }))
                                     },
                                     onOpen = { openNotification(item, model, main, settings.openMarksRead) },
-                                    highlighted = item.number?.let { Motion.threadKey(item.repository, it) } == open,
+                                    highlighted = open != null && item.number?.let { Motion.threadKey(item.repository, it) } == open,
                                     modifier = Modifier.animateItem(
                                         Motion.itemFade(settings.animations), Motion.itemPlacement(settings.animations), Motion.itemFade(settings.animations),
                                     ),
@@ -214,14 +218,18 @@ fun swipeAction(action: SwipeAction, item: Notification, model: InboxViewModel, 
 @Composable
 fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> Unit, modifier: Modifier, highlighted: Boolean = false) {
     val settings = LocalSettings.current
-    val state = rememberSwipeToDismissBoxState()
+    val state = rememberSwipeToDismissBoxState(positionalThreshold = { it * SWIPE_THRESHOLD })
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val armed = state.targetValue != SwipeToDismissBoxValue.Settled
+    var width by remember { mutableIntStateOf(0) }
+    // Far enough to count once let go: the same rule the swipe itself uses.
+    val armed by remember {
+        derivedStateOf { width > 0 && abs(runCatching { state.requireOffset() }.getOrDefault(0f)) >= width * SWIPE_THRESHOLD }
+    }
     LaunchedEffect(armed) { if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     SwipeToDismissBox(
         state = state,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { width = it.width },
         enableDismissFromStartToEnd = settings.swipeRight != SwipeAction.NONE,
         enableDismissFromEndToStart = settings.swipeLeft != SwipeAction.NONE,
         onDismiss = { direction ->
@@ -255,6 +263,8 @@ fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> 
         NotificationRow(item, highlighted, onOpen)
     }
 }
+
+private const val SWIPE_THRESHOLD = 0.35f
 
 @Composable
 private fun NotificationRow(item: Notification, highlighted: Boolean, onOpen: () -> Unit) {

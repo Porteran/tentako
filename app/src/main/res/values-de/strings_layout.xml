@@ -35,7 +35,6 @@
     <string name="dash_untriaged">Ungesichtete Issues</string>
     <string name="dash_empty">Hier ist nichts</string>
     <string name="dash_empty_text">Sobald etwas in diesem Bereich landet, siehst du es hier.</string>
-    <string name="dash_open_inbox">Inbox öffnen</string>
     <string name="hub_pulls_review">Review-Anfragen</string>
     <string name="hub_pulls_created">Erstellt</string>
     <string name="hub_pulls_assigned">Zugewiesen</string>

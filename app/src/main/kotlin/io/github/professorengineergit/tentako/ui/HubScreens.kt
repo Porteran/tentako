@@ -107,7 +107,7 @@ fun PullsScreen(model: PullsViewModel, main: MainViewModel) {
     val level = LocalSettings.current.animations
     LaunchedEffect(Unit) { if (state.tab !in state.results) model.load(false) }
     val result = state.results[state.tab]
-    val open = main.stack.last() as? Route.Thread
+    val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }
     ScreenScaffold(stringResource(R.string.tab_pulls), main) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

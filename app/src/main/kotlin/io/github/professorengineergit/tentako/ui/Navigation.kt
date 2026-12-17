@@ -50,6 +50,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.LayoutMode
 import io.github.professorengineergit.tentako.data.TabId
@@ -138,7 +143,17 @@ private fun TabIcon(tab: TabSpec, selected: Boolean) {
 }
 
 private fun labelFor(labels: TabLabels, tab: TabSpec): (@Composable () -> Unit)? =
-    if (labels == TabLabels.NEVER) null else ({ Text(stringResource(tab.label), maxLines = 1) })
+    if (labels == TabLabels.NEVER) null else ({ TabText(stringResource(tab.label)) })
+
+/** A tab label that shrinks a little rather than being cut off when many tabs share the bar. */
+@Composable
+private fun TabText(text: String) {
+    val style = LocalTextStyle.current
+    BasicText(
+        text, maxLines = 1, style = style.copy(color = LocalContentColor.current),
+        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
+}
 
 @Composable
 fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (TabSpec) -> Unit, onLongPress: () -> Unit) {
@@ -196,6 +211,8 @@ fun TopTabs(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: 
                 onClick = { onSelect(tab) },
                 icon = { TabIcon(tab, i == index) },
                 text = if (showLabel) ({ Text(stringResource(tab.label), maxLines = 1) }) else null,
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
