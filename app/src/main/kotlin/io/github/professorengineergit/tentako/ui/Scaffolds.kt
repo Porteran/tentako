@@ -1,6 +1,5 @@
 package io.github.professorengineergit.tentako.ui
 
-
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,9 +56,15 @@ fun ScreenScaffold(
                 navigationIcon = {
                     if (main.stack.size > 1) {
                         IconButton(onClick = { main.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                    } else {
+                        DrawerButton(main)
                     }
                 },
-                actions = actions,
+                actions = {
+                    actions()
+                    // The root of a tab offers the layout switcher, like the inbox does.
+                    if (main.stack.size == 1 && main.stack.first().isTab) LayoutButton(main)
+                },
                 scrollBehavior = scroll,
             )
         },

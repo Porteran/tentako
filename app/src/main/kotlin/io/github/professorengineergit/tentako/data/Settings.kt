@@ -16,6 +16,8 @@ enum class SwipeAction { DONE, READ, SNOOZE, NONE }
 enum class ImageMode { ALWAYS, UNMETERED, NEVER }
 enum class WebMode { IN_APP_TAB, BROWSER }
 enum class StartTab { INBOX, WORK }
+/** How much the interface moves: everything, short fades only, or nothing. */
+enum class AnimationLevel { FULL, REDUCED, OFF }
 
 /** Every user choice in one place. Defaults should suit most people without touching anything. */
 data class Settings(
@@ -26,6 +28,12 @@ data class Settings(
     val density: RowDensity = RowDensity.COMFORTABLE,
     val dates: DateStyle = DateStyle.RELATIVE,
     val startTab: StartTab = StartTab.INBOX,
+    val animations: AnimationLevel = AnimationLevel.FULL,
+    // Layout (see Layouts.kt)
+    val layout: LayoutMode = LayoutMode.DEFAULT,
+    /** The tabs in the order they are shown. Never empty. */
+    val tabs: List<TabId> = Tabs.DEFAULT,
+    val tabLabels: TabLabels = TabLabels.ALWAYS,
     // Inbox
     val showRead: Boolean = true,
     val grouping: Grouping = Grouping.NEEDS_YOU,
@@ -88,6 +96,10 @@ class SettingsStore(context: Context) {
             density = enum("density", d.density),
             dates = enum("dates", d.dates),
             startTab = enum("startTab", d.startTab),
+            animations = enum("animations", d.animations),
+            layout = enum("layout", d.layout),
+            tabs = Tabs.decode(prefs.getString("tabs", null)),
+            tabLabels = enum("tabLabels", d.tabLabels),
             showRead = prefs.getBoolean("showRead", d.showRead),
             grouping = enum("grouping", d.grouping),
             swipeRight = enum("swipeRight", d.swipeRight),
@@ -120,6 +132,10 @@ class SettingsStore(context: Context) {
         putString("density", s.density.name)
         putString("dates", s.dates.name)
         putString("startTab", s.startTab.name)
+        putString("animations", s.animations.name)
+        putString("layout", s.layout.name)
+        putString("tabs", Tabs.encode(s.tabs))
+        putString("tabLabels", s.tabLabels.name)
         putBoolean("showRead", s.showRead)
         putString("grouping", s.grouping.name)
         putString("swipeRight", s.swipeRight.name)
