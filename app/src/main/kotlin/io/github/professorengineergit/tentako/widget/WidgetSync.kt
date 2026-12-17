@@ -1,7 +1,7 @@
 package io.github.professorengineergit.tentako.widget
 
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidget
+import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
@@ -20,53 +20,114 @@ import io.github.professorengineergit.tentako.data.Demo
 import io.github.professorengineergit.tentako.data.Session
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Loads what the widgets show. Every login is asked for once per refresh, however many widgets
- * show it, and contribution graphs at most once an hour. The inbox and review requests go
- * through the HTTP cache, so an unchanged answer (HTTP 304) costs nothing against the limit.
+ * Loads what the widgets show. Every login, search and repository is asked for once per
+ * refresh, however many widgets show it, and no more often than the most eager of those
+ * widgets wants. REST answers go through the HTTP cache, so an unchanged answer (HTTP 304)
+ * costs nothing against the rate limit.
  */
 object WidgetSync {
     private val lock = Mutex()
+    private val busyState = MutableStateFlow(false)
+
+    /** True while a refresh runs, so the refresh buttons can show it. */
+    val busy: StateFlow<Boolean> = busyState.asStateFlow()
 
     /** Contributions change slowly and GraphQL has no ETags, so they are asked for at most hourly. */
     private const val CALENDAR_MAX_AGE = 55 * 60_000L
     /** A login that does not exist, or a failed attempt, is tried again only after this. */
     private const val RETRY_AFTER = 6 * 60 * 60_000L
     private const val FAILED_RETRY_AFTER = 15 * 60_000L
+    /** Even the refresh button does not ask again sooner than this. */
+    private const val FORCED_MIN_AGE = 60_000L
+    /** Scheduled runs come a little early or late; this keeps them from skipping a turn. */
+    private const val SLACK = 3 * 60_000L
 
-    const val REVIEWS_QUERY = "is:open is:pr archived:false review-requested:@me"
+    const val REVIEWS_QUERY = WidgetApi.REVIEWS_QUERY
 
-    private val widgets: List<Class<out GlanceAppWidget>> =
-        listOf(ContributionWidget::class.java, InboxWidget::class.java, ReviewsWidget::class.java)
+    /** The widgets on the home screen, by kind, with their settings. */
+    private class Placed(val byKind: Map<WidgetKind, List<Int>>) {
+        fun ids(kind: WidgetKind) = byKind[kind].orEmpty()
+        val isEmpty get() = byKind.values.all { it.isEmpty() }
+        fun settings(kind: WidgetKind) = ids(kind).map { WidgetStore.settings(it, kind) }
+        fun all() = byKind.flatMap { (kind, ids) -> ids.map { WidgetStore.settings(it, kind) } }
+    }
 
-    suspend fun refresh(context: Context) = lock.withLock {
-        WidgetStore.load(context)
+    private suspend fun placed(context: Context): Placed {
         val manager = GlanceAppWidgetManager(context)
-        val graphIds = manager.getGlanceIds(ContributionWidget::class.java).map(manager::getAppWidgetId)
-        val hasInbox = manager.getGlanceIds(InboxWidget::class.java).isNotEmpty()
-        val hasReviews = manager.getGlanceIds(ReviewsWidget::class.java).isNotEmpty()
-        if (graphIds.isEmpty() && !hasInbox && !hasReviews) {
+        return Placed(WidgetKind.entries.associateWith { kind -> manager.getGlanceIds(Widgets.widgetClass(kind)).map(manager::getAppWidgetId) })
+    }
+
+    suspend fun refresh(context: Context, force: Boolean = false) = lock.withLock {
+        WidgetStore.load(context)
+        val placed = placed(context)
+        if (placed.isEmpty) {
             WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
             return@withLock
         }
-        schedule(context)
+        schedule(context, WidgetLayout.refreshMinutes(placed.all()))
         val kind = AppGraph.session.state.value
         if (kind != Session.Kind.ACCOUNT) {
             // Signed out and demo need nothing from GitHub; demo data is made while drawing.
             WidgetStore.updateSnapshot { Snapshot(kind = kind) }
-        } else {
-            val logins = graphIds.flatMap { (WidgetStore.config(it) ?: GraphConfig()).logins }.toSet()
+            updateWidgets(context)
+            return@withLock
+        }
+        busyState.value = true
+        try {
+            val now = System.currentTimeMillis()
             val start = WidgetStore.snapshot.value.takeIf { it.kind == kind } ?: Snapshot(kind = kind)
-            val calendars = logins.associateWith { login -> loadCalendar(login, start.calendars[login]) }
-            val inbox = if (hasInbox) loadInbox(start.inbox) else null
-            val reviews = if (hasReviews) loadReviews(start.reviews) else null
-            WidgetStore.updateSnapshot { Snapshot(kind, calendars, inbox, reviews) }
+            val logins = placed.ids(WidgetKind.GRAPH).flatMap { (WidgetStore.config(it) ?: GraphConfig()).logins }.toSet()
+            val calendars = logins.associateWith { login -> loadCalendar(login, start.calendars[login], force) }
+
+            val inboxUsers = placed.settings(WidgetKind.INBOX) + placed.settings(WidgetKind.BADGE)
+            val inbox = if (inboxUsers.isEmpty()) null else {
+                val maxAge = minutes(inboxUsers)
+                val includeRead = placed.settings(WidgetKind.INBOX).any { !it.unreadOnly }
+                val saved = start.inbox
+                if (!force && saved != null && saved.withRead == includeRead && now - saved.fetchedAt < maxAge && !saved.stale) saved
+                else loadInbox(saved, includeRead, force)
+            }
+
+            // Every search a widget needs, with the shortest wait any of them asks for.
+            val searches = mutableMapOf<String, Long>()
+            fun want(key: String, config: WidgetConfig) {
+                val wait = config.refreshMinutes * 60_000L
+                searches[key] = minOf(searches[key] ?: Long.MAX_VALUE, wait)
+            }
+            placed.settings(WidgetKind.REVIEWS).forEach { want(WidgetApi.key(SearchType.ISSUES, REVIEWS_QUERY), it) }
+            placed.settings(WidgetKind.PULLS).forEach { want(WidgetApi.key(SearchType.ISSUES, WidgetApi.pullsQuery(it.pulls)), it) }
+            placed.settings(WidgetKind.SEARCH).filter { it.query.isNotBlank() }.forEach { want(WidgetApi.key(it.searchType, it.query), it) }
+            val lists = searches.mapValues { (key, wait) -> loadList(key, start.lists[key], wait, force, now) }
+
+            val repoWaits = mutableMapOf<String, Long>()
+            placed.settings(WidgetKind.CI).forEach { c ->
+                c.repos.forEach { repoWaits[it] = minOf(repoWaits[it] ?: Long.MAX_VALUE, c.refreshMinutes * 60_000L) }
+            }
+            val runs = repoWaits.mapValues { (repo, wait) -> loadRun(repo, start.runs[repo], wait, force, now) }
+
+            val wantsViewer = placed.settings(WidgetKind.ACTIONS).any { QuickAction.PROFILE in it.actions }
+            val viewer = start.viewer ?: calendars[GraphConfig.ME]?.login
+                ?: if (wantsViewer) runCatching { AppGraph.api.viewer() }.getOrNull() else null
+            WidgetStore.updateSnapshot { current ->
+                // A "mark all as read" during the refresh is kept.
+                val readBefore = maxOf(start.readBefore, current.readBefore.takeIf { current.kind == kind } ?: 0)
+                Snapshot(kind, calendars, inbox, null, lists, runs, readBefore, viewer)
+            }
+        } finally {
+            busyState.value = false
         }
         updateWidgets(context)
     }
+
+    private fun minutes(configs: List<WidgetConfig>): Long =
+        (configs.minOf { it.refreshMinutes } * 60_000L - SLACK).coerceAtLeast(FORCED_MIN_AGE)
 
     /**
      * One login's calendar for the configuration screen. Uses the saved copy when it is fresh
@@ -80,7 +141,7 @@ object WidgetSync {
             Session.Kind.DEMO -> demoCalendar(login)
             Session.Kind.ACCOUNT -> {
                 val saved = WidgetStore.snapshot.value.takeIf { it.kind == kind }?.calendars?.get(login)
-                val entry = loadCalendar(login, saved)
+                val entry = loadCalendar(login, saved, force = false)
                 if (entry != saved) {
                     WidgetStore.updateSnapshot { s ->
                         val base = if (s.kind == kind) s else Snapshot(kind = kind)
@@ -95,12 +156,13 @@ object WidgetSync {
     fun demoCalendar(login: String): CalendarEntry =
         CalendarEntry.of(Demo.contributions(login.ifEmpty { null }), System.currentTimeMillis(), false, System.currentTimeMillis())
 
-    private suspend fun loadCalendar(login: String, saved: CalendarEntry?): CalendarEntry {
+    private suspend fun loadCalendar(login: String, saved: CalendarEntry?, force: Boolean): CalendarEntry {
         val now = System.currentTimeMillis()
         if (saved != null) {
             val wait = when {
                 saved.problem == GraphProblem.NOT_FOUND -> RETRY_AFTER
                 saved.problem != null || saved.stale -> FAILED_RETRY_AFTER
+                force -> 10 * 60_000L
                 else -> CALENDAR_MAX_AGE
             }
             if (now - saved.attemptedAt < wait) return saved
@@ -124,42 +186,80 @@ object WidgetSync {
         if (saved != null && saved.hasData) saved.copy(stale = true, attemptedAt = now)
         else CalendarEntry(problem = GraphProblem.UNAVAILABLE, attemptedAt = now)
 
-    private suspend fun loadInbox(saved: InboxEntry?): InboxEntry? = try {
-        val loaded = AppGraph.api.notifications(includeRead = false, maxPages = 1)
-        inboxOf(loaded.value, loaded.fetchedAt, loaded.stale != null)
+    private suspend fun loadInbox(saved: InboxEntry?, includeRead: Boolean, force: Boolean): InboxEntry? = try {
+        val loaded = AppGraph.api.notifications(includeRead = includeRead, refresh = force, maxPages = 1)
+        inboxOf(loaded.value, loaded.fetchedAt, loaded.stale != null).copy(withRead = includeRead)
     } catch (_: IOException) {
         saved?.copy(stale = true)
     }
 
-    fun inboxOf(all: List<Notification>, fetchedAt: Long, stale: Boolean): InboxEntry {
-        val unread = all.filter { it.unread }
-        return InboxEntry.of(unread, more = all.size >= PAGE, fetchedAt = fetchedAt, stale = stale)
+    fun inboxOf(all: List<Notification>, fetchedAt: Long, stale: Boolean): InboxEntry =
+        InboxEntry.of(all, more = all.size >= PAGE, fetchedAt = fetchedAt, stale = stale)
+
+    private suspend fun loadList(key: String, saved: ListEntry?, wait: Long, force: Boolean, now: Long): ListEntry {
+        if (saved != null) {
+            val minAge = when {
+                saved.problem == LoadProblem.INVALID || saved.problem == LoadProblem.NOT_FOUND -> RETRY_AFTER
+                force -> FORCED_MIN_AGE
+                else -> (wait - SLACK).coerceAtLeast(FORCED_MIN_AGE)
+            }
+            if (now - saved.attemptedAt < minAge) return saved
+        }
+        val type = WidgetApi.typeOf(key)
+        return try {
+            val loaded = AppGraph.api.read(WidgetApi.searchPath(type, WidgetApi.queryOf(key)), refresh = force) { body ->
+                if (type == SearchType.REPOSITORIES) WidgetApi.parseRepositories(body) else WidgetApi.parseIssues(body)
+            }
+            loaded.value.copy(fetchedAt = loaded.fetchedAt, stale = loaded.stale != null, attemptedAt = now)
+        } catch (e: GitHubException) {
+            when (e.code) {
+                422 -> ListEntry(problem = LoadProblem.INVALID, attemptedAt = now)
+                401 -> ListEntry(problem = LoadProblem.SIGN_IN, attemptedAt = now)
+                else -> saved?.copy(stale = true, attemptedAt = now) ?: ListEntry(problem = LoadProblem.UNAVAILABLE, attemptedAt = now)
+            }
+        } catch (_: IOException) {
+            saved?.copy(stale = true, attemptedAt = now) ?: ListEntry(problem = LoadProblem.UNAVAILABLE, attemptedAt = now)
+        }
     }
 
-    private suspend fun loadReviews(saved: ReviewsEntry?): ReviewsEntry? = try {
-        val loaded = AppGraph.api.search(REVIEWS_QUERY)
-        ReviewsEntry(loaded.value.size, loaded.value.take(3).map(ReviewItem::of), loaded.fetchedAt, loaded.stale != null)
-    } catch (_: IOException) {
-        saved?.copy(stale = true)
+    private suspend fun loadRun(repo: String, saved: RunsEntry?, wait: Long, force: Boolean, now: Long): RunsEntry {
+        if (saved != null) {
+            val minAge = when {
+                saved.problem == LoadProblem.NOT_FOUND -> RETRY_AFTER
+                force -> FORCED_MIN_AGE
+                else -> (wait - SLACK).coerceAtLeast(FORCED_MIN_AGE)
+            }
+            if (now - saved.attemptedAt < minAge) return saved
+        }
+        return try {
+            val loaded = AppGraph.api.read(WidgetApi.runsPath(repo), refresh = force, parse = WidgetApi::parseLatestRun)
+            RunsEntry(loaded.value, loaded.fetchedAt, loaded.stale != null, attemptedAt = now)
+        } catch (e: GitHubException) {
+            when (e.code) {
+                404 -> RunsEntry(problem = LoadProblem.NOT_FOUND, attemptedAt = now)
+                401 -> RunsEntry(problem = LoadProblem.SIGN_IN, attemptedAt = now)
+                else -> saved?.copy(stale = true, attemptedAt = now) ?: RunsEntry(problem = LoadProblem.UNAVAILABLE, attemptedAt = now)
+            }
+        } catch (_: IOException) {
+            saved?.copy(stale = true, attemptedAt = now) ?: RunsEntry(problem = LoadProblem.UNAVAILABLE, attemptedAt = now)
+        }
     }
 
     suspend fun updateWidgets(context: Context) {
-        ContributionWidget().updateAll(context)
-        InboxWidget().updateAll(context)
-        ReviewsWidget().updateAll(context)
+        WidgetKind.entries.map(Widgets::widget).forEach { it.updateAll(context) }
     }
 
-    suspend fun anyWidgets(context: Context): Boolean {
-        val manager = GlanceAppWidgetManager(context)
-        return widgets.any { manager.getGlanceIds(it).isNotEmpty() }
-    }
+    suspend fun anyWidgets(context: Context): Boolean = !placed(context).isEmpty
 
-    /** Hourly while there is at least one widget. Keeps an existing schedule. */
-    fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS)
+    /** Runs as often as the most eager widget wants. Keeps the timing when nothing changed. */
+    fun schedule(context: Context, minutes: Long = 60) {
+        val request = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+        val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+        val policy = if (prefs.getLong("interval", -1) == minutes) ExistingPeriodicWorkPolicy.KEEP else ExistingPeriodicWorkPolicy.UPDATE
+        prefs.edit { putLong("interval", minutes) }
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, policy, request)
     }
 
     /** A refresh soon, e.g. after a widget was added or changed. Requests that come together run once. */

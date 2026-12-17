@@ -1,0 +1,233 @@
+package io.github.professorengineergit.tentako.widget
+
+import io.github.professorengineergit.tentako.core.GitHubApi
+import io.github.professorengineergit.tentako.core.ItemState
+import java.net.URLEncoder
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** A label as the widget draws it: name and hex colour without '#'. */
+@Serializable
+data class RowLabel(val name: String, val color: String)
+
+@Serializable
+enum class RowKind { ISSUE, PULL, REPO }
+
+/** One issue, pull request or repository found by a search, saved for the widgets. */
+@Serializable
+data class ListRow(
+    val kind: RowKind,
+    val repository: String,
+    val title: String,
+    val url: String,
+    val number: Int? = null,
+    val state: ItemState? = null,
+    val author: String? = null,
+    val updatedAt: Long = 0,
+    val labels: List<RowLabel> = emptyList(),
+    val comments: Int = 0,
+    /** Repositories only. */
+    val description: String? = null,
+    val stars: Int = 0,
+    val language: String? = null,
+)
+
+/** Why a widget's data could not be loaded. */
+@Serializable
+enum class LoadProblem { NOT_FOUND, SIGN_IN, INVALID, UNAVAILABLE }
+
+/** The answer to one search, shared by every widget that asks the same. */
+@Serializable
+data class ListEntry(
+    val total: Int = 0,
+    val items: List<ListRow> = emptyList(),
+    val fetchedAt: Long = 0,
+    val stale: Boolean = false,
+    val problem: LoadProblem? = null,
+    val attemptedAt: Long = 0,
+)
+
+/** The state of a workflow run, in GitHub's colours. */
+@Serializable
+enum class CiState { SUCCESS, FAILURE, RUNNING, QUEUED, CANCELLED, SKIPPED, NEUTRAL }
+
+@Serializable
+data class RunInfo(
+    val id: Long,
+    val name: String,
+    val branch: String? = null,
+    val state: CiState,
+    val number: Int = 0,
+    val event: String? = null,
+    val actor: String? = null,
+    val updatedAt: Long = 0,
+    val url: String,
+)
+
+/** The latest workflow run of one repository. */
+@Serializable
+data class RunsEntry(
+    val run: RunInfo? = null,
+    val fetchedAt: Long = 0,
+    val stale: Boolean = false,
+    val problem: LoadProblem? = null,
+    val attemptedAt: Long = 0,
+)
+
+/** Pure parsing and query building for the widgets' own requests. */
+object WidgetApi {
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+    const val REVIEWS_QUERY = "is:open is:pr archived:false review-requested:@me"
+    const val PAGE = 30
+
+    fun pullsQuery(scope: PullsScope): String = when (scope) {
+        PullsScope.REVIEW_REQUESTED -> REVIEWS_QUERY
+        PullsScope.CREATED -> "is:open is:pr archived:false author:@me"
+        PullsScope.ASSIGNED -> "is:open is:pr archived:false assignee:@me"
+    }
+
+    /** One key per distinct request, so widgets asking the same share one answer. */
+    fun key(type: SearchType, query: String): String = "${type.name.lowercase()}:${query.trim()}"
+
+    fun typeOf(key: String): SearchType = if (key.startsWith("repositories:")) SearchType.REPOSITORIES else SearchType.ISSUES
+    fun queryOf(key: String): String = key.substringAfter(':')
+
+    fun searchPath(type: SearchType, query: String): String {
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        return when (type) {
+            SearchType.ISSUES -> "/search/issues?q=$q&sort=updated&order=desc&per_page=$PAGE"
+            SearchType.REPOSITORIES -> "/search/repositories?q=$q&sort=updated&order=desc&per_page=$PAGE"
+        }
+    }
+
+    fun runsPath(repository: String): String = "/repos/$repository/actions/runs?per_page=1&exclude_pull_requests=true"
+
+    /** The answer of /search/issues. */
+    fun parseIssues(body: String): ListEntry {
+        val dto = json.decodeFromString<IssueSearch>(body)
+        return ListEntry(total = dto.totalCount, items = dto.items.map { it.row() })
+    }
+
+    /** The answer of /search/repositories. */
+    fun parseRepositories(body: String): ListEntry {
+        val dto = json.decodeFromString<RepoSearch>(body)
+        return ListEntry(
+            total = dto.totalCount,
+            items = dto.items.map {
+                ListRow(
+                    kind = RowKind.REPO, repository = it.fullName, title = it.fullName, url = it.htmlUrl,
+                    updatedAt = it.updatedAt?.let(::time) ?: 0, description = it.description,
+                    stars = it.stars, language = it.language, author = it.owner?.login,
+                )
+            },
+        )
+    }
+
+    /** The newest run of /repos/{repo}/actions/runs, or null when the repository has none. */
+    fun parseLatestRun(body: String): RunInfo? = json.decodeFromString<Runs>(body).runs.firstOrNull()?.let {
+        RunInfo(
+            id = it.id, name = it.displayTitle ?: it.name ?: "", branch = it.headBranch,
+            state = ciState(it.status, it.conclusion), number = it.runNumber, event = it.event,
+            actor = it.actor?.login, updatedAt = it.updatedAt?.let(::time) ?: 0, url = it.htmlUrl,
+        )
+    }
+
+    /** GitHub's status and conclusion folded into what the widget shows. */
+    fun ciState(status: String?, conclusion: String?): CiState = when (status) {
+        "completed" -> when (conclusion) {
+            "success" -> CiState.SUCCESS
+            "failure", "timed_out", "startup_failure", "action_required" -> CiState.FAILURE
+            "cancelled" -> CiState.CANCELLED
+            "skipped" -> CiState.SKIPPED
+            else -> CiState.NEUTRAL
+        }
+        "in_progress" -> CiState.RUNNING
+        "queued", "waiting", "requested", "pending" -> CiState.QUEUED
+        else -> CiState.NEUTRAL
+    }
+
+    private fun time(iso: String): Long = runCatching { GitHubApi.time(iso) }.getOrDefault(0)
+
+    @Serializable
+    private class IssueSearch(@SerialName("total_count") val totalCount: Int = 0, val items: List<IssueDto> = emptyList())
+
+    @Serializable
+    private class User(val login: String = "ghost")
+
+    @Serializable
+    private class LabelDto(val name: String = "", val color: String = "888888")
+
+    @Serializable
+    private class PullRef(@SerialName("merged_at") val mergedAt: String? = null)
+
+    @Serializable
+    private class IssueDto(
+        val number: Int,
+        val title: String = "",
+        val state: String = "open",
+        @SerialName("state_reason") val stateReason: String? = null,
+        val draft: Boolean = false,
+        val user: User? = null,
+        val labels: List<LabelDto> = emptyList(),
+        val comments: Int = 0,
+        @SerialName("updated_at") val updatedAt: String? = null,
+        @SerialName("html_url") val htmlUrl: String = "",
+        @SerialName("repository_url") val repositoryUrl: String = "",
+        @SerialName("pull_request") val pullRequest: PullRef? = null,
+    ) {
+        fun row(): ListRow {
+            val pull = pullRequest != null
+            val repository = repositoryUrl.substringAfter("/repos/", "")
+            val state = when {
+                pull && pullRequest?.mergedAt != null -> ItemState.MERGED
+                state == "open" && draft -> ItemState.DRAFT
+                state == "open" -> ItemState.OPEN
+                stateReason == "not_planned" -> ItemState.NOT_PLANNED
+                else -> ItemState.CLOSED
+            }
+            // Pull requests open in their native screen through the /pull/ path.
+            val url = if (pull && repository.isNotEmpty()) "https://github.com/$repository/pull/$number" else htmlUrl
+            return ListRow(
+                kind = if (pull) RowKind.PULL else RowKind.ISSUE, repository = repository, title = title, url = url,
+                number = number, state = state, author = user?.login, updatedAt = updatedAt?.let(::time) ?: 0,
+                labels = labels.take(MAX_LABELS).map { RowLabel(it.name, it.color) }, comments = comments,
+            )
+        }
+    }
+
+    @Serializable
+    private class RepoSearch(@SerialName("total_count") val totalCount: Int = 0, val items: List<RepoDto> = emptyList())
+
+    @Serializable
+    private class RepoDto(
+        @SerialName("full_name") val fullName: String,
+        @SerialName("html_url") val htmlUrl: String = "",
+        val description: String? = null,
+        @SerialName("stargazers_count") val stars: Int = 0,
+        val language: String? = null,
+        @SerialName("pushed_at") val updatedAt: String? = null,
+        val owner: User? = null,
+    )
+
+    @Serializable
+    private class Runs(@SerialName("workflow_runs") val runs: List<RunDto> = emptyList())
+
+    @Serializable
+    private class RunDto(
+        val id: Long,
+        val name: String? = null,
+        @SerialName("display_title") val displayTitle: String? = null,
+        @SerialName("head_branch") val headBranch: String? = null,
+        val status: String? = null,
+        val conclusion: String? = null,
+        @SerialName("run_number") val runNumber: Int = 0,
+        val event: String? = null,
+        val actor: User? = null,
+        @SerialName("updated_at") val updatedAt: String? = null,
+        @SerialName("html_url") val htmlUrl: String = "",
+    )
+
+    private const val MAX_LABELS = 3
+}

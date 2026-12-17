@@ -40,11 +40,6 @@
     <string name="widget_reason_assign">Assigned</string>
 
     <!-- Reviews -->
-    <string name="widget_reviews_none">No reviews waiting</string>
-    <plurals name="widget_reviews_count">
-        <item quantity="one">review waiting for you</item>
-        <item quantity="other">reviews waiting for you</item>
-    </plurals>
 
     <!-- Configuration -->
     <string name="widget_config_add">Add widget</string>
@@ -72,4 +67,171 @@
     <string name="widget_config_show">Show</string>
     <string name="widget_config_show_total">Number of contributions</string>
     <string name="widget_config_show_login">User name</string>
+    <!-- More widgets -->
+    <string name="widget_badge_name">Unread count</string>
+    <string name="widget_badge_picker">How many notifications wait for you, in one cell</string>
+    <string name="widget_pulls_name">Pull requests</string>
+    <string name="widget_pulls_picker">Your pull requests, or the ones waiting for your review</string>
+    <string name="widget_ci_name">CI status</string>
+    <string name="widget_ci_picker">The latest workflow run of the repositories you choose</string>
+    <string name="widget_search_name">Saved search</string>
+    <string name="widget_search_picker">Issues, pull requests or repositories for a search you keep</string>
+    <string name="widget_actions_name">Quick actions</string>
+    <string name="widget_actions_picker">New issue, new repository, search and inbox, one tap away</string>
+
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_mark_all">Mark all as read</string>
+    <string name="widget_mark_all_confirm">Tap again</string>
+    <string name="widget_list_empty">Nothing here</string>
+    <string name="widget_problem_invalid">GitHub can\'t run this search. Check it in the widget settings.</string>
+    <string name="widget_problem_not_found">Not found, or you have no access</string>
+    <string name="widget_reason_author">Yours</string>
+    <string name="widget_reason_ci">CI</string>
+    <plurals name="widget_unread">
+        <item quantity="one">unread</item>
+        <item quantity="other">unread</item>
+    </plurals>
+    <plurals name="widget_needs_you">
+        <item quantity="one">%1$d needs you</item>
+        <item quantity="other">%1$d need you</item>
+    </plurals>
+
+    <string name="widget_age_now">now</string>
+    <string name="widget_age_minutes">%1$d min</string>
+    <string name="widget_age_hours">%1$d h</string>
+    <string name="widget_age_days">%1$d d</string>
+    <string name="widget_age_weeks">%1$d wk</string>
+    <string name="widget_age_years">%1$d y</string>
+
+    <string name="widget_reviews_title">Review requests</string>
+    <string name="widget_pulls_created">Your pull requests</string>
+    <string name="widget_pulls_assigned">Assigned to you</string>
+    <string name="widget_state_draft">Draft</string>
+    <string name="widget_state_merged">Merged</string>
+    <string name="widget_state_closed">Closed</string>
+    <string name="widget_state_done">Closed</string>
+    <string name="widget_state_not_planned">Not planned</string>
+    <string name="widget_search_setup">Choose a search</string>
+    <string name="widget_search_setup_text">Long-press the widget and pick Settings.</string>
+
+    <string name="widget_ci_title">CI</string>
+    <string name="widget_ci_setup">Choose repositories</string>
+    <string name="widget_ci_setup_text">Tap here to pick whose workflow runs to show.</string>
+    <string name="widget_ci_none">No workflow runs yet</string>
+    <string name="widget_ci_success">Passed</string>
+    <string name="widget_ci_failure">Failed</string>
+    <string name="widget_ci_running">Running</string>
+    <string name="widget_ci_queued">Queued</string>
+    <string name="widget_ci_cancelled">Cancelled</string>
+    <string name="widget_ci_skipped">Skipped</string>
+    <string name="widget_ci_neutral">Done</string>
+
+    <string name="widget_action_new_issue">New issue</string>
+    <string name="widget_action_new_repo">New repo</string>
+    <string name="widget_action_search">Search</string>
+    <string name="widget_action_inbox">Inbox</string>
+    <string name="widget_action_pulls">My work</string>
+    <string name="widget_action_explore">Explore</string>
+    <string name="widget_action_profile">Profile</string>
+
+    <!-- Widget builder -->
+    <string name="widget_builder_title">Widget builder</string>
+    <string name="widget_builder_missing">Choose what to show first.</string>
+    <string name="widget_builder_size">%1$d × %2$d</string>
+    <string name="widget_builder_size_placed">Its size</string>
+    <string name="widget_builder_content">Content</string>
+    <string name="widget_builder_unread_only">Unread only</string>
+    <string name="widget_builder_filters">Only these reasons</string>
+    <string name="widget_builder_filters_note">Choose none to show everything.</string>
+    <string name="widget_builder_repos">Repositories</string>
+    <string name="widget_builder_add_repo">Add a repository</string>
+    <string name="widget_builder_repo_invalid">Use owner/name</string>
+    <string name="widget_builder_actions">Buttons</string>
+    <string name="widget_builder_actions_note">They appear in the order you pick them.</string>
+    <string name="widget_builder_issue_repo">Repository for new issues</string>
+    <string name="widget_builder_issue_repo_note">Empty opens your work in the app instead.</string>
+    <string name="widget_builder_search_issues">Issues &amp; PRs</string>
+    <string name="widget_builder_search_repos">Repositories</string>
+    <string name="widget_builder_query">Search</string>
+    <string name="widget_builder_examples">Examples</string>
+    <string name="widget_builder_query_note">GitHub\'s search syntax. @me stands for you.</string>
+    <string name="widget_builder_rows">Rows</string>
+    <string name="widget_builder_rows_count">At most</string>
+    <string name="widget_builder_rows_auto">All</string>
+    <string name="widget_builder_fields">Details in each row</string>
+    <string name="widget_builder_text">Text and spacing</string>
+    <string name="widget_builder_text_size">Text size</string>
+    <string name="widget_builder_text_scale">Exact size</string>
+    <string name="widget_builder_density">Density</string>
+    <string name="widget_builder_look">Look</string>
+    <string name="widget_builder_theme">Theme</string>
+    <string name="widget_builder_accent">Accent colour</string>
+    <string name="widget_builder_background">Background</string>
+    <string name="widget_builder_opacity">Opacity</string>
+    <string name="widget_builder_corners_system">Corners like the home screen</string>
+    <string name="widget_builder_corners">Corner radius</string>
+    <string name="widget_builder_header">Header</string>
+    <string name="widget_builder_show_header">Show header</string>
+    <string name="widget_builder_title_text">Title</string>
+    <string name="widget_builder_title_hint">Leave empty for the default</string>
+    <string name="widget_builder_show_refresh">Refresh button</string>
+    <string name="widget_builder_show_mark_all">Mark all as read button</string>
+    <string name="widget_builder_mark_all_note">Asks for a second tap, so a stray touch changes nothing on GitHub.</string>
+    <string name="widget_builder_taps">Taps</string>
+    <string name="widget_builder_tap_header">Tap on the title</string>
+    <string name="widget_builder_tap_body">Tap on the background</string>
+    <string name="widget_builder_tap_badge">Tap on the widget</string>
+    <string name="widget_builder_taps_note">Rows and buttons always open what they show.</string>
+    <string name="widget_builder_graph_taps">Tap a part of the graph to see those weeks on the profile.</string>
+    <string name="widget_builder_refresh">Updates</string>
+    <string name="widget_builder_refresh_note">Widgets that show the same thing share one request. Unchanged answers don\'t count against GitHub\'s limit.</string>
+    <string name="widget_builder_refresh_graph">Contribution graphs are asked for at most once an hour.</string>
+
+    <string name="widget_field_repo">Repository</string>
+    <string name="widget_field_number">Number</string>
+    <string name="widget_field_author">Author</string>
+    <string name="widget_field_time">Time</string>
+    <string name="widget_field_labels">Labels</string>
+    <string name="widget_field_reason">Reason</string>
+    <string name="widget_field_state">State</string>
+    <string name="widget_filter_reviews">Review requests</string>
+    <string name="widget_filter_mentions">Mentions</string>
+    <string name="widget_filter_assigned">Assigned</string>
+    <string name="widget_filter_own">Your own</string>
+    <string name="widget_size_small">Small</string>
+    <string name="widget_size_medium">Medium</string>
+    <string name="widget_size_large">Large</string>
+    <string name="widget_density_compact">Compact</string>
+    <string name="widget_density_comfortable">Normal</string>
+    <string name="widget_density_spacious">Roomy</string>
+    <string name="widget_theme_system">System</string>
+    <string name="widget_theme_light">Light</string>
+    <string name="widget_theme_dark">Dark</string>
+    <string name="widget_backdrop_surface">Surface</string>
+    <string name="widget_backdrop_tonal">Tonal</string>
+    <string name="widget_backdrop_accent">Accent</string>
+    <string name="widget_backdrop_transparent">Transparent</string>
+    <string name="widget_accent_wallpaper">Wallpaper</string>
+    <string name="widget_accent_github">GitHub blue</string>
+    <string name="widget_accent_green">Green</string>
+    <string name="widget_accent_purple">Purple</string>
+    <string name="widget_accent_orange">Orange</string>
+    <string name="widget_accent_pink">Pink</string>
+    <string name="widget_accent_mono">Monochrome</string>
+    <string name="widget_tap_inbox">Open inbox</string>
+    <string name="widget_tap_profile">Open profile</string>
+    <string name="widget_tap_actions">Open Actions</string>
+    <string name="widget_tap_search">Open the list</string>
+    <string name="widget_tap_app">Open app</string>
+    <string name="widget_tap_refresh">Refresh</string>
+    <string name="widget_tap_configure">Widget settings</string>
+    <string name="widget_tap_nothing">Nothing</string>
+    <plurals name="widget_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="widget_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
 </resources>

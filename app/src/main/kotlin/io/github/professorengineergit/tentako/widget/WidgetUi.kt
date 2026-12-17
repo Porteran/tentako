@@ -1,12 +1,12 @@
 package io.github.professorengineergit.tentako.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -16,51 +16,60 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.CircularProgressIndicator
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ColumnScope
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.material3.ColorProviders
+import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import io.github.professorengineergit.tentako.MainActivity
 import io.github.professorengineergit.tentako.R
 
-/** Wallpaper colours where Android has them, GitHub's neutral colours before Android 12. */
+/** The style of the widget being drawn, for text sizes and densities further down. */
+internal val LocalWidgetStyle = staticCompositionLocalOf { WidgetStyle() }
+
+/**
+ * Wallpaper colours where Android has them and nothing else was chosen, so they follow a new
+ * wallpaper right away; otherwise the chosen theme and accent. GitHub's colours before Android 12.
+ */
 @Composable
-internal fun WidgetTheme(content: @Composable () -> Unit) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) GlanceTheme(content = content)
-    else GlanceTheme(colors = fallbackColors, content = content)
+internal fun WidgetTheme(style: WidgetStyle = WidgetStyle(), content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    CompositionLocalProvider(LocalWidgetStyle provides style) {
+        when {
+            style.accent == Accent.WALLPAPER && style.theme == ThemeMode.SYSTEM && dynamic -> GlanceTheme(content = content)
+            style.accent == Accent.WALLPAPER && style.theme == ThemeMode.SYSTEM -> GlanceTheme(colors = WidgetColors.fallback, content = content)
+            else -> GlanceTheme(colors = WidgetColors.providers(context, style), content = content)
+        }
+    }
 }
 
-private val fallbackColors = ColorProviders(
-    light = lightColorScheme(
-        primary = Color(0xFF0969DA), onPrimary = Color.White, primaryContainer = Color(0xFFDDF4FF),
-        onPrimaryContainer = Color(0xFF0A3069), secondaryContainer = Color(0xFFEAEEF2),
-        surface = Color.White, onSurface = Color(0xFF1F2328), onSurfaceVariant = Color(0xFF59636E),
-        surfaceVariant = Color(0xFFF6F8FA), background = Color.White,
-    ),
-    dark = darkColorScheme(
-        primary = Color(0xFF4493F8), onPrimary = Color(0xFF051D4D), primaryContainer = Color(0xFF0C2D6B),
-        onPrimaryContainer = Color(0xFFCAE8FF), secondaryContainer = Color(0xFF262C36),
-        surface = Color(0xFF151B23), onSurface = Color(0xFFF0F6FC), onSurfaceVariant = Color(0xFF9198A1),
-        surfaceVariant = Color(0xFF212830), background = Color(0xFF0D1117),
-    ),
-)
-
-/** The widget's rounded background, with the system's corner radius from Android 12 on. */
+/** The widget's rounded background in the chosen colour, opacity and corner radius. */
 @Composable
 internal fun WidgetSurface(
     onClick: Action?,
@@ -68,22 +77,37 @@ internal fun WidgetSurface(
     padding: Int = 16,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val style = LocalWidgetStyle.current
+    val context = LocalContext.current
+    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     var base = GlanceModifier.fillMaxSize().appWidgetBackground()
-    base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        base.background(GlanceTheme.colors.widgetBackground).cornerRadius(android.R.dimen.system_app_widget_background_radius)
-    } else {
-        base.background(ImageProvider(R.drawable.widget_background), colorFilter = ColorFilter.tint(GlanceTheme.colors.widgetBackground))
+    val color: ColorProvider? = if (style.isSystemLook) GlanceTheme.colors.widgetBackground else WidgetColors.background(context, style)
+    if (color != null) {
+        base = if (modern) base.background(color) else base.background(ImageProvider(R.drawable.widget_background), colorFilter = ColorFilter.tint(color))
+    }
+    if (modern) {
+        base = if (style.corners == WidgetStyle.SYSTEM_CORNERS) base.cornerRadius(android.R.dimen.system_app_widget_background_radius)
+        else base.cornerRadius(style.corners.dp)
     }
     if (onClick != null) base = base.clickable(onClick)
-    Column(base.then(modifier).padding(padding.dp), content = content)
+    val scaled = (padding * paddingScale(style.density)).toInt()
+    Column(base.then(modifier).padding(scaled.dp), content = content)
+}
+
+private fun paddingScale(density: Density) = when (density) {
+    Density.COMPACT -> 0.75f
+    Density.COMFORTABLE -> 1f
+    Density.SPACIOUS -> 1.2f
 }
 
 internal object WidgetText {
-    @Composable fun title() = TextStyle(GlanceTheme.colors.onSurface, 15.sp, FontWeight.Medium)
-    @Composable fun body() = TextStyle(GlanceTheme.colors.onSurface, 14.sp)
-    @Composable fun label() = TextStyle(GlanceTheme.colors.onSurface, 13.sp, FontWeight.Medium)
-    @Composable fun meta() = TextStyle(GlanceTheme.colors.onSurfaceVariant, 12.sp)
-    @Composable fun small() = TextStyle(GlanceTheme.colors.onSurfaceVariant, 11.sp)
+    @Composable private fun scale() = LocalWidgetStyle.current.textScale
+    @Composable fun title() = TextStyle(GlanceTheme.colors.onSurface, (15 * scale()).sp, FontWeight.Medium)
+    @Composable fun body() = TextStyle(GlanceTheme.colors.onSurface, (14 * scale()).sp)
+    @Composable fun label() = TextStyle(GlanceTheme.colors.onSurface, (13 * scale()).sp, FontWeight.Medium)
+    @Composable fun meta() = TextStyle(GlanceTheme.colors.onSurfaceVariant, (12 * scale()).sp)
+    @Composable fun small() = TextStyle(GlanceTheme.colors.onSurfaceVariant, (11 * scale()).sp)
+    @Composable fun big(size: Int) = TextStyle(GlanceTheme.colors.onSurface, (size * scale()).sp, FontWeight.Medium)
 }
 
 /** "Updated 2 h ago" when what is shown is a saved copy. Shows nothing for fresh data. */
@@ -109,6 +133,20 @@ internal fun updatedText(context: Context, fetchedAt: Long?, stale: Boolean): St
 /** Hourly refreshes, so anything older than this missed at least two of them. */
 private const val OLD_AFTER = 150 * 60_000L
 
+/** "3 h", "2 d": how long ago, as short as a row needs it. */
+internal fun ageText(context: Context, then: Long, now: Long = System.currentTimeMillis()): String {
+    val (unit, n) = WidgetLayout.age(now, then)
+    val count = n.toInt()
+    return when (unit) {
+        WidgetLayout.AgeUnit.NOW -> context.getString(R.string.widget_age_now)
+        WidgetLayout.AgeUnit.MINUTES -> context.getString(R.string.widget_age_minutes, count)
+        WidgetLayout.AgeUnit.HOURS -> context.getString(R.string.widget_age_hours, count)
+        WidgetLayout.AgeUnit.DAYS -> context.getString(R.string.widget_age_days, count)
+        WidgetLayout.AgeUnit.WEEKS -> context.getString(R.string.widget_age_weeks, count)
+        WidgetLayout.AgeUnit.YEARS -> context.getString(R.string.widget_age_years, count)
+    }
+}
+
 /** A friendly message in place of content: signed out, nothing yet, all done. */
 @Composable
 internal fun Message(title: String, text: String?, icon: Int?, modifier: GlanceModifier = GlanceModifier) {
@@ -131,18 +169,214 @@ internal fun SignedOut() {
     Message(context.getString(R.string.widget_sign_in), context.getString(R.string.widget_sign_in_text), R.drawable.widget_ic_logo)
 }
 
-/** Opens the app, or a github.com link in the app, which routes it to a native screen or the web. */
-internal fun openApp(context: Context, url: String? = null): Action = actionStartActivity(openIntent(context, url))
+/**
+ * Icon, title, a count in a pill, and small round buttons at the end. The row itself does
+ * what the header tap is set to; the buttons do their own thing.
+ */
+@Composable
+internal fun Header(
+    icon: Int,
+    title: String,
+    count: String?,
+    onClick: Action?,
+    buttons: @Composable () -> Unit = {},
+) {
+    val style = LocalWidgetStyle.current
+    var modifier = GlanceModifier.fillMaxWidth().padding(start = 4.dp, end = 0.dp, top = 0.dp, bottom = 2.dp)
+    if (onClick != null) modifier = modifier.clickable(onClick)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(ImageProvider(icon), null, GlanceModifier.size((20 * style.textScale).dp), colorFilter = ColorFilter.tint(GlanceTheme.colors.primary))
+        Spacer(GlanceModifier.width(8.dp))
+        Text(title, GlanceModifier.defaultWeight(), WidgetText.title(), maxLines = 1)
+        if (count != null) {
+            Spacer(GlanceModifier.width(6.dp))
+            Pill(count)
+        }
+        buttons()
+    }
+}
 
-internal fun openIntent(context: Context, url: String?): Intent =
+/** A number on the accent colour. */
+@Composable
+internal fun Pill(text: String) {
+    val style = LocalWidgetStyle.current
+    var pill = GlanceModifier.background(GlanceTheme.colors.primary).padding(horizontal = 9.dp, vertical = 2.dp)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) pill = pill.cornerRadius(12.dp)
+    Box(pill, contentAlignment = Alignment.Center) {
+        Text(text, style = TextStyle(GlanceTheme.colors.onPrimary, (13 * style.textScale).sp, FontWeight.Medium), maxLines = 1)
+    }
+}
+
+/** A small round button with an icon, for the header. */
+@Composable
+internal fun RoundButton(icon: Int, description: String, onClick: Action?, busy: Boolean = false) {
+    Spacer(GlanceModifier.width(6.dp))
+    var modifier = GlanceModifier.size(32.dp).background(GlanceTheme.colors.secondaryContainer)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) modifier = modifier.cornerRadius(16.dp)
+    if (onClick != null && !busy) modifier = modifier.clickable(onClick)
+    Box(modifier.semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+        if (busy) CircularProgressIndicator(GlanceModifier.size(16.dp), color = GlanceTheme.colors.onSecondaryContainer)
+        else Image(ImageProvider(icon), description, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer))
+    }
+}
+
+/** "Tap again": the armed state of a button that needs a second tap. */
+@Composable
+internal fun ConfirmButton(text: String, onClick: Action?) {
+    Spacer(GlanceModifier.width(6.dp))
+    var modifier = GlanceModifier.height(32.dp).background(GlanceTheme.colors.primary).padding(horizontal = 12.dp)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) modifier = modifier.cornerRadius(16.dp)
+    if (onClick != null) modifier = modifier.clickable(onClick)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Text(text, style = TextStyle(GlanceTheme.colors.onPrimary, 12.sp, FontWeight.Medium), maxLines = 1)
+    }
+}
+
+/** The refresh button of a header, turning into a spinner while a refresh runs. */
+@Composable
+internal fun RefreshButton(interactive: Boolean, busy: Boolean) {
+    val context = LocalContext.current
+    RoundButton(
+        R.drawable.widget_ic_refresh, context.getString(R.string.widget_refresh),
+        if (interactive) actionRunCallback<RefreshCallback>() else null, busy,
+    )
+}
+
+/** A label in its own colour. */
+@Composable
+internal fun LabelPill(label: RowLabel) {
+    val style = LocalWidgetStyle.current
+    val (background, text) = WidgetColors.label(label.color)
+    var modifier = GlanceModifier.background(background).padding(horizontal = 6.dp, vertical = 1.dp)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) modifier = modifier.cornerRadius(8.dp)
+    Box(modifier) { Text(label.name, style = TextStyle(text, (10 * style.textScale).sp, FontWeight.Medium), maxLines = 1) }
+}
+
+/**
+ * One row of a list: an icon in its state colour, the title, a line of details and labels.
+ * The whole row is one tap target.
+ */
+@Composable
+internal fun ItemRow(
+    icon: Int,
+    tint: ColorProvider,
+    title: String,
+    meta: String?,
+    highlight: String? = null,
+    labels: List<RowLabel> = emptyList(),
+    onClick: Action?,
+    bold: Boolean = false,
+) {
+    val style = LocalWidgetStyle.current
+    val context = LocalContext.current
+    val vertical = WidgetLayout.rowPadding(style.density)
+    var modifier = GlanceModifier.fillMaxWidth().background(
+        if (style.isSystemLook) GlanceTheme.colors.surface else WidgetColors.card(context, style),
+    ).padding(horizontal = 10.dp, vertical = vertical.dp)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) modifier = modifier.cornerRadius(if (style.density == Density.COMPACT) 10.dp else 14.dp)
+    if (onClick != null) modifier = modifier.clickable(onClick)
+    Row(modifier, verticalAlignment = Alignment.Top) {
+        Image(ImageProvider(icon), null, GlanceModifier.size((18 * style.textScale).dp).padding(top = 1.dp), colorFilter = ColorFilter.tint(tint))
+        Spacer(GlanceModifier.width(10.dp))
+        Column(GlanceModifier.defaultWeight()) {
+            val titleStyle = if (bold) WidgetText.body().copy(fontWeight = FontWeight.Medium) else WidgetText.body()
+            Text(title, style = titleStyle, maxLines = if (style.density == Density.COMPACT) 1 else 2)
+            if (meta != null || highlight != null) {
+                Row {
+                    if (meta != null) Text(meta, GlanceModifier.defaultWeight(), WidgetText.meta(), maxLines = 1)
+                    if (highlight != null) {
+                        Text(
+                            if (meta != null) " · $highlight" else highlight,
+                            style = TextStyle(GlanceTheme.colors.primary, (12 * style.textScale).sp, FontWeight.Medium), maxLines = 1,
+                        )
+                    }
+                }
+            }
+            if (labels.isNotEmpty()) {
+                Spacer(GlanceModifier.height(3.dp))
+                Row {
+                    labels.take(3).forEachIndexed { index, label ->
+                        if (index > 0) Spacer(GlanceModifier.width(4.dp))
+                        LabelPill(label)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** What a part of a widget does when tapped, per its setting. */
+internal fun tapAction(context: Context, tap: Tap, natural: WidgetTarget, appWidgetId: Int, interactive: Boolean): Action? {
+    if (!interactive) return null
+    return when (tap) {
+        Tap.DEFAULT -> open(context, natural)
+        Tap.APP -> open(context, WidgetTarget.App)
+        Tap.REFRESH -> actionRunCallback<RefreshCallback>()
+        Tap.CONFIGURE -> actionStartActivity(configureIntent(context, appWidgetId))
+        Tap.NOTHING -> null
+    }
+}
+
+/** Opens the app, a section of it, or a github.com link that the app routes to a native screen or the web. */
+internal fun open(context: Context, target: WidgetTarget): Action = actionStartActivity(openIntent(context, target))
+
+internal fun openApp(context: Context, url: String? = null): Action =
+    open(context, url?.let { WidgetTarget.Url(it) } ?: WidgetTarget.App)
+
+internal fun openIntent(context: Context, target: WidgetTarget): Intent =
     Intent(context, MainActivity::class.java).apply {
-        if (url != null) {
-            action = Intent.ACTION_VIEW
-            data = url.toUri()
-        } else {
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_LAUNCHER)
+        when (target) {
+            is WidgetTarget.Url -> {
+                action = Intent.ACTION_VIEW
+                data = target.url.toUri()
+            }
+            is WidgetTarget.Section -> {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                if (target.name != WidgetLinks.HOME) putExtra(WidgetLinks.EXTRA_SECTION, target.name)
+            }
         }
         setPackage(context.packageName)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+
+/** The widget builder for one placed widget. */
+internal fun configureIntent(context: Context, appWidgetId: Int): Intent =
+    Intent(context, WidgetBuilderActivity::class.java).apply {
+        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        // Keeps the pending intents of different widgets apart.
+        data = "tentako-widget://configure/$appWidgetId".toUri()
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+/**
+ * The rows of a list widget. On the home screen a scrolling list; in previews (the picker and
+ * the builder) a plain column of the rows that fit, because a scrolling list there stays empty.
+ */
+@Composable
+internal fun <T> RowList(
+    items: List<T>,
+    interactive: Boolean,
+    fields: Set<Field>,
+    id: (T) -> Long,
+    modifier: GlanceModifier,
+    row: @Composable (T) -> Unit,
+) {
+    val style = LocalWidgetStyle.current
+    val gap = WidgetLayout.rowGap(style.density)
+    if (interactive) {
+        LazyColumn(modifier) {
+            items(items, itemId = id) { item ->
+                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { row(item) }
+            }
+        }
+    } else {
+        val height = LocalSize.current.height.value - WidgetLayout.headerHeight(style) - 28
+        val fit = WidgetLayout.rowsThatFit(height, WidgetLayout.rowHeight(style, fields, titleLines = 1), 0)
+        Column(modifier) {
+            items.take(fit).forEach { item ->
+                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { row(item) }
+            }
+        }
+    }
+}
