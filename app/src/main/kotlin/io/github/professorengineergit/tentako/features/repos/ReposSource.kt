@@ -155,6 +155,39 @@ object ReposSource {
         if (demo) now(ReposDemo.repos.filter { it.fullName in ReposDemo.starred || it.stars > 1000 })
         else api.read("/user/starred?per_page=10", refresh, parse = ReposJson::repos)
 
+    /** Organisations of the signed-in user, where a repository could be created. */
+    suspend fun orgs(refresh: Boolean): Loaded<List<Person>> =
+        if (demo) now(listOf(Person("example", null, isOrganization = true)))
+        else api.read("/user/orgs?per_page=100", refresh) { body -> ReposJson.people(body).map { it.copy(isOrganization = true) } }
+
+    suspend fun gitignoreTemplates(): Loaded<List<String>> =
+        if (demo) now(listOf("Android", "Gradle", "Java", "Kotlin", "Node", "Python", "Rust"))
+        else api.read("/gitignore/templates") { GitHubApi.decoder.decodeFromString<List<String>>(it) }
+
+    /** Licences as (key, name). */
+    suspend fun licenses(): Loaded<List<Pair<String, String>>> =
+        if (demo) now(listOf("mit" to "MIT License", "apache-2.0" to "Apache License 2.0", "gpl-3.0" to "GNU General Public License v3.0"))
+        else api.read("/licenses?per_page=100", parse = ReposJson::licenses)
+
+    /** Whether [repo] exists (and is visible to the signed-in user). */
+    suspend fun exists(repo: String): Boolean {
+        if (demo) return ReposDemo.repos.any { it.fullName.equals(repo, ignoreCase = true) }
+        return try {
+            api.read("/repos/$repo", refresh = true) { true }.value
+        } catch (e: GitHubException) {
+            if (e.code == 404) false else throw e
+        }
+    }
+
+    /** The repository's JSON as it is, for the settings page. */
+    suspend fun repoJson(repo: String, refresh: Boolean): Loaded<kotlinx.serialization.json.JsonObject> =
+        if (demo) now(ReposDemo.settingsJson(repo))
+        else api.read("/repos/$repo", refresh) { GitHubApi.decoder.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject }
+
+    suspend fun collaborators(repo: String, page: Int, refresh: Boolean): Loaded<List<Person>> =
+        if (demo) now(if (page == 1) ReposDemo.people().take(2) else emptyList())
+        else api.read("/repos/$repo/collaborators?per_page=$PAGE&page=$page", refresh, parse = ReposJson::people)
+
     suspend fun viewer(): String? = if (demo) "you" else runCatching { api.viewer() }.getOrNull()
 
     /** One page of a search. [query] is GitHub's search syntax, filters included. */

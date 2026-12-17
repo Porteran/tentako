@@ -37,6 +37,20 @@ object ReposDemo {
         )
     }
 
+    fun settingsJson(fullName: String): kotlinx.serialization.json.JsonObject {
+        val r = repo(fullName)
+        return kotlinx.serialization.json.buildJsonObject {
+            put("name", kotlinx.serialization.json.JsonPrimitive(r.fullName.substringAfter('/')))
+            put("description", kotlinx.serialization.json.JsonPrimitive(r.description))
+            put("homepage", kotlinx.serialization.json.JsonPrimitive(r.homepage))
+            put("topics", kotlinx.serialization.json.JsonArray(r.topics.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            put("visibility", kotlinx.serialization.json.JsonPrimitive("public"))
+            put("default_branch", kotlinx.serialization.json.JsonPrimitive("main"))
+            listOf("has_issues", "has_wiki", "has_discussions", "allow_squash_merge", "allow_merge_commit").forEach { put(it, kotlinx.serialization.json.JsonPrimitive(true)) }
+            listOf("has_projects", "allow_rebase_merge", "allow_auto_merge", "delete_branch_on_merge", "archived").forEach { put(it, kotlinx.serialization.json.JsonPrimitive(false)) }
+        }
+    }
+
     fun languages() = listOf("Kotlin" to 182_000L, "Java" to 12_000L, "Shell" to 2_400L, "HTML" to 900L)
 
     val readme = """

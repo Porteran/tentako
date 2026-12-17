@@ -98,6 +98,7 @@ fun ExploreScreen(main: MainViewModel) {
     ScreenScaffold(
         stringResource(R.string.tab_explore), main,
         actions = {
+            IconButton(onClick = { main.repos(listOf(RepoPaths.NEW)) }) { Icon(RepoIcons.Plus, stringResource(R.string.repos_new_repo)) }
             IconButton(onClick = { main.repos(listOf("settings")) }) { Icon(Icons.Outlined.Settings, stringResource(R.string.repos_settings)) }
         },
     ) { padding ->

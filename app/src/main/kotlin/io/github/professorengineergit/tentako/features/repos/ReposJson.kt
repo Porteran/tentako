@@ -196,6 +196,8 @@ object ReposJson {
         return SearchPage(total, incomplete, items)
     }
 
+    fun licenses(body: String): List<Pair<String, String>> = json.decodeFromString<List<LicenseKeyDto>>(body).map { it.key to it.name }
+
     /** Open issue and pull request counts from GraphQL. */
     fun counts(body: String): Pair<Int, Int>? = runCatching {
         val repo = json.parseToJsonElement(body).jsonObject["data"]!!.jsonObject["repository"]!!.jsonObject
@@ -206,6 +208,7 @@ object ReposJson {
 
     @Serializable private data class OwnerDto(val login: String, @SerialName("avatar_url") val avatarUrl: String? = null)
     @Serializable private data class LicenseDto(val name: String? = null, @SerialName("spdx_id") val spdxId: String? = null)
+    @Serializable private data class LicenseKeyDto(val key: String, val name: String)
     @Serializable private data class PermissionsDto(val admin: Boolean = false, val push: Boolean = false)
     @Serializable private data class ParentDto(@SerialName("full_name") val fullName: String)
 
