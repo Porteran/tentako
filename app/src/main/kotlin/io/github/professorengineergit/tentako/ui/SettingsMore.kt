@@ -175,7 +175,7 @@ internal fun DataPage() {
         }
     }
 
-    SettingsGroup(stringResource(R.string.settings_header_storage)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_storage)) {
         row("cache") {
             NavRow(
                 stringResource(R.string.set_cache),
@@ -186,7 +186,7 @@ internal fun DataPage() {
             ) { if (size != null) confirmClear = true }
         }
     }
-    SettingsGroup(stringResource(R.string.settings_header_backup)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_backup)) {
         row("export") {
             NavRow(stringResource(R.string.backup_export), stringResource(R.string.backup_export_summary), trailing = null) {
                 exporter.launch("tentako-settings-${LocalDate.now()}.json")
@@ -200,12 +200,12 @@ internal fun DataPage() {
         if (busy) row { Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) { LoadingIndicator() } }
     }
     SettingsNote(stringResource(R.string.backup_note))
-    SettingsGroup(stringResource(R.string.header_pending)) {
+    SettingsGroup(title = stringResource(R.string.header_pending)) {
         val failed = outbox.count { it.error != null }
         row("pending") { InfoRow(stringResource(R.string.pending_count, outbox.size - failed, failed)) }
         if (outbox.isNotEmpty()) row { NavRow(stringResource(R.string.send_now), null, trailing = null) { AppGraph.scope.launch { AppGraph.outbox.flush() } } }
     }
-    SettingsGroup(stringResource(R.string.header_rate_limits)) {
+    SettingsGroup(title = stringResource(R.string.header_rate_limits)) {
         if (limits.isEmpty()) row("limits") { InfoRow(stringResource(R.string.rate_unknown)) }
         limits.values.sortedBy { it.resource }.forEach {
             row { InfoRow(it.resource, stringResource(R.string.rate_line, it.remaining, it.limit, clock(context, it.resetAt))) }
@@ -331,6 +331,12 @@ private const val REPO = "https://github.com/ProfessorEngineergit/tentako"
 @StringRes internal fun dateShort(d: DateStyle) = when (d) {
     DateStyle.RELATIVE -> R.string.dates_relative_short
     DateStyle.EXACT -> R.string.dates_exact_short
+    DateStyle.BOTH -> R.string.dates_both
+}
+
+@StringRes internal fun dateLong(d: DateStyle) = when (d) {
+    DateStyle.RELATIVE -> R.string.dates_relative
+    DateStyle.EXACT -> R.string.dates_exact
     DateStyle.BOTH -> R.string.dates_both
 }
 

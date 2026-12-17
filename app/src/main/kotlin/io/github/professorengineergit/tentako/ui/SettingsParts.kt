@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,7 +96,7 @@ private fun rowPadding(): Dp = if (LocalSettings.current.density == RowDensity.C
 /** A titled group of rows: outer corners large, inner corners small. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsGroup(title: String? = null, modifier: Modifier = Modifier, build: GroupBuilder.() -> Unit) {
+fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, build: GroupBuilder.() -> Unit) {
     val items = GroupBuilder().apply(build).items
     if (items.isEmpty()) return
     val big = groupCorner(LocalSettings.current.corners)
@@ -110,30 +111,32 @@ fun SettingsGroup(title: String? = null, modifier: Modifier = Modifier, build: G
             Spacer(Modifier.height(12.dp))
         }
         items.forEachIndexed { index, item ->
-            val shape = RoundedCornerShape(
-                topStart = if (index == 0) big else small, topEnd = if (index == 0) big else small,
-                bottomStart = if (index == items.lastIndex) big else small, bottomEnd = if (index == items.lastIndex) big else small,
-            )
-            val focused = item.key != null && item.key == LocalSettingFocus.current
-            var glow by remember { mutableStateOf(false) }
-            val requester = remember { BringIntoViewRequester() }
-            LaunchedEffect(focused) {
-                if (focused) {
-                    delay(250)
-                    requester.bringIntoView()
-                    glow = true
-                    delay(1400)
-                    glow = false
+            key(item.key ?: "#$index") {
+                val shape = RoundedCornerShape(
+                    topStart = if (index == 0) big else small, topEnd = if (index == 0) big else small,
+                    bottomStart = if (index == items.lastIndex) big else small, bottomEnd = if (index == items.lastIndex) big else small,
+                )
+                val focused = item.key != null && item.key == LocalSettingFocus.current
+                var glow by remember { mutableStateOf(false) }
+                val requester = remember { BringIntoViewRequester() }
+                LaunchedEffect(focused) {
+                    if (focused) {
+                        delay(250)
+                        requester.bringIntoView()
+                        glow = true
+                        delay(1400)
+                        glow = false
+                    }
                 }
+                val color by animateColorAsState(
+                    if (glow) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    MaterialTheme.motionScheme.slowEffectsSpec(), label = "focus",
+                )
+                Surface(
+                    color = color, shape = shape,
+                    modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                ) { item.content() }
             }
-            val color by animateColorAsState(
-                if (glow) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                MaterialTheme.motionScheme.slowEffectsSpec(), label = "focus",
-            )
-            Surface(
-                color = color, shape = shape,
-                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
-            ) { item.content() }
             if (index != items.lastIndex) Spacer(Modifier.height(2.dp))
         }
     }

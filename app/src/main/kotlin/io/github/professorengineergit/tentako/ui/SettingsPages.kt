@@ -56,7 +56,7 @@ private fun settingsState(): Pair<Settings, ((Settings) -> Settings) -> Unit> {
 internal fun AppearancePage() {
     val (s, set) = settingsState()
     AppearancePreview(s)
-    SettingsGroup(stringResource(R.string.settings_header_theme)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_theme)) {
         row("theme") {
             SegmentRow(stringResource(R.string.set_theme), null, s.theme, ThemeMode.entries, { stringResource(themeShort(it)) }) { v -> set { it.copy(theme = v) } }
         }
@@ -66,7 +66,7 @@ internal fun AppearancePage() {
             ToggleRow(stringResource(R.string.set_pure_black), stringResource(R.string.set_pure_black_summary), s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
         }
     }
-    SettingsGroup(stringResource(R.string.settings_header_layout)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_layout)) {
         row("corners") {
             SegmentRow(stringResource(R.string.set_corners), null, s.corners, CornerStyle.entries, { stringResource(cornerText(it)) }) { v -> set { it.copy(corners = v) } }
         }
@@ -76,7 +76,7 @@ internal fun AppearancePage() {
             }) { v -> set { it.copy(density = v) } }
         }
         row("dates") {
-            SegmentRow(stringResource(R.string.set_dates), null, s.dates, DateStyle.entries, { stringResource(dateShort(it)) }) { v -> set { it.copy(dates = v) } }
+            SegmentRow(stringResource(R.string.set_dates), stringResource(dateLong(s.dates)), s.dates, DateStyle.entries, { stringResource(dateShort(it)) }) { v -> set { it.copy(dates = v) } }
         }
     }
 }
@@ -120,7 +120,7 @@ internal fun TextPage() {
     val (s, set) = settingsState()
     val systemOff = systemAnimatorScale() <= 0f
     TextPreview()
-    SettingsGroup(stringResource(R.string.settings_header_text)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_text)) {
         row("textScale") {
             val steps = ((TEXT_SCALES.endInclusive - TEXT_SCALES.start) / TEXT_SCALE_STEP).roundToInt() - 1
             SliderRow(
@@ -133,7 +133,7 @@ internal fun TextPage() {
         }
     }
     SettingsNote(stringResource(R.string.set_text_scale_note))
-    SettingsGroup(stringResource(R.string.settings_header_motion)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_motion)) {
         row("motion") {
             SegmentRow(
                 stringResource(R.string.set_motion), stringResource(if (systemOff) R.string.set_motion_system_off else R.string.set_motion_summary),
@@ -149,14 +149,14 @@ internal fun TextPage() {
 @Composable
 internal fun GeneralPage() {
     val (s, set) = settingsState()
-    SettingsGroup(stringResource(R.string.settings_header_start)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_start)) {
         row("startTab") {
             SegmentRow(stringResource(R.string.set_start), null, s.startTab, StartTab.entries, {
                 stringResource(if (it == StartTab.WORK) R.string.tab_work else R.string.tab_inbox)
             }) { v -> set { it.copy(startTab = v) } }
         }
     }
-    SettingsGroup(stringResource(R.string.settings_header_confirm)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_confirm)) {
         row("confirmBulk") {
             ToggleRow(stringResource(R.string.set_confirm_bulk), stringResource(R.string.set_confirm_bulk_summary), s.confirmBulk) { v -> set { it.copy(confirmBulk = v) } }
         }
@@ -177,7 +177,7 @@ private fun UndoRow(s: Settings, set: ((Settings) -> Settings) -> Unit) =
 @Composable
 internal fun InboxPage() {
     val (s, set) = settingsState()
-    SettingsGroup(stringResource(R.string.settings_header_list)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_list)) {
         row("showRead") {
             ToggleRow(stringResource(R.string.set_show_read), stringResource(R.string.set_show_read_summary), s.showRead) { v -> set { it.copy(showRead = v) } }
         }
@@ -188,7 +188,7 @@ internal fun InboxPage() {
             ToggleRow(stringResource(R.string.set_open_marks_read), null, s.openMarksRead) { v -> set { it.copy(openMarksRead = v) } }
         }
     }
-    SettingsGroup(stringResource(R.string.header_swipe)) {
+    SettingsGroup(title = stringResource(R.string.header_swipe)) {
         row("swipeRight") {
             SegmentRow(stringResource(R.string.set_swipe_right), null, s.swipeRight, SwipeAction.entries, { stringResource(swipeText(it)) }) { v -> set { it.copy(swipeRight = v) } }
         }
@@ -196,7 +196,7 @@ internal fun InboxPage() {
             SegmentRow(stringResource(R.string.set_swipe_left), null, s.swipeLeft, SwipeAction.entries, { stringResource(swipeText(it)) }) { v -> set { it.copy(swipeLeft = v) } }
         }
     }
-    SettingsGroup(stringResource(R.string.header_behaviour)) {
+    SettingsGroup(title = stringResource(R.string.header_behaviour)) {
         row("undo") { UndoRow(s, set) }
     }
 }
@@ -205,13 +205,13 @@ internal fun InboxPage() {
 internal fun ReadingPage() {
     val (s, set) = settingsState()
     val context = LocalContext.current
-    SettingsGroup(stringResource(R.string.settings_header_images)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_images)) {
         row("images") {
             ChoiceRow(stringResource(R.string.set_images), s.images, ImageMode.entries, { stringResource(imageText(it)) }) { v -> set { it.copy(images = v) } }
         }
     }
     SettingsNote(stringResource(R.string.set_images_note))
-    SettingsGroup(stringResource(R.string.header_links)) {
+    SettingsGroup(title = stringResource(R.string.header_links)) {
         row("linksInApp") {
             ToggleRow(stringResource(R.string.set_links_in_app), stringResource(R.string.set_links_in_app_summary), s.linksInApp) { v -> set { it.copy(linksInApp = v) } }
         }
@@ -237,7 +237,7 @@ internal fun NotificationsPage() {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Snacks.show(Snack(R.string.permission_denied))
     }
-    SettingsGroup(stringResource(R.string.settings_header_checking)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_checking)) {
         row("interval") {
             ChoiceRow(stringResource(R.string.set_interval), s.backgroundMinutes, listOf(0, 15, 30, 60, 180), {
                 if (it == 0) stringResource(R.string.interval_off) else pluralStringResource(R.plurals.interval_minutes, it, it)
@@ -251,7 +251,7 @@ internal fun NotificationsPage() {
         }
     }
     SettingsNote(stringResource(R.string.set_interval_note))
-    SettingsGroup(stringResource(R.string.header_notify_about)) {
+    SettingsGroup(title = stringResource(R.string.header_notify_about)) {
         Reason.entries.forEach { reason ->
             row("reason_${reason.name}") {
                 ToggleRow(stringResource(reasonText(reason)), null, reason in s.notifyReasons) { on ->
@@ -260,12 +260,12 @@ internal fun NotificationsPage() {
             }
         }
     }
-    SettingsGroup(stringResource(R.string.settings_header_quiet)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_quiet)) {
         val hours = (0..23).toList()
         row("quietFrom") { ChoiceRow(stringResource(R.string.set_quiet_from), s.quietFrom, hours, { "%02d:00".format(it) }) { v -> set { it.copy(quietFrom = v) } } }
         row("quietUntil") { ChoiceRow(stringResource(R.string.set_quiet_until), s.quietUntil, hours, { "%02d:00".format(it) }) { v -> set { it.copy(quietUntil = v) } } }
     }
-    SettingsGroup(stringResource(R.string.settings_header_channels)) {
+    SettingsGroup(title = stringResource(R.string.settings_header_channels)) {
         ReasonGroup.entries.forEach { group ->
             row("channel_${group.name}") {
                 NavRow(stringResource(channelText(group)), stringResource(R.string.set_channel_summary)) { openChannel(context, group) }

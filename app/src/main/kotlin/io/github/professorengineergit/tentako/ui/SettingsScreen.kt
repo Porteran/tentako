@@ -201,7 +201,7 @@ private fun Categories(selected: Page?, open: (Page, String?) -> Unit, main: Mai
     GROUPS.forEach { (heading, entries) ->
         val start = badge
         badge += entries.size
-        SettingsGroup(stringResource(heading)) {
+        SettingsGroup(title = stringResource(heading)) {
             entries.forEachIndexed { i, entry ->
                 row {
                     when (entry) {
@@ -230,7 +230,7 @@ private fun Results(query: String, open: (Page, String?) -> Unit, main: MainView
         return
     }
     val byId = remember(entries) { entries.associateBy { it.entry.id } }
-    SettingsGroup(stringResource(R.string.settings_search_results)) {
+    SettingsGroup(title = stringResource(R.string.settings_search_results)) {
         found.take(40).forEach { entry ->
             val target = byId.getValue(entry.id)
             row {
