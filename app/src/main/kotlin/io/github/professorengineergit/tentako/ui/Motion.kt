@@ -27,12 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import io.github.professorengineergit.tentako.data.AnimationLevel
+import io.github.professorengineergit.tentako.data.MotionLevel
 
 /**
  * Motion in one place, so every screen moves alike and the animation setting is honoured
- * everywhere: [AnimationLevel.FULL] uses springy, expressive movement; [AnimationLevel.REDUCED]
- * only short fades; [AnimationLevel.OFF] nothing at all. Still GitHub-like: quick and calm,
+ * everywhere: [MotionLevel.FULL] uses springy, expressive movement; [MotionLevel.REDUCED]
+ * only short fades; [MotionLevel.OFF] nothing at all. Still GitHub-like: quick and calm,
  * no bounce on content that people read.
  */
 object Motion {
@@ -45,10 +45,10 @@ object Motion {
     val sizeSpring = spring(dampingRatio = 0.9f, stiffness = 500f, visibilityThreshold = IntSize.VisibilityThreshold)
 
     /** Shared axis along X between tabs: [forward] when the new tab is further right. */
-    fun tabs(level: AnimationLevel, forward: Boolean): ContentTransform = when (level) {
-        AnimationLevel.OFF -> none()
-        AnimationLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
-        AnimationLevel.FULL -> {
+    fun tabs(level: MotionLevel, forward: Boolean): ContentTransform = when (level) {
+        MotionLevel.OFF -> none()
+        MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
+        MotionLevel.FULL -> {
             val shift = { width: Int -> (width / 10) * if (forward) 1 else -1 }
             (slideInHorizontally(screenSpring) { shift(it) } + fadeIn(fadeSpring)) togetherWith
                 (slideOutHorizontally(screenSpring) { -shift(it) } + fadeOut(tween(90)))
@@ -59,10 +59,10 @@ object Motion {
      * Opening a screen on top. With a shared element (a row growing into its thread) the
      * container transform does the work, so the screens only fade.
      */
-    fun push(level: AnimationLevel, shared: Boolean): ContentTransform = when (level) {
-        AnimationLevel.OFF -> none()
-        AnimationLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
-        AnimationLevel.FULL -> if (shared) {
+    fun push(level: MotionLevel, shared: Boolean): ContentTransform = when (level) {
+        MotionLevel.OFF -> none()
+        MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
+        MotionLevel.FULL -> if (shared) {
             fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))
         } else {
             (slideInHorizontally(screenSpring) { it / 4 } + fadeIn(fadeSpring) + scaleIn(scaleSpring, initialScale = 0.96f)) togetherWith
@@ -70,10 +70,10 @@ object Motion {
         }
     }
 
-    fun pop(level: AnimationLevel, shared: Boolean): ContentTransform = when (level) {
-        AnimationLevel.OFF -> none()
-        AnimationLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
-        AnimationLevel.FULL -> if (shared) {
+    fun pop(level: MotionLevel, shared: Boolean): ContentTransform = when (level) {
+        MotionLevel.OFF -> none()
+        MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
+        MotionLevel.FULL -> if (shared) {
             fadeIn(tween(200)) togetherWith fadeOut(tween(160))
         } else {
             (slideInHorizontally(screenSpring) { -it / 10 } + fadeIn(fadeSpring)) togetherWith
@@ -82,32 +82,32 @@ object Motion {
     }
 
     /** Swapping content in place (a pane, a layout): a soft crossfade. */
-    fun swap(level: AnimationLevel): ContentTransform = when (level) {
-        AnimationLevel.OFF -> none()
-        AnimationLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
-        AnimationLevel.FULL -> (fadeIn(tween(200, delayMillis = 40)) + scaleIn(scaleSpring, initialScale = 0.98f)) togetherWith fadeOut(tween(100))
+    fun swap(level: MotionLevel): ContentTransform = when (level) {
+        MotionLevel.OFF -> none()
+        MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
+        MotionLevel.FULL -> (fadeIn(tween(200, delayMillis = 40)) + scaleIn(scaleSpring, initialScale = 0.98f)) togetherWith fadeOut(tween(100))
     }
 
     private fun none() = EnterTransition.None togetherWith ExitTransition.None
 
     /** Specs for animateItem: list rows slide into their new places when others leave. */
-    fun itemPlacement(level: AnimationLevel): FiniteAnimationSpec<IntOffset>? = when (level) {
-        AnimationLevel.FULL -> spring(dampingRatio = 0.8f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
-        AnimationLevel.REDUCED -> tween(150)
-        AnimationLevel.OFF -> null
+    fun itemPlacement(level: MotionLevel): FiniteAnimationSpec<IntOffset>? = when (level) {
+        MotionLevel.FULL -> spring(dampingRatio = 0.8f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
+        MotionLevel.REDUCED -> tween(150)
+        MotionLevel.OFF -> null
     }
 
-    fun itemFade(level: AnimationLevel): FiniteAnimationSpec<Float>? = when (level) {
-        AnimationLevel.FULL -> spring(stiffness = Spring.StiffnessMediumLow)
-        AnimationLevel.REDUCED -> tween(120)
-        AnimationLevel.OFF -> null
+    fun itemFade(level: MotionLevel): FiniteAnimationSpec<Float>? = when (level) {
+        MotionLevel.FULL -> spring(stiffness = Spring.StiffnessMediumLow)
+        MotionLevel.REDUCED -> tween(120)
+        MotionLevel.OFF -> null
     }
 
     /** Springs for small things (icons, chips) that may overshoot a little. */
-    fun <T> bouncy(level: AnimationLevel): FiniteAnimationSpec<T> = when (level) {
-        AnimationLevel.FULL -> spring(dampingRatio = 0.5f, stiffness = 600f)
-        AnimationLevel.REDUCED -> tween(120)
-        AnimationLevel.OFF -> tween(0)
+    fun <T> bouncy(level: MotionLevel): FiniteAnimationSpec<T> = when (level) {
+        MotionLevel.FULL -> spring(dampingRatio = 0.5f, stiffness = 600f)
+        MotionLevel.REDUCED -> tween(120)
+        MotionLevel.OFF -> tween(0)
     }
 
     /** Keys for the container transform from a row to its thread. */

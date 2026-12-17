@@ -136,7 +136,7 @@ fun Modifier.longPressAnywhere(onLongPress: () -> Unit): Modifier = pointerInput
 
 @Composable
 private fun TabIcon(tab: TabSpec, selected: Boolean) {
-    val level = LocalSettings.current.animations
+    val level = LocalSettings.current.motion
     val scale by animateFloatAsState(if (selected) 1.08f else 1f, Motion.bouncy(level), label = "tabIcon")
     val icon = @Composable { Icon(tab.icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) }
     if (tab.badge > 0) BadgedBox(badge = { Badge { Text("${tab.badge}") } }) { icon() } else icon()

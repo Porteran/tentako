@@ -22,9 +22,6 @@
     <string name="layout_labels_selected">Selected</string>
     <string name="layout_labels_never">Never</string>
     <string name="layout_motion">Animations</string>
-    <string name="motion_full">Full</string>
-    <string name="motion_reduced">Reduced</string>
-    <string name="motion_off">Off</string>
     <string name="open_menu">Open menu</string>
     <string name="pane_empty">Nothing open</string>
     <string name="pane_empty_text">Pick a notification or an issue to read it here.</string>

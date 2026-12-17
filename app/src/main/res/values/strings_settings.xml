@@ -122,4 +122,5 @@
     <string name="search_terms_start">first screen tab inbox work default</string>
     <string name="search_terms_cache">cache offline saved copies storage space clear</string>
     <string name="search_version">Version</string>
+    <string name="set_layout_summary">Tab layout, order and labels; switch between standard, top tabs, maintainer and minimal</string>
 </resources>

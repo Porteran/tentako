@@ -125,7 +125,7 @@ fun DashboardScreen(inbox: InboxViewModel, main: MainViewModel) {
                 }
             }
             StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            AnimatedContent(section, transitionSpec = { Motion.swap(settings.animations) }, label = "dashSection", modifier = Modifier.weight(1f)) { shown ->
+            AnimatedContent(section, transitionSpec = { Motion.swap(settings.motion) }, label = "dashSection", modifier = Modifier.weight(1f)) { shown ->
                 if (shown == DashSection.UNTRIAGED) {
                     TriageList(null, main)
                 } else {
@@ -155,7 +155,7 @@ private fun NotificationSection(items: List<Notification>, state: InboxState, in
                         onAction = { action -> swipeAction(action, item, inbox, snooze = null) },
                         onOpen = { openNotification(item, inbox, main, settings.openMarksRead) },
                         highlighted = open != null && item.number?.let { Motion.threadKey(item.repository, it) } == open,
-                        modifier = Modifier.animateItem(Motion.itemFade(settings.animations), Motion.itemPlacement(settings.animations), Motion.itemFade(settings.animations)),
+                        modifier = Modifier.animateItem(Motion.itemFade(settings.motion), Motion.itemPlacement(settings.motion), Motion.itemFade(settings.motion)),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -167,7 +167,7 @@ private fun NotificationSection(items: List<Notification>, state: InboxState, in
 @Composable
 private fun DashTile(section: DashSection, count: Int?, unread: Int, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val level = LocalSettings.current.animations
+    val level = LocalSettings.current.motion
     val container by animateColorAsState(if (selected) colors.primaryContainer else colors.surfaceContainerHigh, label = "tile")
     val content = if (selected) colors.onPrimaryContainer else colors.onSurface
     val scale by animateFloatAsState(if (selected) 1f else 0.96f, Motion.bouncy(level), label = "tileScale")

@@ -122,4 +122,5 @@
     <string name="search_terms_start">erster bildschirm tab posteingang arbeit standard</string>
     <string name="search_terms_cache">cache offline gespeicherte kopien speicher platz leeren</string>
     <string name="search_version">Version</string>
+    <string name="set_layout_summary">Tab-Layout, Reihenfolge und Beschriftung; Standard, obere Tabs, Maintainer und Minimal</string>
 </resources>

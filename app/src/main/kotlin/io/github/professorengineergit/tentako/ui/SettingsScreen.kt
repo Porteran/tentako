@@ -252,7 +252,7 @@ internal fun PageContent(page: Page, main: MainViewModel) {
     when (page) {
         Page.APPEARANCE -> AppearancePage()
         Page.TEXT -> TextPage()
-        Page.GENERAL -> GeneralPage()
+        Page.GENERAL -> GeneralPage(main)
         Page.INBOX -> InboxPage()
         Page.READING -> ReadingPage()
         Page.NOTIFICATIONS -> NotificationsPage()

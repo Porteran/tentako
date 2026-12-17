@@ -104,7 +104,7 @@ class PullsViewModel : ViewModel() {
 @Composable
 fun PullsScreen(model: PullsViewModel, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
-    val level = LocalSettings.current.animations
+    val level = LocalSettings.current.motion
     LaunchedEffect(Unit) { if (state.tab !in state.results) model.load(false) }
     val result = state.results[state.tab]
     val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }

@@ -139,7 +139,7 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
                                     onOpen = { openNotification(item, model, main, settings.openMarksRead) },
                                     highlighted = open != null && item.number?.let { Motion.threadKey(item.repository, it) } == open,
                                     modifier = Modifier.animateItem(
-                                        Motion.itemFade(settings.animations), Motion.itemPlacement(settings.animations), Motion.itemFade(settings.animations),
+                                        Motion.itemFade(settings.motion), Motion.itemPlacement(settings.motion), Motion.itemFade(settings.motion),
                                     ),
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -249,7 +249,7 @@ fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> 
                 SwipeAction.NONE -> Triple(Color.Transparent, TentakoIcons.Done, R.string.action_done)
             }
             val background by animateColorAsState(if (armed) color else colors.surfaceContainerHigh, label = "swipeColor")
-            val scale by animateFloatAsState(if (armed) 1.2f else 0.85f, Motion.bouncy(settings.animations), label = "swipeIcon")
+            val scale by animateFloatAsState(if (armed) 1.2f else 0.85f, Motion.bouncy(settings.motion), label = "swipeIcon")
             Row(
                 Modifier.fillMaxSize().background(background).padding(horizontal = 24.dp),
                 horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,

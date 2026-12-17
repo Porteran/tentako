@@ -53,7 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
-import io.github.professorengineergit.tentako.data.AnimationLevel
+import io.github.professorengineergit.tentako.data.MotionLevel
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.NavKind
 import io.github.professorengineergit.tentako.data.Session
@@ -181,12 +181,12 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
 /** Tab bars slide away when a screen opens on top and come back with the tab. */
 @Composable
 private fun BarVisibility(visible: Boolean, fromTop: Boolean, content: @Composable () -> Unit) {
-    val level = LocalSettings.current.animations
-    if (level == AnimationLevel.OFF) {
+    val level = LocalSettings.current.motion
+    if (level == MotionLevel.OFF) {
         if (visible) content()
         return
     }
-    val full = level == AnimationLevel.FULL
+    val full = level == MotionLevel.FULL
     AnimatedVisibility(
         visible = visible,
         enter = (if (full) expandVertically(Motion.sizeSpring, expandFrom = if (fromTop) Alignment.Top else Alignment.Bottom) else EnterTransition.None) + fadeIn(),
@@ -201,7 +201,7 @@ private fun BarVisibility(visible: Boolean, fromTop: Boolean, content: @Composab
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Screens(main: MainViewModel, models: TabModels, twoPane: Boolean, tabOrder: List<io.github.professorengineergit.tentako.data.TabId>) {
-    val level = LocalSettings.current.animations
+    val level = LocalSettings.current.motion
     val panes = panesOf(main.stack, twoPane)
     if (panes != null) {
         val (list, detail) = panes
@@ -228,7 +228,7 @@ private fun Screens(main: MainViewModel, models: TabModels, twoPane: Boolean, ta
             label = "screens",
         ) { stack ->
             val route = stack.last()
-            val scopes = if (level == AnimationLevel.FULL) SharedScopes(this@SharedTransitionLayout, this) else null
+            val scopes = if (level == MotionLevel.FULL) SharedScopes(this@SharedTransitionLayout, this) else null
             CompositionLocalProvider(LocalSharedScopes provides scopes) {
                 val thread = route as? Route.Thread
                 Box(Modifier.fillMaxSize().containerTransform(thread?.let { Motion.threadKey(it.repository, it.number) })) {
@@ -243,7 +243,7 @@ private fun Screens(main: MainViewModel, models: TabModels, twoPane: Boolean, ta
 private fun hasSharedRows(route: Route) = route == Route.Inbox || route == Route.Dashboard || route == Route.Pulls
 
 private fun AnimatedContentTransitionScope<List<Route>>.screenTransition(
-    level: AnimationLevel,
+    level: MotionLevel,
     tabOrder: List<io.github.professorengineergit.tentako.data.TabId>,
 ): ContentTransform {
     val from = initialState

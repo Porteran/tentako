@@ -51,7 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.R
-import io.github.professorengineergit.tentako.data.AnimationLevel
+import io.github.professorengineergit.tentako.data.MotionLevel
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.LayoutMode
 import io.github.professorengineergit.tentako.data.TabId
@@ -83,7 +83,7 @@ private fun layoutText(mode: LayoutMode) = when (mode) {
 @Composable
 fun LayoutSheet(main: MainViewModel) {
     val settings = LocalSettings.current
-    val level = settings.animations
+    val level = settings.motion
     // Chosen tabs in their order first, then the ones that are off.
     val rows = settings.tabs + Tabs.CHOOSABLE.filter { it !in settings.tabs }
     ModalBottomSheet(onDismissRequest = { main.layoutSheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -138,9 +138,9 @@ fun LayoutSheet(main: MainViewModel) {
                 ) { value -> AppGraph.settings.update { it.copy(tabLabels = value) } }
                 SheetHeader(stringResource(R.string.layout_motion))
                 Choice(
-                    AnimationLevel.entries, settings.animations,
-                    label = { when (it) { AnimationLevel.FULL -> R.string.motion_full; AnimationLevel.REDUCED -> R.string.motion_reduced; AnimationLevel.OFF -> R.string.motion_off } },
-                ) { value -> AppGraph.settings.update { it.copy(animations = value) } }
+                    MotionLevel.entries, settings.motion,
+                    label = { when (it) { MotionLevel.FULL -> R.string.motion_full; MotionLevel.REDUCED -> R.string.motion_reduced; MotionLevel.OFF -> R.string.motion_off } },
+                ) { value -> AppGraph.settings.update { it.copy(motion = value) } }
             }
         }
     }
@@ -168,7 +168,7 @@ private fun <T> Choice(options: List<T>, selected: T, label: (T) -> Int, onSelec
 }
 
 @Composable
-private fun LayoutChoice(mode: LayoutMode, selected: Boolean, level: AnimationLevel, modifier: Modifier, onClick: () -> Unit) {
+private fun LayoutChoice(mode: LayoutMode, selected: Boolean, level: MotionLevel, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val border by animateColorAsState(if (selected) colors.primary else colors.outlineVariant, label = "layoutBorder")
     val scale by animateFloatAsState(if (selected) 1f else 0.94f, Motion.bouncy(level), label = "layoutScale")

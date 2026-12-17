@@ -147,9 +147,12 @@ internal fun TextPage() {
 }
 
 @Composable
-internal fun GeneralPage() {
+internal fun GeneralPage(main: MainViewModel) {
     val (s, set) = settingsState()
     SettingsGroup(title = stringResource(R.string.settings_header_start)) {
+        row("layout") {
+            NavRow(stringResource(R.string.layout_title), stringResource(R.string.set_layout_summary)) { main.layoutSheet = true }
+        }
         row("startTab") {
             SegmentRow(stringResource(R.string.set_start), null, s.startTab, StartTab.entries, {
                 stringResource(if (it == StartTab.WORK) R.string.tab_work else R.string.tab_inbox)
