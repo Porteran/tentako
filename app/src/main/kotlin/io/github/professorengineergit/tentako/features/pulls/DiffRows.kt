@@ -7,7 +7,7 @@ class FileView(val file: FileChange) {
     val changes: Map<Int, IntRange> = Diff.changes(hunks)
     val lineCount: Int = hunks.sumOf { it.lines.size }
     /** The longest line in characters, so all lines of the file scroll sideways together. */
-    val maxChars: Int = hunks.maxOfOrNull { h -> h.lines.maxOfOrNull { it.text.length } ?: 0 } ?: 0
+    val maxChars: Int = hunks.maxOfOrNull { h -> h.lines.maxOfOrNull { Diff.expandTabs(it.text, 8).length } ?: 0 } ?: 0
     val maxNumber: Int = hunks.maxOfOrNull { maxOf(it.oldStart + it.oldCount, it.newStart + it.newCount) } ?: 0
     val path: String get() = file.filename
     /** Big diffs wait for a tap, so opening a large pull request stays quick. */

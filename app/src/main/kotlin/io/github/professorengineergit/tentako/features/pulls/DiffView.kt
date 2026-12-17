@@ -217,6 +217,10 @@ fun DiffPane(
     val colors = diffColors()
     LazyColumn(modifier, state = pane.list, contentPadding = contentPadding) {
         item(key = "top", contentType = "top") { header() }
+        // Rows fade and slide into place when files fold, so the list never jumps.
+        fun animated(key: String, type: String, content: @Composable () -> Unit) = item(key = key, contentType = type) {
+            Box(Modifier.animateItem()) { content() }
+        }
         rows.forEach { row ->
             val view = views[row.file]
             val scroll = pane.scrolls.getOrPut(view.path) { ScrollState(0) }
@@ -228,25 +232,25 @@ fun DiffPane(
                         pane.collapsed = if (viewed) pane.collapsed + view.path else pane.collapsed - view.path
                     }
                 }
-                is DiffRow.Notice -> item(key = row.key, contentType = "notice") {
+                is DiffRow.Notice -> animated(row.key, "notice") {
                     Notice(view, row.large, images, onLoad = { pane.loadedLarge = pane.loadedLarge + view.path }, onWeb = { onWeb(view) })
                 }
-                is DiffRow.Outdated -> item(key = row.key, contentType = "outdated") { OutdatedThreads(comments[view.path]?.outdated.orEmpty(), actions) }
-                is DiffRow.HunkHeader -> item(key = row.key, contentType = "hunk") { HunkHeader(view.hunks[row.hunk], colors, style) }
-                is DiffRow.Whitespace -> item(key = row.key, contentType = "notice") {
+                is DiffRow.Outdated -> animated(row.key, "outdated") { OutdatedThreads(comments[view.path]?.outdated.orEmpty(), actions) }
+                is DiffRow.HunkHeader -> animated(row.key, "hunk") { HunkHeader(view.hunks[row.hunk], colors, style) }
+                is DiffRow.Whitespace -> animated(row.key, "notice") {
                     Hint(stringResource(R.string.pulls_whitespace_hidden), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
-                is DiffRow.Unified -> item(key = row.key, contentType = "line") {
+                is DiffRow.Unified -> animated(row.key, "line") {
                     UnifiedLine(view, row.line, style, colors, scroll, actions)
                 }
-                is DiffRow.Split -> item(key = row.key, contentType = "split") {
+                is DiffRow.Split -> animated(row.key, "split") {
                     SplitLine(view, row.pair, style, colors, scroll, actions)
                 }
-                is DiffRow.Comments -> item(key = row.key, contentType = "comments") {
+                is DiffRow.Comments -> animated(row.key, "comments") {
                     val here = comments[view.path]
                     LineComments(here?.threads?.get(row.line).orEmpty(), here?.drafts?.get(row.line).orEmpty(), actions)
                 }
-                is DiffRow.End -> item(key = row.key, contentType = "end") { Spacer(Modifier.height(12.dp)) }
+                is DiffRow.End -> animated(row.key, "end") { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
