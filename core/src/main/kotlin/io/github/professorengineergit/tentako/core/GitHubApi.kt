@@ -157,6 +157,11 @@ class GitHubApi(
         return client.newCall(request).executeAsync().use { response ->
             val text = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, text)
+            // GraphQL answers 200 even when a mutation fails; the errors are in the body.
+            if (request.url.encodedPath.endsWith("/graphql")) {
+                val errors = runCatching { json.decodeFromString<GraphQlErrors>(text).errors }.getOrNull()
+                if (!errors.isNullOrEmpty()) throw GitHubException(422, errors.first().message)
+            }
             text
         }
     }

@@ -42,9 +42,21 @@ interface Feature {
 
     /** Entries for a comment's menu. */
     fun commentActions(thread: Thread, comment: Comment): List<Action> = emptyList()
+
+    /** Extra content under a comment, such as reactions. */
+    @Composable
+    fun CommentFooter(thread: Thread, comment: Comment, main: MainViewModel) {}
 }
 
-class Action(@StringRes val label: Int, val run: (MainViewModel) -> Unit)
+/**
+ * A menu entry. It either runs at once ([run]) or opens a bottom sheet ([sheet]) that calls
+ * `dismiss` when done.
+ */
+class Action(
+    @StringRes val label: Int,
+    val sheet: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    val run: (MainViewModel) -> Unit = {},
+)
 
 object Features {
     val all: List<Feature> = listOf(PullsFeature, IssuesFeature, ReposFeature, ActionsFeature, PeopleFeature)
