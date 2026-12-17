@@ -70,7 +70,7 @@ fun CommitsScreen(repo: String, ref: String, path: String, main: MainViewModel) 
         actions = { IconButton(onClick = { refSheet = true }) { Icon(RepoIcons.Branch, stringResource(R.string.repos_switch_ref)) } },
     ) { padding ->
         PagedList(model, stringResource(R.string.repos_none_yet), Modifier.padding(padding), key = { it.sha }, onWeb = { main.webLink = "https://github.com/$repo/commits" }) { c ->
-            Row(Modifier.fillMaxWidth().clickable { main.openLink("https://github.com/$repo/commit/${c.sha}") }.then(rowPadding())) {
+            Row(Modifier.fillMaxWidth().clickable { main.openLink("https://github.com/$repo/commit/${c.sha}") }.rowPadding()) {
                 Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -155,7 +155,7 @@ fun ReleasesScreen(repo: String, main: MainViewModel) {
         },
     ) { padding ->
         PagedList(model, stringResource(R.string.repos_no_releases), Modifier.padding(padding), key = { it.tag }, onWeb = { main.webLink = "https://github.com/$repo/releases" }) { release ->
-            Row(Modifier.fillMaxWidth().clickable { main.repos(RepoPaths.release(repo, release.tag)) }.then(rowPadding())) {
+            Row(Modifier.fillMaxWidth().clickable { main.repos(RepoPaths.release(repo, release.tag)) }.rowPadding()) {
                 Icon(TentakoIcons.Release, null, Modifier.padding(top = 2.dp).size(20.dp), tint = if (release.tag == latest) LocalStateColors.current.open else MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -188,6 +188,8 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
     val model: LoadModel<Release> = viewModel(key = "repos:release:$repo:$tag") { LoadModel { ReposSource.release(repo, tag, it) } }
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val zipName = stringResource(R.string.repos_source_zip)
+    val tarName = stringResource(R.string.repos_source_tar)
     var download by remember { mutableStateOf<Asset?>(null) }
     val release = state.loaded?.value
     ScreenScaffold(
@@ -217,12 +219,12 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
                 }
                 item { Listed { io.github.professorengineergit.tentako.ui.SectionHeader(stringResource(R.string.repos_assets)) } }
                 val sources = listOf(
-                    Asset(context.getString(R.string.repos_source_zip), -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.zip"),
-                    Asset(context.getString(R.string.repos_source_tar), -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.tar.gz"),
+                    Asset(zipName, -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.zip"),
+                    Asset(tarName, -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.tar.gz"),
                 )
                 items(r.assets + sources, key = { it.url }) { asset ->
                     Listed {
-                        Row(Modifier.fillMaxWidth().clickable { download = asset }.then(rowPadding()), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { download = asset }.rowPadding(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(RepoIcons.Download, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
@@ -264,7 +266,7 @@ fun BranchesScreen(repo: String, tags: Boolean, main: MainViewModel) {
         val model: PagedModel<Tag> = viewModel(key = "repos:tags:$repo") { PagedModel { p, r -> ReposSource.tags(repo, p, r).chunk() } }
         ScreenScaffold(stringResource(R.string.repos_tags), main, subtitle = repo) { padding ->
             PagedList(model, stringResource(R.string.repos_none_yet), Modifier.padding(padding), key = { it.name }) { t ->
-                Row(Modifier.fillMaxWidth().clickable { main.repos(RepoPaths.code(repo, CodeKind.TREE, t.name)) }.then(rowPadding()), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { main.repos(RepoPaths.code(repo, CodeKind.TREE, t.name)) }.rowPadding(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(RepoIcons.Tag, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(t.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 14.dp).weight(1f))
                     Text(t.sha.take(7), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

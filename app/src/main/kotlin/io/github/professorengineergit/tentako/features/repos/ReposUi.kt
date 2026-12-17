@@ -163,9 +163,9 @@ fun <T> PagedList(
 
 /** Rows like the inbox: padding by density, surface background. */
 @Composable
-fun rowPadding(): Modifier {
+fun Modifier.rowPadding(): Modifier {
     val compact = LocalSettings.current.density == RowDensity.COMPACT
-    return Modifier.padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 12.dp)
+    return padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 12.dp)
 }
 
 /** Whether pictures may load now, following the image setting. */
@@ -206,7 +206,7 @@ fun LanguageDot(language: String, size: Dp = 10.dp) {
 
 @Composable
 fun RepoRow(repo: RepoSummary, pinned: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onLongClick, onClick = onClick).then(rowPadding()), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onLongClick, onClick = onClick).rowPadding(), verticalAlignment = Alignment.Top) {
         Avatar(repo.fullName, repo.ownerAvatar, 28.dp, square = false)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -238,7 +238,7 @@ fun RepoRow(repo: RepoSummary, pinned: Boolean = false, onLongClick: (() -> Unit
 
 @Composable
 fun PersonRow(person: Person, detail: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).then(rowPadding()), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).rowPadding(), verticalAlignment = Alignment.CenterVertically) {
         Avatar(person.login, person.avatar, 36.dp, square = person.isOrganization)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

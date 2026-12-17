@@ -70,6 +70,7 @@ private fun read(context: Context, uri: Uri): Picked? = runCatching {
 @Composable
 fun UploadSheet(repo: String, ref: String, dir: String, onDismiss: () -> Unit, onSent: () -> Unit) {
     val context = LocalContext.current
+    val defaultMessage = stringResource(R.string.repos_upload_message)
     val scope = rememberCoroutineScope()
     var files by remember { mutableStateOf<List<Picked>>(emptyList()) }
     var message by rememberSaveable { mutableStateOf("") }
@@ -114,7 +115,7 @@ fun UploadSheet(repo: String, ref: String, dir: String, onDismiss: () -> Unit, o
                 Button(enabled = fitting.isNotEmpty() && !busy, onClick = {
                     busy = true
                     scope.launch {
-                        val text = message.trim().ifEmpty { context.getString(R.string.repos_upload_message) }
+                        val text = message.trim().ifEmpty { defaultMessage }
                         for (f in fitting) {
                             val path = listOf(dir, f.name).filter { it.isNotEmpty() }.joinToString("/")
                             // An existing file needs its blob sha to be replaced.

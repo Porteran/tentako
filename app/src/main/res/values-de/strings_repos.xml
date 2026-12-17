@@ -56,7 +56,6 @@
     <string name="repos_scope_repositories">Repositorys</string>
     <string name="repos_scope_users">Personen</string>
     <string name="repos_search_hint">GitHub durchsuchen</string>
-    <string name="repos_search_limit">Noch %1$d Suchen bis %2$s.</string>
     <string name="repos_security">Sicherheit</string>
     <string name="repos_settings">Code- und Sucheinstellungen</string>
     <string name="repos_settings_repo">Repository-Einstellungen</string>
@@ -319,5 +318,9 @@
     <plurals name="repos_downloads">
         <item quantity="one">%1$d Download</item>
         <item quantity="other">%1$d Downloads</item>
+    </plurals>
+    <plurals name="repos_search_limit">
+        <item quantity="one">Noch %1$d Suche bis %2$s.</item>
+        <item quantity="other">Noch %1$d Suchen bis %2$s.</item>
     </plurals>
 </resources>

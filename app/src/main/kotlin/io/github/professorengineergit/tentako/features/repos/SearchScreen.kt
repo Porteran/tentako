@@ -121,7 +121,7 @@ fun SearchScreen(page: RepoPage.Search, main: MainViewModel) {
                             }
                             if (searchLimit != null && searchLimit.remaining <= 5) {
                                 Text(
-                                    stringResource(R.string.repos_search_limit, searchLimit.remaining, clock(context, searchLimit.resetAt)),
+                                    pluralStringResource(R.plurals.repos_search_limit, searchLimit.remaining, searchLimit.remaining, clock(context, searchLimit.resetAt)),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                                 )
                             }
@@ -165,7 +165,7 @@ private fun hitKey(hit: SearchHit): Any = when (hit) {
 @Composable
 fun IssueRow(item: WorkItem, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).then(rowPadding())) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).rowPadding()) {
         Icon(
             stateIcon(item.state, item.isPullRequest), stringResource(stateText(item.state)),
             Modifier.padding(top = 2.dp).size(20.dp), tint = LocalStateColors.current.of(item.state),
@@ -185,7 +185,7 @@ fun IssueRow(item: WorkItem, onClick: () -> Unit) {
 @Composable
 private fun CodeHitRow(hit: CodeHit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).then(rowPadding())) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).rowPadding()) {
         Text(hit.repo, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(hit.path, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val mark = SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer, fontWeight = FontWeight.SemiBold)

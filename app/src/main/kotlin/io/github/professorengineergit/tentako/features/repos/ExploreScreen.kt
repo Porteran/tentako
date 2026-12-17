@@ -173,7 +173,7 @@ fun ExploreScreen(main: MainViewModel) {
                 item {
                     Listed {
                         Row(
-                            Modifier.fillMaxWidth().clickable { main.webLink = "https://github.com/explore" }.then(rowPadding()),
+                            Modifier.fillMaxWidth().clickable { main.webLink = "https://github.com/explore" }.rowPadding(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(TentakoIcons.OpenInNew, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
