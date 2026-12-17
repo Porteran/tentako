@@ -40,11 +40,6 @@
     <string name="widget_reason_assign">Assigned</string>
 
     <!-- Reviews -->
-    <string name="widget_reviews_none">No reviews waiting</string>
-    <plurals name="widget_reviews_count">
-        <item quantity="one">review waiting for you</item>
-        <item quantity="other">reviews waiting for you</item>
-    </plurals>
 
     <!-- Configuration -->
     <string name="widget_config_add">Add widget</string>
@@ -155,7 +150,7 @@
     <string name="widget_builder_actions_note">They appear in the order you pick them.</string>
     <string name="widget_builder_issue_repo">Repository for new issues</string>
     <string name="widget_builder_issue_repo_note">Empty opens your work in the app instead.</string>
-    <string name="widget_builder_search_issues">Issues and pull requests</string>
+    <string name="widget_builder_search_issues">Issues &amp; PRs</string>
     <string name="widget_builder_search_repos">Repositories</string>
     <string name="widget_builder_query">Search</string>
     <string name="widget_builder_examples">Examples</string>

@@ -8,9 +8,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
-import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -128,11 +126,8 @@ internal fun SearchListContent(state: WidgetState, key: String, icon: Int, defau
                     entry.items.isEmpty() -> Message(context.getString(R.string.widget_list_empty), null, R.drawable.widget_ic_done, GlanceModifier.defaultWeight())
                     else -> {
                         val shown = if (config.rows > 0) entry.items.take(config.rows) else entry.items
-                        val gap = WidgetLayout.rowGap(config.style.density)
-                        LazyColumn(GlanceModifier.defaultWeight().fillMaxWidth()) {
-                            items(shown, itemId = { it.url.hashCode().toLong() }) { row ->
-                                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { ResultRow(row, config, state.interactive) }
-                            }
+                        RowList(shown, state.interactive, config.fields, { it.url.hashCode().toLong() }, GlanceModifier.defaultWeight().fillMaxWidth()) { row ->
+                            ResultRow(row, config, state.interactive)
                         }
                     }
                 }

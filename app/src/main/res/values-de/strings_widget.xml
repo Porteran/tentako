@@ -34,12 +34,6 @@
     <string name="widget_reason_mention">Erwähnt</string>
     <string name="widget_reason_assign">Zugewiesen</string>
 
-    <string name="widget_reviews_none">Keine Reviews offen</string>
-    <plurals name="widget_reviews_count">
-        <item quantity="one">Review wartet auf dich</item>
-        <item quantity="other">Reviews warten auf dich</item>
-    </plurals>
-
     <string name="widget_config_add">Widget hinzufügen</string>
     <string name="widget_config_save">Speichern</string>
     <string name="widget_config_people">Wessen Beiträge</string>
@@ -146,7 +140,7 @@
     <string name="widget_builder_actions_note">Sie erscheinen in der Reihenfolge, in der du sie wählst.</string>
     <string name="widget_builder_issue_repo">Repository für neue Issues</string>
     <string name="widget_builder_issue_repo_note">Leer öffnet stattdessen deine Arbeit in der App.</string>
-    <string name="widget_builder_search_issues">Issues und Pull Requests</string>
+    <string name="widget_builder_search_issues">Issues &amp; PRs</string>
     <string name="widget_builder_search_repos">Repositorys</string>
     <string name="widget_builder_query">Suche</string>
     <string name="widget_builder_examples">Beispiele</string>

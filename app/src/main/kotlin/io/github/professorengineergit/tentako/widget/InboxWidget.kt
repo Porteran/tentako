@@ -15,8 +15,6 @@ import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -87,11 +85,8 @@ internal fun InboxContent(state: WidgetState) {
                     )
                     else -> {
                         val shown = if (config.rows > 0) rows.take(config.rows) else rows
-                        val gap = WidgetLayout.rowGap(config.style.density)
-                        LazyColumn(GlanceModifier.defaultWeight().fillMaxWidth()) {
-                            items(shown, itemId = { "${it.url}|${it.title}".hashCode().toLong() }) { item ->
-                                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { InboxRow(item, config, state.interactive) }
-                            }
+                        RowList(shown, state.interactive, config.fields - Field.LABELS, { "${it.url}|${it.title}".hashCode().toLong() }, GlanceModifier.defaultWeight().fillMaxWidth()) { item ->
+                            InboxRow(item, config, state.interactive)
                         }
                     }
                 }

@@ -14,8 +14,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.lazy.LazyColumn
-import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
@@ -93,12 +91,9 @@ internal fun CiContent(state: WidgetState) {
                     }
                     Spacer(GlanceModifier.height(8.dp))
                 }
-                val gap = WidgetLayout.rowGap(config.style.density)
                 val shown = if (config.rows > 0) entries.take(config.rows) else entries
-                LazyColumn(GlanceModifier.defaultWeight().fillMaxWidth()) {
-                    items(shown, itemId = { it.first.hashCode().toLong() }) { (repo, entry) ->
-                        Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { RunRow(repo, entry, config, state.interactive) }
-                    }
+                RowList(shown, state.interactive, config.fields, { it.first.hashCode().toLong() }, GlanceModifier.defaultWeight().fillMaxWidth()) { (repo, entry) ->
+                    RunRow(repo, entry, config, state.interactive)
                 }
                 val oldest = entries.mapNotNull { it.second?.takeIf { e -> e.fetchedAt > 0 } }.minByOrNull { it.fetchedAt }
                 UpdatedLine(oldest?.fetchedAt, entries.any { it.second?.stale == true }, GlanceModifier.padding(start = 4.dp, top = 6.dp))

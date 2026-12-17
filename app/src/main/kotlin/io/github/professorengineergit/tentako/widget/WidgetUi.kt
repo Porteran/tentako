@@ -16,6 +16,7 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.CircularProgressIndicator
@@ -23,6 +24,8 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -345,3 +348,35 @@ internal fun configureIntent(context: Context, appWidgetId: Int): Intent =
         data = "tentako-widget://configure/$appWidgetId".toUri()
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+
+/**
+ * The rows of a list widget. On the home screen a scrolling list; in previews (the picker and
+ * the builder) a plain column of the rows that fit, because a scrolling list there stays empty.
+ */
+@Composable
+internal fun <T> RowList(
+    items: List<T>,
+    interactive: Boolean,
+    fields: Set<Field>,
+    id: (T) -> Long,
+    modifier: GlanceModifier,
+    row: @Composable (T) -> Unit,
+) {
+    val style = LocalWidgetStyle.current
+    val gap = WidgetLayout.rowGap(style.density)
+    if (interactive) {
+        LazyColumn(modifier) {
+            items(items, itemId = id) { item ->
+                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { row(item) }
+            }
+        }
+    } else {
+        val height = LocalSize.current.height.value - WidgetLayout.headerHeight(style) - 28
+        val fit = WidgetLayout.rowsThatFit(height, WidgetLayout.rowHeight(style, fields, titleLines = 1), 0)
+        Column(modifier) {
+            items.take(fit).forEach { item ->
+                Column(GlanceModifier.fillMaxWidth().padding(bottom = gap.dp)) { row(item) }
+            }
+        }
+    }
+}
