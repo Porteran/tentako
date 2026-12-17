@@ -50,10 +50,12 @@ data class LineRange(val first: Int, val last: Int = first) {
  * The screens of the repositories feature and their addresses. A screen's path is a list of
  * strings, saved with the back stack:
  *
- * - `[]` the Explore tab, `["settings"]`, `["search", scope, query]`
- * - `["owner/repo"]` and `["owner/repo", section]` for pulls, releases, branches, tags,
+ * - `[]` the Explore tab, `["settings"]`, `["search", scope, query]`, `["new"]` or
+ *   `["new", org]` to create a repository
+ * - `["owner/repo"]`, `["owner/repo", "settings"]` and `["owner/repo", section]` for pulls, releases, branches, tags,
  *   contributors, forks and stargazers; `["owner/repo", "releases", "tag", tag]`
- * - `["owner/repo", kind, ref, ...path]` for code, where kind is tree, blob or commits.
+ * - `["owner/repo", kind, ref, ...path]` for code, where kind is tree, blob, commits,
+ *   edit or new (a new file in that folder).
  *   A ref may contain slashes, so inside the app it is always one element. An empty ref means
  *   "not known yet": it came from a github.com link, where ref and path cannot be told apart
  *   without asking GitHub, and the screen works it out with [splitRef].
