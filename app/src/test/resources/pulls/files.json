@@ -1,0 +1,50 @@
+[
+  {
+    "sha": "8c2f1a64e6b0b5f4d0e2b3a1c9d8e7f6a5b4c3d2",
+    "filename": "core/src/main/kotlin/io/github/octo/Http.kt",
+    "status": "modified",
+    "additions": 7,
+    "deletions": 3,
+    "changes": 10,
+    "blob_url": "https://github.com/octo/repo/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/core/src/main/kotlin/io/github/octo/Http.kt",
+    "raw_url": "https://github.com/octo/repo/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/core/src/main/kotlin/io/github/octo/Http.kt",
+    "contents_url": "https://api.github.com/repos/octo/repo/contents/core/src/main/kotlin/io/github/octo/Http.kt?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "patch": "@@ -12,9 +12,11 @@ import okhttp3.OkHttpClient\n /** The OkHttp setup. */\n object Http {\n     const val STALE_HEADER = \"X-Tentako-Stale\"\n-    private const val CACHE_SIZE = 20L * 1024 * 1024\n+    private const val CACHE_SIZE = 50L * 1024 * 1024\n+    private const val TIMEOUT_SECONDS = 30L\n \n     fun client(dir: File, limits: RateLimits): OkHttpClient = OkHttpClient.Builder()\n         .cache(Cache(dir, CACHE_SIZE))\n+        .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)\n         .addInterceptor(CacheFallback())\n         .build()\n@@ -40,7 +42,8 @@ class CacheFallback : Interceptor {\n     override fun intercept(chain: Interceptor.Chain): Response {\n         val request = chain.request()\n-        return try {\n-            chain.proceed(request)\n+        return try {\n+            val response = chain.proceed(request)\n+            response\n         } catch (e: IOException) {\n             saved(chain, request) ?: throw e\n         }"
+  },
+  {
+    "sha": "f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6e",
+    "filename": "docs/ARCHITECTURE.md",
+    "status": "renamed",
+    "additions": 1,
+    "deletions": 1,
+    "changes": 2,
+    "previous_filename": "ARCHITECTURE.md",
+    "blob_url": "https://github.com/octo/repo/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/docs/ARCHITECTURE.md",
+    "raw_url": "https://github.com/octo/repo/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/docs/ARCHITECTURE.md",
+    "contents_url": "https://api.github.com/repos/octo/repo/contents/docs/ARCHITECTURE.md?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "patch": "@@ -1,3 +1,3 @@\n # Architecture\n \n-Tentako has two modules.\n\\ No newline at end of file\n+Tentako has two modules.\n"
+  },
+  {
+    "sha": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+    "filename": "app/src/main/res/drawable/logo.png",
+    "status": "added",
+    "additions": 0,
+    "deletions": 0,
+    "changes": 0,
+    "blob_url": "https://github.com/octo/repo/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/app/src/main/res/drawable/logo.png",
+    "raw_url": "https://github.com/octo/repo/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/app/src/main/res/drawable/logo.png",
+    "contents_url": "https://api.github.com/repos/octo/repo/contents/app/src/main/res/drawable/logo.png?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e"
+  },
+  {
+    "sha": "aa1b2c3d4e5f60718293a4b5c6d7e8f901234567",
+    "filename": "README.md",
+    "status": "modified",
+    "additions": 2,
+    "deletions": 2,
+    "changes": 4,
+    "blob_url": "https://github.com/octo/repo/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/README.md",
+    "raw_url": "https://github.com/octo/repo/raw/6dcb09b5b57875f334f61aebed695e2e4193db5e/README.md",
+    "contents_url": "https://api.github.com/repos/octo/repo/contents/README.md?ref=6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "patch": "@@ -5,6 +5,6 @@\n ## Build\n \n-- Android Studio\n-- JDK 21\n+-  Android Studio\n+-\tJDK 21\n \n See CONTRIBUTING."
+  }
+]

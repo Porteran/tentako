@@ -1,0 +1,44 @@
+[
+  {
+    "id": 10, "node_id": "PRRC_10", "pull_request_review_id": 80,
+    "diff_hunk": "@@ -12,9 +12,11 @@ import okhttp3.OkHttpClient\n /** The OkHttp setup. */\n object Http {\n     const val STALE_HEADER = \"X-Tentako-Stale\"\n-    private const val CACHE_SIZE = 20L * 1024 * 1024\n+    private const val CACHE_SIZE = 50L * 1024 * 1024",
+    "path": "core/src/main/kotlin/io/github/octo/Http.kt",
+    "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "original_commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "user": { "login": "hubot" }, "body": "Is 50 MB too much on small phones?",
+    "created_at": "2026-12-11T10:00:00Z", "updated_at": "2026-12-11T10:00:00Z",
+    "html_url": "https://github.com/octo/repo/pull/1347#discussion_r10",
+    "start_line": null, "original_start_line": null, "start_side": null,
+    "line": 15, "original_line": 15, "side": "RIGHT", "position": 5
+  },
+  {
+    "id": 11, "node_id": "PRRC_11", "pull_request_review_id": 84, "in_reply_to_id": 10,
+    "diff_hunk": "@@ -12,9 +12,11 @@",
+    "path": "core/src/main/kotlin/io/github/octo/Http.kt",
+    "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "original_commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "user": { "login": "octocat" }, "body": "It is only a ceiling.",
+    "created_at": "2026-12-11T14:00:00Z", "updated_at": "2026-12-11T14:00:00Z",
+    "html_url": "https://github.com/octo/repo/pull/1347#discussion_r11",
+    "line": 15, "original_line": 15, "side": "RIGHT"
+  },
+  {
+    "id": 12, "node_id": "PRRC_12", "pull_request_review_id": 83,
+    "diff_hunk": "@@ -40,7 +42,8 @@ class CacheFallback : Interceptor {",
+    "path": "core/src/main/kotlin/io/github/octo/Http.kt",
+    "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "original_commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+    "user": { "login": "spacecat" }, "body": "Why the extra variable?",
+    "created_at": "2026-12-11T13:00:00Z", "updated_at": "2026-12-11T13:00:00Z",
+    "html_url": "https://github.com/octo/repo/pull/1347#discussion_r12",
+    "start_line": 42, "original_start_line": 42, "start_side": "LEFT",
+    "line": 46, "original_line": 46, "side": "RIGHT"
+  },
+  {
+    "id": 13, "node_id": "PRRC_13", "pull_request_review_id": 83,
+    "diff_hunk": "@@ -1,3 +1,3 @@\n # Architecture",
+    "path": "docs/ARCHITECTURE.md",
+    "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "original_commit_id": "1111111b57875f334f61aebed695e2e4193db5e",
+    "user": { "login": "spacecat" }, "body": "Old remark",
+    "created_at": "2026-12-10T13:00:00Z", "updated_at": "2026-12-10T13:00:00Z",
+    "html_url": "https://github.com/octo/repo/pull/1347#discussion_r13",
+    "line": null, "original_line": 2, "side": "LEFT", "position": null
+  }
+]

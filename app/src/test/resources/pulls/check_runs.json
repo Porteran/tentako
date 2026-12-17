@@ -1,0 +1,16 @@
+{
+  "total_count": 3,
+  "check_runs": [
+    { "id": 4, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "build", "status": "completed", "conclusion": "success",
+      "started_at": "2026-12-11T10:00:00Z", "completed_at": "2026-12-11T10:03:30Z",
+      "html_url": "https://github.com/octo/repo/runs/4", "details_url": "https://github.com/octo/repo/actions/runs/99/job/4",
+      "app": { "slug": "github-actions", "name": "GitHub Actions" } },
+    { "id": 5, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "lint", "status": "completed", "conclusion": "timed_out",
+      "started_at": "2026-12-11T10:00:00Z", "completed_at": "2026-12-11T10:10:00Z",
+      "html_url": "https://github.com/octo/repo/runs/5", "details_url": "https://ci.example.com/5",
+      "app": { "slug": "ci", "name": "Example CI" } },
+    { "id": 6, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "deploy preview", "status": "in_progress", "conclusion": null,
+      "started_at": "2026-12-11T10:05:00Z", "completed_at": null,
+      "html_url": "https://github.com/octo/repo/runs/6", "details_url": null, "app": null }
+  ]
+}
