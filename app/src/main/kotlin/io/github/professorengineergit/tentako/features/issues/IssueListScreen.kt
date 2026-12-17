@@ -164,7 +164,6 @@ fun SearchBox(text: String, onSearch: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
-}
 
 @Composable
 private fun FilterChips(filter: IssueFilter, set: (IssueFilter) -> Unit, onSheet: () -> Unit, onPicker: (Picker) -> Unit) {
