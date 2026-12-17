@@ -11,7 +11,9 @@ import io.github.professorengineergit.tentako.core.Destination
 import io.github.professorengineergit.tentako.core.DeviceFlow
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.data.AppGraph
-import io.github.professorengineergit.tentako.data.StartTab
+import io.github.professorengineergit.tentako.data.LayoutMode
+import io.github.professorengineergit.tentako.data.TabId
+import io.github.professorengineergit.tentako.data.Tabs
 import io.github.professorengineergit.tentako.features.Features
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -28,13 +30,70 @@ sealed interface Route {
     @Serializable data class Thread(val repository: String, val number: Int, val title: String? = null) : Route
     /** A screen of a [io.github.professorengineergit.tentako.features.Feature]. */
     @Serializable data class Screen(val feature: String, val path: List<String> = emptyList()) : Route
+    /** The maintainer layout's start screen. */
+    @Serializable data object Dashboard : Route
+    /** Pull requests that involve the user, across repositories. */
+    @Serializable data object Pulls : Route
+    /** Shortcut to the Actions runs of the repositories the user works in. */
+    @Serializable data object ActionsHub : Route
 
-    val isTab: Boolean get() = this == Inbox || this == Work || this == Explore || this == You
+    val isTab: Boolean get() = tabId != null
+
+    /** The tab this route is the root of, if any. */
+    val tabId: TabId?
+        get() = when (this) {
+            Inbox -> TabId.INBOX
+            Work -> TabId.WORK
+            Explore -> TabId.EXPLORE
+            You -> TabId.YOU
+            Pulls -> TabId.PULLS
+            ActionsHub -> TabId.ACTIONS
+            Dashboard -> TabId.DASHBOARD
+            else -> null
+        }
+
+    /** A list whose rows open threads; on wide screens it stays beside the open thread. */
+    val isListPane: Boolean
+        get() = when (this) {
+            Inbox, Work, Dashboard, Pulls -> true
+            is Screen -> feature == "issues" && path.size >= 2 && (path[1] == "issues" || path[1] == "triage")
+            else -> false
+        }
 
     companion object {
         val Explore = Screen("repos")
         val You = Screen("people")
+
+        fun of(tab: TabId): Route = when (tab) {
+            TabId.INBOX -> Inbox
+            TabId.WORK -> Work
+            TabId.EXPLORE -> Explore
+            TabId.YOU -> You
+            TabId.PULLS -> Pulls
+            TabId.ACTIONS -> ActionsHub
+            TabId.DASHBOARD -> Dashboard
+        }
     }
+}
+
+/**
+ * The back stack after opening [route] from [stack]. With two panes, a thread opened while
+ * another thread sits beside its list replaces that thread instead of piling up behind it.
+ */
+fun pushRoute(stack: List<Route>, route: Route, twoPane: Boolean): List<Route> {
+    val top = stack.last()
+    val below = stack.getOrNull(stack.size - 2)
+    return if (twoPane && route is Route.Thread && top is Route.Thread && below?.isListPane == true) stack.dropLast(1) + route
+    else stack + route
+}
+
+/** The panes for [stack]: a list on the left and the thread beside it, or null for one pane. */
+fun panesOf(stack: List<Route>, twoPane: Boolean): Pair<Route, Route.Thread?>? {
+    if (!twoPane) return null
+    val top = stack.last()
+    if (top.isListPane) return top to null
+    val below = stack.getOrNull(stack.size - 2)
+    return if (top is Route.Thread && below?.isListPane == true) below to top else null
 }
 
 /**
@@ -56,6 +115,12 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
         private set
     /** A web page for the UI to open (it knows the colours for the toolbar). */
     var webLink by mutableStateOf<String?>(null)
+    /** The layout switcher sheet is open. */
+    var layoutSheet by mutableStateOf(false)
+    /** The drawer of the minimal layout is open. */
+    var drawerOpen by mutableStateOf(false)
+    /** Set by the UI: the window has room for a list and a thread side by side. */
+    var twoPane by mutableStateOf(false)
     val canUseBrowserSignIn = BuildConfig.GITHUB_CLIENT_ID.isNotBlank()
     private var auth: Job? = null
 
@@ -71,16 +136,41 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
     private fun restoreStack(): List<Route> =
         handle.get<String>(STACK)?.let { runCatching { json.decodeFromString<List<Route>>(it) }.getOrNull() }
             ?.takeIf { it.isNotEmpty() }
-            ?: listOf(if (graph.settings.value.startTab == StartTab.WORK) Route.Work else Route.Inbox)
+            ?: listOf(startRoute())
+
+    private fun startRoute(): Route = graph.settings.value.let { Route.of(Tabs.start(it.layout, it.tabs, it.startTab)) }
 
     private fun replaceStack(next: List<Route>) {
         stack = next
         handle[STACK] = json.encodeToString(next)
     }
 
-    fun navigate(route: Route) = replaceStack(stack + route)
+    fun navigate(route: Route) = replaceStack(pushRoute(stack, route, twoPane))
 
-    fun selectTab(route: Route) = replaceStack(listOf(route))
+    fun selectTab(route: Route) {
+        drawerOpen = false
+        replaceStack(listOf(route))
+    }
+
+    /** Switches the layout at once and lands on a tab that exists in it. */
+    fun setLayout(mode: LayoutMode) {
+        val before = graph.settings.value.layout
+        graph.settings.update { it.copy(layout = mode) }
+        val tabs = graph.settings.value.let { Tabs.visible(it.layout, it.tabs) }
+        val rootTab = stack.first().tabId
+        when {
+            mode == LayoutMode.MAINTAINER && before != mode && stack.size == 1 -> selectTab(Route.Dashboard)
+            rootTab != null && rootTab !in tabs -> selectTab(startRoute())
+        }
+    }
+
+    /** Saves the chosen tabs; leaves a tab that is no longer shown. */
+    fun setTabs(tabs: List<TabId>) {
+        graph.settings.update { it.copy(tabs = tabs) }
+        val visible = graph.settings.value.let { Tabs.visible(it.layout, it.tabs) }
+        val rootTab = stack.first().tabId
+        if (rootTab != null && rootTab !in visible) selectTab(startRoute())
+    }
 
     fun back(): Boolean {
         if (stack.size <= 1) return false
@@ -168,13 +258,13 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
 
     fun startDemo() {
         graph.session.startDemo()
-        replaceStack(listOf(Route.Inbox))
+        replaceStack(listOf(startRoute()))
     }
 
     fun signOut() {
         graph.session.signOut()
         graph.clearAccountData()
-        replaceStack(listOf(Route.Inbox))
+        replaceStack(listOf(startRoute()))
     }
 
     private companion object {

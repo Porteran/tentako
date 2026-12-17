@@ -52,6 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -79,11 +82,7 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
     val settings = LocalSettings.current
     LaunchedEffect(Unit) { model.load(refresh = false) }
 
-    fun open(item: Notification) {
-        if (settings.openMarksRead) model.read(item)
-        val number = item.number
-        if (number != null) main.navigate(Route.Thread(item.repository, number, item.title)) else main.openLink(item.webUrl)
-    }
+    val open = (main.stack.last() as? Route.Thread)?.let { Motion.threadKey(it.repository, it.number) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -101,6 +100,8 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
                         }
                     }
                 },
+                navigationIcon = { DrawerButton(main) },
+                actions = { LayoutButton(main) },
                 scrollBehavior = scroll,
             )
         },
@@ -129,15 +130,13 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
                                 SwipeRow(
                                     item = item,
                                     onAction = { action ->
-                                        when (action) {
-                                            SwipeAction.DONE -> model.done(item)
-                                            SwipeAction.READ -> model.read(item)
-                                            SwipeAction.SNOOZE -> if (state.filter == InboxFilter.SNOOZED) model.wake(item) else snoozing = item
-                                            SwipeAction.NONE -> Unit
-                                        }
+                                        swipeAction(action, item, model, snooze = if (state.filter == InboxFilter.SNOOZED) null else ({ snoozing = it }))
                                     },
-                                    onOpen = { open(item) },
-                                    modifier = Modifier.animateItem(),
+                                    onOpen = { openNotification(item, model, main, settings.openMarksRead) },
+                                    highlighted = item.number?.let { Motion.threadKey(item.repository, it) } == open,
+                                    modifier = Modifier.animateItem(
+                                        Motion.itemFade(settings.animations), Motion.itemPlacement(settings.animations), Motion.itemFade(settings.animations),
+                                    ),
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
@@ -190,13 +189,36 @@ private fun FilterRow(state: InboxState, onSelect: (InboxFilter) -> Unit) {
 private fun chipLabel(filter: InboxFilter, count: Int): String =
     stringResource(filter.label) + if (count > 0 && filter != InboxFilter.ALL) " $count" else ""
 
+/** Opens a notification's thread (or its page) and marks it read if the settings say so. */
+fun openNotification(item: Notification, model: InboxViewModel, main: MainViewModel, marksRead: Boolean) {
+    if (marksRead) model.read(item)
+    val number = item.number
+    if (number != null) main.navigate(Route.Thread(item.repository, number, item.title)) else main.openLink(item.webUrl)
+}
+
+/** Runs a swipe. Without [snooze] (in the snoozed list) the snooze swipe wakes the item instead. */
+fun swipeAction(action: SwipeAction, item: Notification, model: InboxViewModel, snooze: ((Notification) -> Unit)?) {
+    when (action) {
+        SwipeAction.DONE -> model.done(item)
+        SwipeAction.READ -> model.read(item)
+        SwipeAction.SNOOZE -> if (snooze == null) model.wake(item) else snooze(item)
+        SwipeAction.NONE -> Unit
+    }
+}
+
+/**
+ * A notification row with the swipes from the settings. The colour fills in and the icon pops
+ * once the swipe goes far enough to count, with a light tick, so it is clear before letting go.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> Unit, modifier: Modifier) {
+fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen: () -> Unit, modifier: Modifier, highlighted: Boolean = false) {
     val settings = LocalSettings.current
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val armed = state.targetValue != SwipeToDismissBoxValue.Settled
+    LaunchedEffect(armed) { if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
@@ -204,7 +226,7 @@ private fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen
         enableDismissFromEndToStart = settings.swipeLeft != SwipeAction.NONE,
         onDismiss = { direction ->
             val action = if (direction == SwipeToDismissBoxValue.StartToEnd) settings.swipeRight else settings.swipeLeft
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             onAction(action)
             if (action != SwipeAction.DONE) scope.launch { state.reset() }
         },
@@ -212,32 +234,35 @@ private fun SwipeRow(item: Notification, onAction: (SwipeAction) -> Unit, onOpen
             val toRight = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val action = if (toRight) settings.swipeRight else settings.swipeLeft
             val colors = MaterialTheme.colorScheme
-            val (background, icon, label) = when (action) {
+            val (color, icon, label) = when (action) {
                 SwipeAction.DONE -> Triple(colors.primaryContainer, TentakoIcons.Done, R.string.action_done)
                 SwipeAction.READ -> Triple(colors.secondaryContainer, TentakoIcons.MarkRead, R.string.action_read)
                 SwipeAction.SNOOZE -> Triple(colors.tertiaryContainer, TentakoIcons.Snooze, R.string.action_snooze)
                 SwipeAction.NONE -> Triple(Color.Transparent, TentakoIcons.Done, R.string.action_done)
             }
+            val background by animateColorAsState(if (armed) color else colors.surfaceContainerHigh, label = "swipeColor")
+            val scale by animateFloatAsState(if (armed) 1.2f else 0.85f, Motion.bouncy(settings.animations), label = "swipeIcon")
             Row(
                 Modifier.fillMaxSize().background(background).padding(horizontal = 24.dp),
                 horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, null)
+                Icon(icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
                 Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
             }
         },
     ) {
-        NotificationRow(item, onOpen)
+        NotificationRow(item, highlighted, onOpen)
     }
 }
 
 @Composable
-private fun NotificationRow(item: Notification, onOpen: () -> Unit) {
+private fun NotificationRow(item: Notification, highlighted: Boolean, onOpen: () -> Unit) {
     val compact = LocalSettings.current.density == RowDensity.COMPACT
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().background(colors.surface).clickable(onClick = onOpen)
+        Modifier.containerTransform(item.number?.let { Motion.threadKey(item.repository, it) })
+            .fillMaxWidth().background(if (highlighted) colors.secondaryContainer else colors.surface).clickable(onClick = onOpen)
             .padding(start = 8.dp, end = 16.dp, top = if (compact) 8.dp else 14.dp, bottom = if (compact) 8.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

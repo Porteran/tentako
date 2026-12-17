@@ -1,0 +1,83 @@
+package io.github.professorengineergit.tentako.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TabsTest {
+    @Test
+    fun savedOrderSurvivesARoundTrip() {
+        val tabs = listOf(TabId.PULLS, TabId.INBOX, TabId.ACTIONS)
+        assertEquals(tabs, Tabs.decode(Tabs.encode(tabs)))
+    }
+
+    @Test
+    fun nothingSavedMeansTheDefault() {
+        assertEquals(Tabs.DEFAULT, Tabs.decode(null))
+        assertEquals(Tabs.DEFAULT, Tabs.decode(""))
+        assertEquals(Tabs.DEFAULT, Tabs.decode("GONE,ALSO_GONE"))
+    }
+
+    @Test
+    fun decodeSkipsUnknownRepeatedAndUnchoosable() {
+        assertEquals(listOf(TabId.WORK, TabId.INBOX), Tabs.decode("WORK, OLD_TAB,INBOX,WORK,DASHBOARD"))
+    }
+
+    @Test
+    fun encodeLeavesOutTheDashboard() {
+        assertEquals("INBOX,YOU", Tabs.encode(listOf(TabId.DASHBOARD, TabId.INBOX, TabId.YOU, TabId.INBOX)))
+    }
+
+    @Test
+    fun moveStaysInsideTheList() {
+        val tabs = listOf(TabId.INBOX, TabId.WORK, TabId.YOU)
+        assertEquals(listOf(TabId.WORK, TabId.INBOX, TabId.YOU), Tabs.move(tabs, TabId.WORK, -1))
+        assertEquals(listOf(TabId.INBOX, TabId.YOU, TabId.WORK), Tabs.move(tabs, TabId.WORK, 1))
+        assertEquals(tabs, Tabs.move(tabs, TabId.INBOX, -1))
+        assertEquals(tabs, Tabs.move(tabs, TabId.YOU, 1))
+        assertEquals(tabs, Tabs.move(tabs, TabId.PULLS, 1))
+    }
+
+    @Test
+    fun toggleAddsAtTheEndAndKeepsOneTab() {
+        assertEquals(listOf(TabId.INBOX, TabId.PULLS), Tabs.toggle(listOf(TabId.INBOX), TabId.PULLS))
+        assertEquals(listOf(TabId.INBOX), Tabs.toggle(listOf(TabId.INBOX, TabId.PULLS), TabId.PULLS))
+        assertEquals(listOf(TabId.INBOX), Tabs.toggle(listOf(TabId.INBOX), TabId.INBOX))
+        assertEquals(listOf(TabId.INBOX), Tabs.toggle(listOf(TabId.INBOX), TabId.DASHBOARD))
+    }
+
+    @Test
+    fun maintainerLayoutStartsOnTheDashboard() {
+        val chosen = listOf(TabId.INBOX, TabId.PULLS)
+        assertEquals(listOf(TabId.DASHBOARD, TabId.INBOX, TabId.PULLS), Tabs.visible(LayoutMode.MAINTAINER, chosen))
+        assertEquals(TabId.DASHBOARD, Tabs.start(LayoutMode.MAINTAINER, chosen, StartTab.WORK))
+        assertEquals(chosen, Tabs.visible(LayoutMode.DEFAULT, chosen))
+    }
+
+    @Test
+    fun startFallsBackWhenThePreferredTabIsHidden() {
+        assertEquals(TabId.WORK, Tabs.start(LayoutMode.DEFAULT, Tabs.DEFAULT, StartTab.WORK))
+        assertEquals(TabId.PULLS, Tabs.start(LayoutMode.TOP_TABS, listOf(TabId.PULLS, TabId.YOU), StartTab.INBOX))
+        assertEquals(TabId.INBOX, Tabs.start(LayoutMode.MINIMAL, Tabs.DEFAULT, StartTab.WORK))
+    }
+
+    @Test
+    fun navigationFollowsLayoutAndWindow() {
+        // Phone upright, in landscape, and a tablet.
+        assertEquals(NavKind.BAR, Tabs.navigation(LayoutMode.DEFAULT, 411, 891))
+        assertEquals(NavKind.RAIL, Tabs.navigation(LayoutMode.DEFAULT, 891, 411))
+        assertEquals(NavKind.RAIL, Tabs.navigation(LayoutMode.DEFAULT, 800, 1280))
+        assertEquals(NavKind.TOP_TABS, Tabs.navigation(LayoutMode.TOP_TABS, 411, 891))
+        assertEquals(NavKind.RAIL, Tabs.navigation(LayoutMode.TOP_TABS, 891, 411))
+        assertEquals(NavKind.BAR, Tabs.navigation(LayoutMode.MAINTAINER, 411, 891))
+        assertEquals(NavKind.DRAWER, Tabs.navigation(LayoutMode.MINIMAL, 1280, 800))
+    }
+
+    @Test
+    fun twoPanesNeedRoom() {
+        assertFalse(Tabs.twoPane(411))
+        assertFalse(Tabs.twoPane(600))
+        assertTrue(Tabs.twoPane(811))
+    }
+}

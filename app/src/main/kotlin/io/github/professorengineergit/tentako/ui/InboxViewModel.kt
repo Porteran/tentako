@@ -47,6 +47,8 @@ data class InboxState(
     val filter: InboxFilter = InboxFilter.ALL,
     val counts: Map<InboxFilter, Int> = emptyMap(),
     val unread: Int = 0,
+    /** Every shown notification regardless of filter, newest first (for the dashboard). */
+    val active: List<Notification> = emptyList(),
     val fetchedAt: Long? = null,
     val stale: Staleness? = null,
     val loading: Boolean = false,
@@ -107,6 +109,7 @@ class InboxViewModel : ViewModel() {
             filter = l.filter,
             counts = InboxFilter.entries.associateWith { f -> pick(f).count { it.unread || f == InboxFilter.SNOOZED } },
             unread = active.count { it.unread },
+            active = active,
             fetchedAt = l.loaded?.fetchedAt,
             stale = l.loaded?.stale,
             loading = l.loading,
