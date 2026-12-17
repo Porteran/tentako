@@ -110,19 +110,12 @@ fun ExploreScreen(main: MainViewModel) {
             LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(horizontal = 16.dp)) {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(stringResource(R.string.repos_search_hint)) },
-                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                            trailingIcon = {
+                        PillField(
+                            query, { query = it }, stringResource(R.string.repos_search_hint), Modifier.fillMaxWidth(),
+                            trailing = {
                                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Clear, stringResource(R.string.repos_clear_query)) }
                             },
-                            singleLine = true,
-                            shape = CircleShape,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { search() }),
+                            onAction = { search() },
                         )
                         LazyRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(SearchScope.entries) { s ->
@@ -231,7 +224,7 @@ private fun LazyListScope.repoSection(
         loaded == null && state.problem != null -> item(key = "e:$title") {
             Listed {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(state.problem!!.message(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    Text(state.problem.message(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                     TextButton(onClick = { model.load(true) }) { Text(stringResource(R.string.retry)) }
                 }
             }

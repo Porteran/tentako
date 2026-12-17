@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import androidx.compose.material.icons.outlined.Search
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -300,4 +302,32 @@ object Languages {
         val hue = (language.hashCode() and 0x7FFFFFFF) % 360
         Color.hsv(hue.toFloat(), 0.45f, 0.75f)
     }
+}
+
+/** A pill-shaped search or find field in the style of Material 3 search bars. */
+@Composable
+fun PillField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null) },
+    trailing: (@Composable () -> Unit)? = null,
+    imeAction: androidx.compose.ui.text.input.ImeAction = androidx.compose.ui.text.input.ImeAction.Search,
+    onAction: () -> Unit = {},
+) {
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    androidx.compose.material3.TextField(
+        value, onValueChange, singleLine = true, modifier = modifier,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        placeholder = { androidx.compose.material3.Text(placeholder, maxLines = 1) },
+        leadingIcon = leading, trailingIcon = trailing,
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedContainerColor = container, unfocusedContainerColor = container, disabledContainerColor = container,
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = imeAction),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onAny = { onAction() }),
+    )
 }

@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -108,7 +109,7 @@ fun EditorScreen(repo: String, ref: String, path: String, isNew: Boolean, main: 
         ScreenScaffold(stringResource(R.string.repos_edit_title, path.substringAfterLast('/')), main, subtitle = "$repo · $ref") { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 when {
-                    modelState?.problem != null -> ProblemState(modelState.problem, { main.webLink = RepoPaths.webUrl(repo, CodeKind.EDIT, ref, path) }) { model?.load(true) }
+                    modelState?.problem != null -> ProblemState(modelState.problem, { main.webLink = RepoPaths.webUrl(repo, CodeKind.EDIT, ref, path) }) { model.load(true) }
                     blob != null -> EmptyState(RepoIcons.File, stringResource(R.string.repos_cannot_edit))
                     else -> LoadingIndicator()
                 }
@@ -216,12 +217,12 @@ private fun Editor(repo: String, ref: String, path: String, isNew: Boolean, draf
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(find, { find = it }, singleLine = true, placeholder = { Text(stringResource(R.string.repos_find_hint)) }, modifier = Modifier.weight(1f))
+                            PillField(find, { find = it }, stringResource(R.string.repos_find_hint), Modifier.weight(1f).padding(vertical = 4.dp), onAction = ::findNext)
                             IconButton(onClick = ::findNext) { Icon(RepoIcons.Down, stringResource(R.string.repos_next)) }
                             IconButton(onClick = { finding = false }) { Icon(Icons.Outlined.Clear, stringResource(R.string.repos_close_find)) }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(replace, { replace = it }, singleLine = true, placeholder = { Text(stringResource(R.string.repos_replace_hint)) }, modifier = Modifier.weight(1f))
+                            PillField(replace, { replace = it }, stringResource(R.string.repos_replace_hint), Modifier.weight(1f).padding(vertical = 4.dp), leading = null, imeAction = ImeAction.Done)
                             TextButton(onClick = {
                                 val sel = value.selection
                                 if (find.isNotEmpty() && value.text.substring(sel.min, sel.max).equals(find, ignoreCase = true)) {

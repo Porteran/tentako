@@ -237,13 +237,7 @@ fun FileScreen(repo: String, ref: String, path: String, blob: FileBlob, lines: L
 private fun FindBar(query: String, onQuery: (String) -> Unit, count: Int, current: Int, onMove: (Int) -> Unit, onClose: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                query, onQuery, singleLine = true, modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.repos_find_hint)) },
-                colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onMove(1) }),
-            )
+            PillField(query, onQuery, stringResource(R.string.repos_find_hint), Modifier.weight(1f).padding(vertical = 6.dp), onAction = { onMove(1) })
             Text(
                 if (query.isEmpty()) "" else if (count == 0) stringResource(R.string.repos_no_matches) else "${current + 1}/$count",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

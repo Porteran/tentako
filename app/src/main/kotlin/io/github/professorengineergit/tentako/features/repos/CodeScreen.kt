@@ -193,12 +193,9 @@ fun RefSheet(repo: String, current: String, onDismiss: () -> Unit, onPick: (Stri
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxSize(0.85f)) {
             Text(stringResource(R.string.repos_switch_ref), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-            OutlinedTextField(
-                filter, { filter = it }, singleLine = true, shape = CircleShape,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                placeholder = { Text(stringResource(R.string.repos_filter_refs)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            PillField(
+                filter, { filter = it }, stringResource(R.string.repos_filter_refs),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), imeAction = ImeAction.Done,
             )
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.repos_branches)) })
