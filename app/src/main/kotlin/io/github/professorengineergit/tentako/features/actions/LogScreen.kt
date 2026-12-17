@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.ui.PillField
 import io.github.professorengineergit.tentako.ui.EmptyState
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
@@ -246,8 +247,8 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, count: Int, curr
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            query, onQuery, singleLine = true, placeholder = { Text(stringResource(R.string.actions_search_log)) },
+        PillField(
+            query, onQuery, stringResource(R.string.actions_search_log),
             modifier = Modifier.weight(1f).focusRequester(focus),
         )
         Text(

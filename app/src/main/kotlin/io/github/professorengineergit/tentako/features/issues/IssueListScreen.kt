@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.ui.PillField
 import io.github.professorengineergit.tentako.ui.EmptyState
 import io.github.professorengineergit.tentako.ui.LabelChip
 import io.github.professorengineergit.tentako.ui.MainViewModel
@@ -151,17 +152,18 @@ fun IssueListScreen(repository: String, query: String?, main: MainViewModel) {
 @Composable
 fun SearchBox(text: String, onSearch: (String) -> Unit) {
     var typed by remember(text) { mutableStateOf(text) }
-    OutlinedTextField(
-        value = typed, onValueChange = { typed = it }, singleLine = true,
+    PillField(
+        value = typed, onValueChange = { typed = it },
+        placeholder = stringResource(R.string.issues_search_hint),
         leadingIcon = { Icon(Icons.Filled.Search, null) },
         trailingIcon = {
             if (typed.isNotEmpty()) IconButton(onClick = { typed = ""; onSearch("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.issues_clear)) }
         },
-        placeholder = { Text(stringResource(R.string.issues_search_hint)) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch(typed) }),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
+}
 }
 
 @Composable
