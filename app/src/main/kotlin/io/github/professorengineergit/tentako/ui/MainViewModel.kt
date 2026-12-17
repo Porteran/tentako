@@ -108,6 +108,7 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
             uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
         if (parts.any { it == "." || it == ".." }) return null
         val query = uri.query.orEmpty().split('&').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+            .let { q -> uri.fragment?.takeIf { it.isNotEmpty() }?.let { q + ("#" to it) } ?: q }
         for (feature in Features.all) {
             val path = runCatching { feature.route(parts, query) }.getOrNull() ?: continue
             return Route.Screen(feature.id, path)
