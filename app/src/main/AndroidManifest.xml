@@ -54,9 +54,10 @@
 
         <!-- Home screen widgets -->
         <activity
-            android:name=".widget.ContributionConfigActivity"
+            android:name=".widget.WidgetBuilderActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:label="@string/widget_builder_title"
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -82,6 +83,15 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_inbox" />
         </receiver>
         <receiver
+            android:name=".widget.BadgeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_badge_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_badge" />
+        </receiver>
+        <receiver
             android:name=".widget.ReviewsWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_reviews_name">
@@ -89,6 +99,42 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_reviews" />
+        </receiver>
+        <receiver
+            android:name=".widget.PullsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_pulls_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pulls" />
+        </receiver>
+        <receiver
+            android:name=".widget.CiWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_ci_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ci" />
+        </receiver>
+        <receiver
+            android:name=".widget.SearchWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_search_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_search" />
+        </receiver>
+        <receiver
+            android:name=".widget.ActionsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_actions_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_actions" />
         </receiver>
     </application>
 </manifest>

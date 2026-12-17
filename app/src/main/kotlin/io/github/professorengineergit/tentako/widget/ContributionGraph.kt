@@ -54,6 +54,20 @@ internal object ContributionGraph {
         return steps.lastOrNull { it <= fit } ?: 4
     }
 
+    /**
+     * The graph split into a few stretches of weeks for tapping, each as its first and last day.
+     * About a month each, at most six, so the tap targets stay large enough for a finger.
+     */
+    fun segments(weeks: List<List<StoredDay>>): List<Pair<LocalDate, LocalDate>> {
+        if (weeks.isEmpty()) return emptyList()
+        val count = ((weeks.size + 3) / 4).coerceIn(1, 6)
+        val size = (weeks.size + count - 1) / count
+        return weeks.chunked(size).mapNotNull { chunk ->
+            val days = chunk.flatten().mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
+            if (days.isEmpty()) null else days.min() to days.max()
+        }
+    }
+
     /** Pixels per square in the bitmap; about 1000 pixels wide, enough to stay sharp on any widget. */
     fun pitchPx(columns: Int): Int = (1000 / columns.coerceAtLeast(1)).coerceIn(16, 64)
 
