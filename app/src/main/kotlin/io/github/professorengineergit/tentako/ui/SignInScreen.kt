@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +55,14 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier) {
             TextButton(onClick = main::cancelSignIn) { Text(stringResource(R.string.cancel)) }
             return@Column
         }
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.signin_how_title), style = MaterialTheme.typography.titleSmall)
+                Text("1. " + stringResource(R.string.signin_how_1), style = MaterialTheme.typography.bodyMedium)
+                Text("2. " + stringResource(R.string.signin_how_2), style = MaterialTheme.typography.bodyMedium)
+                Text("3. " + stringResource(R.string.signin_how_3), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (main.canUseBrowserSignIn) {
             Button(onClick = main::signInWithBrowser, enabled = !main.signingIn) { Text(stringResource(R.string.sign_in)) }
         }
@@ -73,7 +82,7 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier) {
                 enabled = token.isNotBlank() && !main.signingIn,
                 modifier = Modifier.align(Alignment.End),
             ) { Text(stringResource(R.string.use_token)) }
-            TextButton(onClick = { main.webLink = NEW_TOKEN }) { Text(stringResource(R.string.create_token)) }
+            FilledTonalButton(onClick = { main.webLink = NEW_TOKEN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_token)) }
         }
         if (main.signingIn) LoadingIndicator()
         main.signInError?.let { Text(it.message(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
@@ -81,4 +90,4 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-private const val NEW_TOKEN = "https://github.com/settings/tokens/new?description=Tentako&scopes=notifications,repo,read:org"
+private const val NEW_TOKEN = "https://github.com/settings/tokens/new?description=Tentako&scopes=notifications,repo,read:org,read:user"

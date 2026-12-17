@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -135,10 +133,7 @@ fun SettingsScreen(main: MainViewModel) {
                         AnimatedContent(
                             targetState = chosen,
                             transitionSpec = {
-                                (fadeIn(motion.defaultEffectsSpec()) +
-                                    slideInVertically(motion.defaultSpatialSpec()) { it / 8 } +
-                                    scaleIn(motion.defaultSpatialSpec(), initialScale = 0.96f)) togetherWith
-                                    (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.98f))
+                                fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                             },
                             label = "settingsPage",
                         ) { key ->
@@ -183,8 +178,7 @@ private fun Overview(
         AnimatedContent(
             targetState = query.isBlank(),
             transitionSpec = {
-                (fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / 10 }) togetherWith
-                    (fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.fastSpatialSpec()) { -it / 20 })
+                fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
             },
             label = "settingsSearch",
         ) { empty ->

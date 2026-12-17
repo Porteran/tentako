@@ -59,7 +59,7 @@ import io.github.professorengineergit.tentako.data.TabLabels
 import io.github.professorengineergit.tentako.data.Tabs
 
 @StringRes
-private fun layoutName(mode: LayoutMode) = when (mode) {
+internal fun layoutName(mode: LayoutMode) = when (mode) {
     LayoutMode.DEFAULT -> R.string.layout_default
     LayoutMode.TOP_TABS -> R.string.layout_top_tabs
     LayoutMode.MAINTAINER -> R.string.layout_maintainer

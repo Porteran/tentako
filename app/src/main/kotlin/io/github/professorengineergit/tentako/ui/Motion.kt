@@ -37,7 +37,7 @@ import io.github.professorengineergit.tentako.data.MotionLevel
  */
 object Motion {
     /** Movement of whole screens: lively but settles fast. */
-    private val screenSpring = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
+    private val screenSpring = spring<IntOffset>(dampingRatio = 1f, stiffness = 500f)
     private val fadeSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
     private val scaleSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
     private val quickFade = tween<Float>(140)
@@ -65,8 +65,8 @@ object Motion {
         MotionLevel.FULL -> if (shared) {
             fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))
         } else {
-            (slideInHorizontally(screenSpring) { it / 4 } + fadeIn(fadeSpring) + scaleIn(scaleSpring, initialScale = 0.96f)) togetherWith
-                (slideOutHorizontally(screenSpring) { -it / 10 } + fadeOut(tween(120)))
+            (slideInHorizontally(screenSpring) { it / 12 } + fadeIn(tween(180))) togetherWith
+                (slideOutHorizontally(screenSpring) { -it / 24 } + fadeOut(tween(100)))
         }
     }
 
@@ -76,8 +76,8 @@ object Motion {
         MotionLevel.FULL -> if (shared) {
             fadeIn(tween(200)) togetherWith fadeOut(tween(160))
         } else {
-            (slideInHorizontally(screenSpring) { -it / 10 } + fadeIn(fadeSpring)) togetherWith
-                (slideOutHorizontally(screenSpring) { it / 4 } + fadeOut(tween(120)) + scaleOut(scaleSpring, targetScale = 0.96f))
+            (slideInHorizontally(screenSpring) { -it / 24 } + fadeIn(tween(160))) togetherWith
+                (slideOutHorizontally(screenSpring) { it / 12 } + fadeOut(tween(120)))
         }
     }
 

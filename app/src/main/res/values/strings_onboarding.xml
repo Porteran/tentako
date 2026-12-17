@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_1_title">All of GitHub, on your phone</string>
+    <string name="onb_1_text">Free and open source. Even creating a repository works.</string>
+    <string name="onb_2_title">Make it yours</string>
+    <string name="onb_f_issues">Issues</string>
+    <string name="onb_f_pulls">Pull requests</string>
+    <string name="onb_f_code">Code</string>
+    <string name="onb_f_actions">Actions</string>
+    <string name="onb_f_inbox">Inbox</string>
+    <string name="onb_f_profile">Profile</string>
+    <string name="onb_t_layout">Layouts</string>
+    <string name="onb_t_layout_text">Touch and hold the tab bar to switch layout and tabs.</string>
+    <string name="onb_t_settings">Settings</string>
+    <string name="onb_t_settings_text">Open You, then the gear. Everything has a setting, with search.</string>
+    <string name="onb_t_widgets">Widgets</string>
+    <string name="onb_t_widgets_text">Touch and hold your home screen and add one from Tentako.</string>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_start">Get started</string>
+    <string name="onb_setup_title">Make it yours</string>
+    <string name="onb_setup_text">Three quick choices. You can change all of them later in Settings.</string>
+    <string name="onb_layout_hint">Tap and hold the tab bar any time to switch.</string>
+    <string name="onb_look">Look</string>
+    <string name="onb_theme_system">System</string>
+    <string name="onb_theme_light">Light</string>
+    <string name="onb_theme_dark">Dark</string>
+    <string name="onb_palette_wallpaper">Wallpaper</string>
+    <string name="onb_palette_github">GitHub</string>
+    <string name="onb_palette_tentako">Tentako</string>
+    <string name="onb_notify">Notifications</string>
+    <string name="onb_notify_text">Tentako can check GitHub in the background and tell you about new activity. Android asks once.</string>
+    <string name="onb_notify_off">Off</string>
+    <string name="onb_notify_30">30 min</string>
+    <string name="onb_notify_60">Hourly</string>
+    <string name="onb_later">Widgets: tap and hold your home screen and add one from Tentako.</string>
+    <string name="onb_done">Open Tentako</string>
+    <string name="signin_how_title">How signing in works</string>
+    <string name="signin_how_1">Create a token on GitHub. The permissions are filled in for you.</string>
+    <string name="signin_how_2">Copy it and paste it below.</string>
+    <string name="signin_how_3">It is stored encrypted on this device and only sent to GitHub.</string>
+    <string name="sign_out_unsent">%1$d changes are not sent yet and will be lost.</string>
+    <string name="sign_out_drafts">Saved drafts will be deleted.</string>
+    <string name="sign_out_token">The token stays valid on GitHub until you delete it there.</string>
+    <string name="sign_out_revoke">Delete the token on GitHub</string>
+    <string name="sign_out_button_note">Removes your account, drafts and saved data from this device.</string>
+</resources>

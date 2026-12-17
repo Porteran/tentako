@@ -96,9 +96,18 @@ fun TentakoApp(main: MainViewModel) {
         }
 
         CompositionLocalProvider(LocalUriHandler provides links) {
+            val welcomed by Onboarding.welcomed.collectAsStateWithLifecycle()
+            val setupDone by Onboarding.setupDone.collectAsStateWithLifecycle()
             if (session == Session.Kind.SIGNED_OUT) {
                 Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-                    SignInScreen(main, Modifier.padding(padding))
+                    if (!welcomed) WelcomeScreen(Onboarding::finishWelcome, Modifier.padding(padding))
+                    else SignInScreen(main, Modifier.padding(padding))
+                }
+                return@CompositionLocalProvider
+            }
+            if (!setupDone) {
+                Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+                    SetupScreen(Onboarding::finishSetup, Modifier.padding(padding))
                 }
                 return@CompositionLocalProvider
             }

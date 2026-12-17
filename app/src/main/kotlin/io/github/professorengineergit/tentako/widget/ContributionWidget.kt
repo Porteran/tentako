@@ -36,6 +36,8 @@ class ContributionWidget : TentakoWidget(WidgetKind.GRAPH) {
     override val sizeMode = SizeMode.Responsive(
         setOf(
             DpSize(60.dp, 60.dp), DpSize(120.dp, 60.dp), DpSize(200.dp, 60.dp), DpSize(280.dp, 60.dp), DpSize(360.dp, 60.dp),
+            DpSize(120.dp, 90.dp), DpSize(200.dp, 90.dp), DpSize(280.dp, 90.dp), DpSize(360.dp, 90.dp),
+            DpSize(120.dp, 110.dp), DpSize(200.dp, 110.dp), DpSize(280.dp, 110.dp), DpSize(360.dp, 110.dp),
             DpSize(120.dp, 130.dp), DpSize(200.dp, 130.dp), DpSize(280.dp, 130.dp), DpSize(360.dp, 130.dp),
             DpSize(200.dp, 220.dp), DpSize(280.dp, 220.dp), DpSize(360.dp, 220.dp), DpSize(360.dp, 320.dp),
         ),
@@ -79,9 +81,14 @@ internal fun GraphWidgetContent(state: WidgetState) {
         val stale = logins.mapNotNull { entries[it] }.filter { it.hasData }
         val oldest = stale.minOfOrNull { it.fetchedAt }
         val footer = updatedText(context, oldest, stale.any { it.stale })
-        val header = (config.showLogin || config.showTotal || settings.showRefresh) && settings.style.showHeader
-        val headerHeight = if (!header) 0f else if (settings.showRefresh) 38f else HEADER * settings.style.textScale
-        val available = size.height.value - 2 * PADDING - (if (footer != null) FOOTER else 0f)
+        val wantsHeader = (config.showLogin || config.showTotal || settings.showRefresh) && settings.style.showHeader
+        val rawHeader = if (settings.showRefresh) 38f else HEADER * settings.style.textScale
+        // The footer goes first, then the header, when the graph would otherwise become a few dots.
+        val room = size.height.value - 2 * PADDING
+        val showFooter = footer != null && room - FOOTER - (if (wantsHeader) rawHeader else 0f) >= 7 * 8f
+        val header = wantsHeader && room - (if (showFooter) FOOTER else 0f) - rawHeader >= 7 * 8f
+        val headerHeight = if (!header) 0f else rawHeader
+        val available = room - (if (showFooter) FOOTER else 0f)
         // As many people as fit with squares of at least 4 dp; the rest waits for a larger widget.
         val fits = ((available + BETWEEN) / (headerHeight + 7 * 4f + BETWEEN)).toInt()
         val shown = logins.take(max(1, min(logins.size, fits)))
@@ -91,7 +98,7 @@ internal fun GraphWidgetContent(state: WidgetState) {
                 if (index > 0) Spacer(GlanceModifier.height(BETWEEN.dp))
                 GraphBlock(login, entries[login], state, width, blockHeight - headerHeight, header, refresh = index == 0 && settings.showRefresh)
             }
-            if (footer != null) {
+            if (footer != null && showFooter) {
                 Spacer(GlanceModifier.height(6.dp))
                 Text(footer, style = WidgetText.small(), maxLines = 1)
             }

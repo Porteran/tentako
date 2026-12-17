@@ -25,14 +25,14 @@ object PeopleApi {
         "... on Repository { nameWithOwner description url stargazerCount primaryLanguage { name color } } " +
         "... on Gist { name description url stargazerCount files(limit: 1) { name language { name color } } } } }"
     private const val USER = "fragment P on User { __typename login name avatarUrl bio pronouns company location websiteUrl " +
-        "twitterUsername email isHireable createdAt isViewer viewerIsFollowing viewerCanFollow " +
+        "twitterUsername isHireable createdAt isViewer viewerIsFollowing viewerCanFollow " +
         "followers { totalCount } following { totalCount } " +
         "status { emoji message indicatesLimitedAvailability expiresAt } " +
         "organizations(first: 20) { nodes { login name avatarUrl } } $PINNED " +
         "repositories(first: 6, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false, " +
         "orderBy: { field: STARGAZERS, direction: DESC }) { totalCount nodes { ...R } } }"
     private const val ORG = "fragment O on Organization { __typename login name avatarUrl description location websiteUrl " +
-        "email twitterUsername createdAt pinnedItems(first: 6, types: [REPOSITORY]) { nodes { __typename " +
+        "twitterUsername createdAt pinnedItems(first: 6, types: [REPOSITORY]) { nodes { __typename " +
         "... on Repository { nameWithOwner description url stargazerCount primaryLanguage { name color } } } } " +
         "repositories(first: 6, privacy: PUBLIC, orderBy: { field: STARGAZERS, direction: DESC }) { totalCount nodes { ...R } } }"
 

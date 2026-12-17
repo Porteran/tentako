@@ -263,16 +263,35 @@ internal fun AccountPage(main: MainViewModel) {
                 },
             )
         }
-        row("signOut") {
-            NavRow(stringResource(if (session == Session.Kind.DEMO) R.string.leave_demo else R.string.sign_out), null, trailing = null) { confirm = true }
-        }
+    }
+    val unsent = AppGraph.outbox.state.collectAsStateWithLifecycle().value.size
+    if (session != Session.Kind.SIGNED_OUT) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { confirm = true },
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { Text(stringResource(if (session == Session.Kind.DEMO) R.string.leave_demo else R.string.sign_out)) }
+        Text(
+            stringResource(R.string.sign_out_button_note),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
     }
     SettingsNote(stringResource(R.string.account_note))
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.sign_out_title)) },
-            text = { Text(stringResource(R.string.sign_out_text)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (unsent > 0) Text(stringResource(R.string.sign_out_unsent, unsent), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.sign_out_drafts))
+                    if (session == Session.Kind.ACCOUNT) {
+                        Text(stringResource(R.string.sign_out_token))
+                        TextButton(onClick = { main.webLink = "https://github.com/settings/tokens" }) { Text(stringResource(R.string.sign_out_revoke)) }
+                    }
+                }
+            },
             confirmButton = { TextButton(onClick = { confirm = false; main.signOut() }) { Text(stringResource(R.string.sign_out)) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } },
         )

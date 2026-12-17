@@ -278,6 +278,7 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
     fun signOut() {
         graph.session.signOut()
         graph.clearAccountData()
+        Onboarding.resetSetup()
         replaceStack(listOf(startRoute()))
     }
 
