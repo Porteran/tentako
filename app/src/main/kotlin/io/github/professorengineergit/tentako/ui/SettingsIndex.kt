@@ -33,11 +33,13 @@ private fun spots(page: Page): List<Spot> = when (page) {
         Spot("confirmBulk", R.string.set_confirm_bulk, R.string.set_confirm_bulk_summary),
         Spot("confirmSend", R.string.set_confirm_send, R.string.set_confirm_send_summary),
         Spot("undo", R.string.set_undo, R.string.set_undo_summary),
+        Spot("copilot", R.string.set_copilot, R.string.set_copilot_summary),
     )
     Page.INBOX -> listOf(
         Spot("showRead", R.string.set_show_read, R.string.set_show_read_summary),
         Spot("grouping", R.string.set_grouping),
         Spot("openMarksRead", R.string.set_open_marks_read),
+        Spot("combinedInbox", R.string.set_combined_inbox),
         Spot("swipeRight", R.string.set_swipe_right, R.string.header_swipe),
         Spot("swipeLeft", R.string.set_swipe_left, R.string.header_swipe),
     )

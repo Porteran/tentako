@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -27,12 +28,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +110,23 @@ fun WorkScreen(model: WorkViewModel, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { if (state.tab !in state.results) model.load(false) }
     val result = state.results[state.tab]
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_work)) }) }) { padding ->
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val selection = rememberSelection()
+    val items = result?.value.orEmpty()
+    LaunchedEffect(state.tab) { selection.clear() }
+    LaunchedEffect(items) { selection.retain(items.map { it.key }.toSet()) }
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = {
+            if (selection.active) SelectionBar(selection, all = { items.map { it.key } }) {
+                LinkActions(selection) { items.filter { it.key in selection }.map { it.webUrl } }
+            } else RootTopBar(
+                stringResource(R.string.tab_work), scroll,
+                navigationIcon = { DrawerButton(main) },
+                actions = { LayoutButton(main) },
+            )
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(WorkTab.entries) { tab ->
@@ -122,9 +142,10 @@ fun WorkScreen(model: WorkViewModel, main: MainViewModel) {
                     result == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
                     result.value.isEmpty() -> EmptyState(TentakoIcons.Done, stringResource(R.string.work_empty))
                     else -> LazyColumn(Modifier.fillMaxSize()) {
-                        items(result.value, key = { "${it.repository}#${it.number}" }) { item ->
-                            WorkRow(item) { main.navigate(Route.Thread(item.repository, item.number, item.title)) }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        itemsIndexed(result.value, key = { _, it -> "${it.repository}#${it.number}" }) { index, item ->
+                            Box(Modifier.grouped(index, result.value.size)) {
+                                WorkRow(item, selection) { main.navigate(Route.Thread(item.repository, item.number, item.title)) }
+                            }
                         }
                     }
                 }
@@ -134,14 +155,17 @@ fun WorkScreen(model: WorkViewModel, main: MainViewModel) {
 }
 
 @Composable
-private fun WorkRow(item: WorkItem, onOpen: () -> Unit) {
+private fun WorkRow(item: WorkItem, selection: Selection, onOpen: () -> Unit) {
     val compact = LocalSettings.current.density == RowDensity.COMPACT
     val colors = MaterialTheme.colorScheme
+    val selected = item.key in selection
     Row(
-        Modifier.fillMaxWidth().background(colors.surface).clickable(onClick = onOpen)
+        Modifier.fillMaxWidth().background(if (selected) colors.secondaryContainer else Color.Transparent)
+            .selectableRow(selection, item.key, onOpen)
             .padding(horizontal = 20.dp, vertical = if (compact) 8.dp else 14.dp),
     ) {
-        Icon(
+        if (selected) Icon(TentakoIcons.Done, null, Modifier.padding(top = 2.dp).size(20.dp), tint = colors.primary)
+        else Icon(
             stateIcon(item.state, item.isPullRequest), stringResource(stateText(item.state)),
             Modifier.padding(top = 2.dp).size(20.dp), tint = LocalStateColors.current.of(item.state),
         )
@@ -159,3 +183,6 @@ private fun WorkRow(item: WorkItem, onOpen: () -> Unit) {
         }
     }
 }
+
+/** The key a work item has in a selection. */
+internal val WorkItem.key get() = "$repository#$number"

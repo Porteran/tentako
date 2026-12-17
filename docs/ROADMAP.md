@@ -1,9 +1,5 @@
 # Roadmap
 
-The order follows what people miss most in GitHub's own mobile app. Vote counts are from
-[GitHub Community, category Mobile](https://github.com/community/community/discussions/categories/mobile),
-as of December 2026.
-
 ## Goal
 
 Everything you do on github.com, on a phone, without switching to the browser and turning it
@@ -11,79 +7,90 @@ sideways: create a repository, edit a file, review and merge, re-run a workflow.
 covers a fraction of that. Tentako aims for all of it, with the known problems fixed, and lets you
 shape the app the way you work.
 
-## Your layout, your way
+Vote counts are from
+[GitHub Community, category Mobile](https://github.com/community/community/discussions/categories/mobile),
+as of December 2026.
 
-- [ ] Layouts to switch between: the default (Inbox, My work, Explore, You), a **maintainer mode**
-      built around triage across your repositories, and a minimal reading mode
-- [ ] Choose and order the tabs, bottom bar or top tabs, start screen per layout
-- [ ] Quick switch between layouts from the top bar
-- [ ] Settings redesigned in Material 3 Expressive: search, previews of what a setting changes,
-      grouped cards
-- [ ] Smoother motion: shared element transitions from lists into issues, pull requests and files
+## What github.com offers, and how much of it Tentako has
 
-## Widgets
+As of December 2026. ✅ native in the app · 🟡 partly · 🌐 opens the web page · ❌ missing
 
-- [x] Contribution graph: several users in one widget, period, colours, totals
-- [x] Inbox and reviews
-- [ ] Widget builder: text size, density, which rows and counts, what a tap opens
-      (app, a repository, a search, a web page), transparency, corner style
-- [ ] More widgets: CI status of a repository, a search as a list, a repository's stars and issues
+| Area on github.com | State | In the app | Missing |
+|---|---|---|---|
+| Home feed (activity of people and repositories you follow) | ✅ | Feed of followed people and repositories, as an optional tab | Filters by event type |
+| Notifications | ✅ | Inbox with "needs you" first, filters, swipe for done and read, multi-select, mute, undo, snooze, offline cache, background checks with system notifications and reply, one inbox for all accounts | Push via UnifiedPush; background notifications only for the active account |
+| Issues | ✅ | Lists with GitHub's query syntax, triage queue, issue forms and templates, comments, reactions, labels, assignees, milestone, issue type, close as not planned or duplicate, lock, pin, transfer, delete, hide comments, subscribe | Sub-issues, edit history, managing labels and milestones themselves |
+| Pull requests | ✅ | Header with branches, checks and reviewers, diff with viewed files, file filter, whitespace, side by side when wide; line and multi-line comments, suggestions, reviews, resolving threads, merge, auto-merge, update branch, draft and ready, request reviewers, create from a branch or compare | Dismissing reviews, committing suggestions |
+| Code | ✅ | Repository browser, branches and tags, highlighting, history, edit, create, rename, move and delete files, upload several files in one commit | Blame |
+| Repositories | ✅ | Overview with README, star, watch, fork, create (also from a template), settings and features, topics, collaborators | Branch rules, webhooks, Pages, secrets and deleting open the web page (on purpose) |
+| Releases | ✅ | List and detail with notes and assets, create a release (generated notes, draft, pre-release) | Editing releases, uploading assets |
+| Actions | ✅ | Runs with GitHub's filter text, jobs, logs with ANSI colours and groups, annotations, artifacts, re-run (all, failed, one job, with debug logging), cancel, approve deployments, delete logs and runs, workflows, enable and disable, start with inputs | Environments, variables and secrets (web) |
+| Search | ✅ | Repositories, issues and pull requests, code, commits, discussions, users | Saved searches across devices |
+| Discussions | ✅ | List, read, comment, reply, mark answer, vote, start a discussion, poll results | |
+| Gists | ✅ | List, read, create, edit, star, fork, revisions, comments | |
+| Profiles and organisations | ✅ | Profile with README, pinned and popular repositories, contribution graph, followers, following, organisations and members, follow, edit your profile, status | Achievements, sponsoring |
+| Wiki | 🌐 | | Reading and editing ([146 votes](https://github.com/orgs/community/discussions/9566)) |
+| Projects | 🟡 | Project and status shown on issues and pull requests | Boards and tables themselves |
+| Explore, Trending, Topics | 🟡 | Explore tab with search and your repositories | Trending, topics, collections |
+| Security (Dependabot, code scanning, advisories) | ❌ | | Everything |
+| Insights (traffic, contributors over time) | ❌ | Contributors list | Graphs |
+| Copilot | 🟡 | Off by default. When on: assign an issue to the Copilot agent, request a Copilot review, open Copilot chat; never a tab | Following the agent's session |
+| Packages, Sponsors, Marketplace, Codespaces | ❌ | | Not planned for now |
+| Accounts | ✅ | Several github.com accounts, switch at the top, combined inbox; token or browser sign-in | GitHub Enterprise Server, later Forgejo and GitLab |
 
-## Foundation
+### Beyond github.com
 
-- [x] Local cache, so the inbox opens instantly and works offline
-- [x] Paging for notifications and comments, conditional requests, rate limit handling
-- [ ] Survive being closed in the background (current screen, pending sign-in)
-- [ ] Open links inside comments and file paths natively where possible
+- ✅ Layouts: default, maintainer (dashboard across your repositories) and minimal; choose and
+  order the tabs, bottom bar, rail, top tabs or drawer
+- ✅ Settings with search, previews and grouped cards; backup and restore
+- ✅ Widgets with a builder: contribution graph (several users), inbox, reviews, pull requests,
+  CI status, a search as a list, Actions, badge counts
+- ✅ Markdown with SVG images, Mermaid and LaTeX
+  ([57 votes](https://github.com/orgs/community/discussions/41372))
+- ✅ Exact dates ([232 votes](https://github.com/orgs/community/discussions/5972)), choose which
+  links open in the app ([109 votes](https://github.com/orgs/community/discussions/10108)), no AI tab
+  ([140 votes](https://github.com/orgs/community/discussions/189689))
+- ✅ Every change goes through an outbox: undo, survives closing the app, never sent twice
+- ✅ Demo mode without an account, German translation
 
-## Inbox
+## Known gaps in what is there
 
-- [x] "Needs you" above "for your information"
-- [x] Undo and snooze; [ ] multi-select, mute
-- [x] Background checks and system notifications with actions
-- [ ] Optional push through UnifiedPush and a self-hostable relay
+- Accounts signed in before December 2026 lack the `user`, `gist` and `workflow` permissions and
+  need to sign in again for gists, profile edits, following and workflow files
+- Background notifications come only for the active account; the combined inbox shows all
+- "Ask before sending" and "density" do not apply on every screen yet
+- Images in READMEs of private repositories do not load; light and dark image variants are ignored
+- Widget sizes other than the graph may be too tight at their smallest
+- Not tested yet with real accounts: most writes, Copilot assignment, several accounts, browser
+  sign-in with the official client ID
+- Not tested on a real device: widgets on a home screen, TalkBack, surviving being closed in the
+  background (current screen, pending sign-in)
+- Two panes on tablets and foldables exist only in the diff
 
-## Reading
+## Next
 
-- [x] SVG images in Markdown
-- [x] Exact dates ([232 votes](https://github.com/orgs/community/discussions/5972))
-- [ ] SVG files in the file viewer ([discussion](https://github.com/orgs/community/discussions/107542))
-- [ ] Mermaid ([discussion](https://github.com/orgs/community/discussions/214195)) and LaTeX ([57 votes](https://github.com/orgs/community/discussions/41372))
-- [ ] Private repository images, relative paths, light and dark image variants
+1. Test every write with a real account and fix what breaks
+2. Background notifications for every signed-in account
+3. Wiki, Trending and topics
+4. GitHub Enterprise Server
+5. Projects boards, security alerts
+6. UnifiedPush with a self-hostable relay
+7. Two panes on tablets and foldables
 
-## Review and pull requests
+## Before a release
 
-- [ ] Diff viewer with viewed files, file filter, ignore whitespace, landscape side by side
-- [ ] Line and multi-line comments, suggestions, approve, request changes
-- [ ] Merge, draft and ready ([61 votes](https://github.com/orgs/community/discussions/13953)), create pull requests ([164 votes](https://github.com/orgs/community/discussions/6348))
-
-## Actions and more
-
-- [ ] Workflow runs, logs, re-run, approve ([46 votes](https://github.com/orgs/community/discussions/110751))
-- [ ] Gists ([109 votes](https://github.com/orgs/community/discussions/18795)), wiki ([146 votes](https://github.com/orgs/community/discussions/9566))
-- [ ] Repository browser, search, releases, profile editing
-- [ ] Multiple accounts and GitHub Enterprise Server, later Forgejo and GitLab, later iOS
-
-
-## Design
-
-- [ ] A proper visual identity and icon
-- [ ] Denser inbox rows that show type, state, CI and the latest comment
-- [ ] Pull request header with branches, checks and reviewers, actions within thumb reach
-- [ ] Smooth transitions, predictive back, two panes on tablets and foldables
-
-## Calm and control
-
-- [x] No AI tab and nothing forced into the navigation ([140 votes](https://github.com/orgs/community/discussions/189689))
-- [x] Choose which links open in the app ([109 votes](https://github.com/orgs/community/discussions/10108))
+- Signing key (kept by the maintainer) and the release workflow's secrets
+- OAuth client ID for browser sign-in in official builds
+- Store texts and screenshots are in `fastlane/metadata/android`; screenshots come from the
+  screenshot tests
 
 ## Principles
 
 - Native for daily work, the real web page (in your browser) for rare and complex settings
-- Nothing you did not ask for in the navigation
+- Nothing you did not ask for in the navigation, Copilot included
 - No tracking
 
 ## Not possible through GitHub's public API
 
-Instant push straight from GitHub, attaching files to issues, reading job summaries, and approving
-GitHub sign-ins. Tentako cannot offer these as long as there is no API.
+Instant push straight from GitHub, attaching files to issues, reading job summaries, approving
+GitHub sign-ins, and voting in discussion polls. Tentako cannot offer these as long as there is no API.

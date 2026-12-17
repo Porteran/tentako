@@ -169,7 +169,7 @@
     <string name="repos_undo">Rückgängig</string>
     <string name="repos_upload_files">Dateien hochladen</string>
     <string name="repos_upload_message">Dateien per Upload hinzufügen</string>
-    <string name="repos_upload_note">Jede Datei wird ein eigener Commit, eine gleichnamige Datei wird ersetzt. Bis 1 MB pro Datei.</string>
+    <string name="repos_upload_note">Alle Dateien kommen in einen Commit, eine gleichnamige Datei wird ersetzt. Bis 1 MB pro Datei.</string>
     <string name="repos_upload_to">Nach %1$s in %2$s</string>
     <string name="repos_upload_too_large">%1$s – zu groß, über 1 MB</string>
     <string name="repos_wrap">Zeilen umbrechen</string>
@@ -236,7 +236,7 @@
     <string name="repos_default_branch_text">Neue Pull Requests und Klone starten von diesem Branch.</string>
     <string name="repos_delete_head">Branches nach dem Mergen löschen</string>
     <string name="repos_delete_repo">Repository löschen</string>
-    <string name="repos_delete_repo_text">%1$s wird mit Issues, Pull Requests, Wiki und Releases gelöscht. Das lässt sich nicht rückgängig machen. Deine Anmeldung braucht die Berechtigung delete_repo; ohne sie lehnt GitHub ab und du kannst es im Web löschen.</string>
+    <string name="repos_delete_repo_web">Auf GitHub, ganz unten in den Einstellungen</string>
     <string name="repos_description">Beschreibung</string>
     <string name="repos_description_optional">Beschreibung (optional)</string>
     <string name="repos_features">Funktionen</string>
@@ -281,7 +281,6 @@
     <string name="repos_role_triage">Triage</string>
     <string name="repos_role_write">Schreiben</string>
     <string name="repos_save">Speichern</string>
-    <string name="repos_snack_deleting_repo">Repository wird gelöscht</string>
     <string name="repos_snack_inviting">Einladung wird gesendet</string>
     <string name="repos_snack_renaming">Wird umbenannt</string>
     <string name="repos_snack_saving">Wird gespeichert</string>
@@ -323,4 +322,35 @@
         <item quantity="one">Noch %1$d Suche bis %2$s.</item>
         <item quantity="other">Noch %1$d Suchen bis %2$s.</item>
     </plurals>
+    <string name="repos_feed">Feed</string>
+    <string name="repos_feed_why">Was die Leute und Projekte machen, denen du folgst</string>
+    <string name="repos_rename_file">Umbenennen oder verschieben</string>
+    <string name="repos_rename_title">Datei umbenennen oder verschieben</string>
+    <string name="repos_rename_path">Neuer Pfad</string>
+    <string name="repos_rename_hint">Mit Schrägstrichen landet sie in einem anderen Ordner, z. B. docs/notes.md. Fehlende Ordner werden angelegt.</string>
+    <string name="repos_rename_message">%1$s in %2$s umbenennen</string>
+    <string name="repos_rename_do">Umbenennen</string>
+    <string name="repos_snack_renaming_file">Wird in %1$s umbenannt …</string>
+    <plurals name="repos_files_count">
+        <item quantity="one">%d Datei</item>
+        <item quantity="other">%d Dateien</item>
+    </plurals>
+    <string name="repos_scope_commits">Commits</string>
+    <string name="repos_scope_discussions">Discussions</string>
+    <string name="repos_sort_authored">Zuletzt geschrieben</string>
+    <string name="repos_sort_committed">Zuletzt committet</string>
+    <string name="repos_new_release">Neues Release</string>
+    <string name="repos_release_tag">Tag</string>
+    <string name="repos_release_tag_after">Zuletzt: %1$s</string>
+    <string name="repos_release_target">Ziel-Branch oder Commit</string>
+    <string name="repos_release_target_hint">Ein Tag, den es noch nicht gibt, wird von hier aus angelegt.</string>
+    <string name="repos_release_title">Titel</string>
+    <string name="repos_release_notes">Notizen</string>
+    <string name="repos_release_generate">Notizen erzeugen</string>
+    <string name="repos_release_generate_hint">GitHub listet die seit dem letzten Release gemergten Pull Requests auf.</string>
+    <string name="repos_release_draft">Als Entwurf speichern</string>
+    <string name="repos_release_draft_hint">Bis zur Veröffentlichung sehen es nur Leute mit Schreibrechten.</string>
+    <string name="repos_release_publish">Veröffentlichen</string>
+    <string name="repos_release_save_draft">Entwurf speichern</string>
+    <string name="repos_snack_release">Release %1$s wird angelegt …</string>
 </resources>

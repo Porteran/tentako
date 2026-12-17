@@ -169,7 +169,7 @@
     <string name="repos_undo">Undo</string>
     <string name="repos_upload_files">Upload files</string>
     <string name="repos_upload_message">Add files via upload</string>
-    <string name="repos_upload_note">Each file becomes its own commit, and a file with the same name is replaced. Up to 1 MB per file.</string>
+    <string name="repos_upload_note">All files go in one commit, and a file with the same name is replaced. Up to 1 MB per file.</string>
     <string name="repos_upload_to">Into %1$s on %2$s</string>
     <string name="repos_upload_too_large">%1$s – too large, over 1 MB</string>
     <string name="repos_wrap">Wrap lines</string>
@@ -236,7 +236,7 @@
     <string name="repos_default_branch_text">New pull requests and clones start from this branch.</string>
     <string name="repos_delete_head">Delete branches after merging</string>
     <string name="repos_delete_repo">Delete repository</string>
-    <string name="repos_delete_repo_text">%1$s is deleted with its issues, pull requests, wiki and releases. This cannot be undone. Your sign-in needs the delete_repo permission; without it GitHub refuses and you can delete it on the web.</string>
+    <string name="repos_delete_repo_web">On GitHub, at the bottom of the settings</string>
     <string name="repos_description">Description</string>
     <string name="repos_description_optional">Description (optional)</string>
     <string name="repos_features">Features</string>
@@ -281,7 +281,6 @@
     <string name="repos_role_triage">Triage</string>
     <string name="repos_role_write">Write</string>
     <string name="repos_save">Save</string>
-    <string name="repos_snack_deleting_repo">Deleting the repository</string>
     <string name="repos_snack_inviting">Sending the invitation</string>
     <string name="repos_snack_renaming">Renaming</string>
     <string name="repos_snack_saving">Saving</string>
@@ -323,4 +322,35 @@
         <item quantity="one">%1$d search left until %2$s.</item>
         <item quantity="other">%1$d searches left until %2$s.</item>
     </plurals>
+    <string name="repos_feed">Feed</string>
+    <string name="repos_feed_why">What the people and projects you follow are doing</string>
+    <string name="repos_rename_file">Rename or move</string>
+    <string name="repos_rename_title">Rename or move file</string>
+    <string name="repos_rename_path">New path</string>
+    <string name="repos_rename_hint">Use slashes to move it into another folder, e.g. docs/notes.md. Missing folders are made.</string>
+    <string name="repos_rename_message">Rename %1$s to %2$s</string>
+    <string name="repos_rename_do">Rename</string>
+    <string name="repos_snack_renaming_file">Renaming to %1$s…</string>
+    <plurals name="repos_files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="repos_scope_commits">Commits</string>
+    <string name="repos_scope_discussions">Discussions</string>
+    <string name="repos_sort_authored">Recently authored</string>
+    <string name="repos_sort_committed">Recently committed</string>
+    <string name="repos_new_release">New release</string>
+    <string name="repos_release_tag">Tag</string>
+    <string name="repos_release_tag_after">Latest is %1$s</string>
+    <string name="repos_release_target">Target branch or commit</string>
+    <string name="repos_release_target_hint">A tag that does not exist yet is made from here.</string>
+    <string name="repos_release_title">Title</string>
+    <string name="repos_release_notes">Notes</string>
+    <string name="repos_release_generate">Generate notes</string>
+    <string name="repos_release_generate_hint">GitHub lists the merged pull requests since the last release.</string>
+    <string name="repos_release_draft">Save as draft</string>
+    <string name="repos_release_draft_hint">Only people with push access see it until it is published.</string>
+    <string name="repos_release_publish">Publish</string>
+    <string name="repos_release_save_draft">Save draft</string>
+    <string name="repos_snack_release">Creating release %1$s…</string>
 </resources>

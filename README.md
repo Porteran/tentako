@@ -1,25 +1,51 @@
 # Tentako
 
-A free and open source Android client for GitHub, built for people who want to get real work done on a phone.
+The free and open source alternative to the GitHub mobile app: fast, no forced Copilot tab, no
+tracking, and the things people have asked GitHub for over the years.
 
-**Status: early development.** It runs, but it is not ready for daily use and there is no release yet.
+**Status: 1.0, the first release.** Writing to GitHub has had little testing with real accounts so
+far, so please report what breaks.
 
 <p>
   <img src="docs/screenshots/inbox.png" width="260" alt="Inbox with unread notifications">
   <img src="docs/screenshots/detail.png" width="260" alt="Pull request with an SVG badge, task list, table and comments">
+  <img src="docs/screenshots/diff.png" width="260" alt="Files changed with a review conversation">
 </p>
 
 ## What works today
 
-- Notification inbox: swipe right for done, swipe left for read, filter by reason
-- Relative or exact dates
-- Issues and pull requests with comments, rendered Markdown and SVG images
-- github.com links: share them to Tentako, or allow Tentako under "Open by default"
-- Demo mode, so you can look around without an account
+- **Inbox:** "needs you" first, swipe for done or read, long press to select several, mute,
+  filters, undo, snooze, works offline, system notifications with reply and actions
+- **Several accounts:** switch at the top of the You tab, and one inbox for all of them
+- **Home feed:** activity of the people and repositories you follow, as its own optional tab
+- **Issues:** lists with GitHub's search syntax, a triage queue, issue forms, comments, reactions,
+  labels, assignees, milestones, close, lock, pin, transfer
+- **Pull requests:** diff with viewed files, side by side view and expandable context, line
+  comments and suggestions, reviews, merge and auto-merge, draft and ready, create a pull request
+- **Code and repositories:** browse, edit, rename, move and upload files (several in one commit),
+  branches, tags, history, create releases, star, watch, fork, create a repository, settings
+- **Search:** repositories, issues and pull requests, code, commits, discussions and people
+- **Actions:** runs, logs, re-run, cancel, approve deployments, start workflows with inputs
+- **Discussions, gists, profiles:** read and write discussions, create and edit gists and comment
+  on them, edit your profile, follow people
+- **Copilot, only if you want it:** off by default; when on, hand an issue to the Copilot agent,
+  ask Copilot for a review, open Copilot chat. It never gets a tab
+- **Markdown** with SVG images, Mermaid and LaTeX; relative or exact dates
+- **Your layout:** default, maintainer or minimal layout; long press the tab bar to drag tabs
+  around, add or remove them; settings with search
+- **Widgets:** contribution graph, inbox, reviews, pull requests, CI status, a search, with a builder
+- **Links:** github.com links open in the app (share them or allow Tentako under "Open by default")
+- **Demo mode**, so you can look around without an account
+
+Everything that changes something on GitHub can be undone for a few seconds and is sent once,
+even if you close the app.
+See the [roadmap](docs/ROADMAP.md) for what is missing compared to github.com.
 
 ## Sign in
 
-Paste a classic personal access token with the `notifications`, `repo` and `read:org` scopes.
+Sign in with your browser, or paste a classic personal access token with the `notifications`, `repo`, `read:org`, `user`, `gist`
+and `workflow` scopes. Tentako does not ask for `delete_repo`: deleting a repository opens GitHub's
+settings page.
 The token is encrypted with a key from the Android Keystore and sent to GitHub only.
 
 Browser sign-in (OAuth device flow) is built in and needs a client ID. To enable it in your own
@@ -35,6 +61,10 @@ You need Android Studio (or JDK 21 and the Android SDK).
 ```bash
 ./gradlew :core:test :app:assembleFdroidDebug
 ```
+
+Screenshots of every screen in demo mode, dark, light, German, tablet and large text, without a
+device: `./gradlew :app:testFdroidDebugUnitTest -Pscreenshots` (they land in
+`app/build/outputs/roborazzi`). CI also runs the minified release build on an emulator.
 
 There are two flavors: `fdroid` stays free of proprietary libraries, `play` is for Google Play.
 
