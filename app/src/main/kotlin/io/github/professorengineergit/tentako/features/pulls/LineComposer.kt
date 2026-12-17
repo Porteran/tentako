@@ -131,7 +131,7 @@ fun LineComposer(
                 MarkdownPreview(text)
             } else {
                 OutlinedTextField(
-                    text, { text = it }, minLines = 4, maxLines = 12, modifier = Modifier.fillMaxWidth(),
+                    text, { text = it }, minLines = 4, maxLines = 12, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.comment_placeholder)) }, textStyle = MaterialTheme.typography.bodyMedium,
                 )
             }

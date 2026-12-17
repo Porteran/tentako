@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -257,4 +258,28 @@ fun durationText(context: Context, millis: Long): String {
         seconds < 3600 -> context.getString(R.string.pulls_duration_minutes, (seconds / 60).toInt(), (seconds % 60).toInt())
         else -> context.getString(R.string.pulls_duration_hours, (seconds / 3600).toInt(), ((seconds % 3600) / 60).toInt())
     }
+}
+
+/** A pill-shaped search field, like the search bars elsewhere in the app. */
+@Composable
+fun SearchField(query: String, onQuery: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    androidx.compose.material3.TextField(
+        query, onQuery, singleLine = true, modifier = modifier.fillMaxWidth(),
+        shape = androidx.compose.material3.SearchBarDefaults.inputFieldShape,
+        leadingIcon = { Icon(Icons.Filled.Search, null) },
+        trailingIcon = {
+            androidx.compose.animation.AnimatedVisibility(query.isNotEmpty(), enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
+                androidx.compose.material3.IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.pulls_clear))
+                }
+            }
+        },
+        placeholder = { Text(placeholder) },
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+        ),
+    )
 }

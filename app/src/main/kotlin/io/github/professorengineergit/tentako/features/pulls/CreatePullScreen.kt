@@ -121,12 +121,12 @@ fun CreatePullScreen(repository: String, base: String?, head: String?, main: Mai
             ComparisonCard(state, main, repository) { model.compare(true) }
             OutlinedTextField(
                 form.title, { v -> model.edit { it.copy(title = v, titleEdited = true) } }, label = { Text(stringResource(R.string.pulls_new_pr_title)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
             )
             WritePreview(preview) { preview = it }
             if (preview) MarkdownPreview(form.body) else OutlinedTextField(
                 form.body, { v -> model.edit { it.copy(body = v) } }, label = { Text(stringResource(R.string.pulls_new_pr_body)) },
-                minLines = 6, maxLines = 20, modifier = Modifier.fillMaxWidth(),
+                minLines = 6, maxLines = 20, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
             )
             if (state.template != null && form.body.isBlank()) {
                 TextButton(onClick = { model.edit { it.copy(body = state.template!!) } }) { Text(stringResource(R.string.pulls_use_template)) }
@@ -195,7 +195,7 @@ private fun BranchField(label: String, value: String, branches: List<String>, hi
     val matches = branches.filter { value.isBlank() || it.contains(value.substringAfter(':'), ignoreCase = true) }.take(30)
     Box {
         OutlinedTextField(
-            value, { onChange(it); open = true }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            value, { onChange(it); open = true }, label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
             supportingText = hint?.let { { Text(it) } },
             isError = value.isNotBlank() && !PullsRoutes.isBranch(value),

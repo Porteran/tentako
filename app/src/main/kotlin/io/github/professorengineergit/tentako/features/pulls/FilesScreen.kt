@@ -275,12 +275,7 @@ private fun Summary(
         )
         AnimatedVisibility(filtering, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedTextField(
-                    query, onQuery, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, stringResource(R.string.pulls_clear)) } },
-                    placeholder = { Text(stringResource(R.string.pulls_filter_files)) },
-                )
+                SearchField(query, onQuery, stringResource(R.string.pulls_filter_files))
                 FilterChip(selected = hideViewed, onClick = { onHideViewed(!hideViewed) }, label = { Text(stringResource(R.string.pulls_hide_viewed)) })
             }
         }

@@ -23,6 +23,9 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The form of a new pull request, saved as a draft while it is written. */
 @Serializable
@@ -149,7 +152,10 @@ class CreatePullModel(val repository: String, base: String?, head: String?) : Vi
     private suspend fun follow(id: String, form: NewPull) {
         val gone = AppGraph.outbox.state.first { items -> items.none { it.id == id } || items.any { it.id == id && it.error != null } }
         if (gone.any { it.id == id }) return // refused: the screen shows the reason
-        val number = runCatching { PullsData.findPull(repository, form.base, form.head) }.getOrNull() ?: return
+        // GitHub's answer names the new number; search only if it was not kept.
+        val answer = AppGraph.outbox.results.value[id]
+        val number = answer?.let { runCatching { json.parseToJsonElement(it).jsonObject["number"]?.jsonPrimitive?.intOrNull }.getOrNull() }
+            ?: runCatching { PullsData.findPull(repository, form.base, form.head) }.getOrNull() ?: return
         val target = "$repository#$number"
         if (form.reviewers.isNotEmpty()) {
             PullsOutbox.send(Change.REVIEWERS, target, "POST", "/repos/$repository/pulls/$number/requested_reviewers", ReviewPayload.reviewers(form.reviewers, emptyList()), idempotent = true)

@@ -38,9 +38,9 @@ object PullsFeature : Feature {
         if (!thread.isPullRequest) return emptyList()
         fun open(path: PullsPath) = { main: MainViewModel -> main.navigate(Route.Screen(id, path.parts())) }
         return listOf(
-            Action(R.string.pulls_action_files, open(PullsPath.Files(thread.repository, thread.number))),
-            Action(R.string.pulls_action_commits, open(PullsPath.Commits(thread.repository, thread.number))),
-            Action(R.string.pulls_action_checks, open(PullsPath.Checks(thread.repository, thread.number))),
+            Action(R.string.pulls_action_files, run = open(PullsPath.Files(thread.repository, thread.number))),
+            Action(R.string.pulls_action_commits, run = open(PullsPath.Commits(thread.repository, thread.number))),
+            Action(R.string.pulls_action_checks, run = open(PullsPath.Checks(thread.repository, thread.number))),
         )
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -114,10 +115,10 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
             }))
             AnimatedVisibility(method != MergeMethod.REBASE) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.pulls_commit_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.pulls_commit_title)) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(
                         message, { message = it }, label = { Text(stringResource(R.string.pulls_commit_message)) },
-                        placeholder = { Text(stringResource(R.string.pulls_commit_message_default)) }, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.pulls_commit_message_default)) }, minLines = 3, maxLines = 8, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -223,7 +224,7 @@ fun SubmitReviewSheet(model: PullModel, state: PullState, onDismiss: () -> Unit,
             WritePreview(preview) { preview = it }
             if (preview) MarkdownPreview(summary) else OutlinedTextField(
                 summary, { summary = it }, placeholder = { Text(stringResource(R.string.pulls_review_summary)) },
-                minLines = 4, maxLines = 10, modifier = Modifier.fillMaxWidth(),
+                minLines = 4, maxLines = 10, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
             )
             Column {
                 ReviewEvent.entries.forEach { e ->
@@ -291,10 +292,7 @@ fun ReviewersSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.pulls_request_reviewers), style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                query, { query = it.trim().removePrefix("@") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
-                placeholder = { Text(stringResource(R.string.pulls_search_people)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
+            SearchField(query, { query = it.trim().removePrefix("@") }, stringResource(R.string.pulls_search_people))
             val list = people
             if (list == null) {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
