@@ -72,6 +72,7 @@
     <string name="problem_forbidden">GitHub hat abgelehnt: %1$s</string>
     <string name="problem_not_found">Nicht gefunden oder kein Zugriff.</string>
     <string name="problem_github">GitHub meldet: %1$s</string>
+    <string name="problem_network">GitHub ist nicht erreichbar. Prüfe deine Internetverbindung (auch privates DNS, VPN oder Werbeblocker, und ob Tentako das Netzwerk nutzen darf) und versuch es noch einmal.</string>
     <string name="problem_unknown">Etwas ist schiefgegangen: %1$s</string>
     <string name="not_saved_yet">Diese Seite wurde noch nie geöffnet, daher gibt es keine gespeicherte Kopie.</string>
     <string name="web_offline">Du bist offline. Webseiten öffnen sich wieder, sobald du verbunden bist.</string>

@@ -73,6 +73,7 @@
     <string name="problem_forbidden">GitHub refused: %1$s</string>
     <string name="problem_not_found">Not found, or you have no access.</string>
     <string name="problem_github">GitHub answered: %1$s</string>
+    <string name="problem_network">Can\'t reach GitHub. Check your internet connection (also private DNS, VPN or ad blockers, and that Tentako may use the network) and try again.</string>
     <string name="problem_unknown">Something went wrong: %1$s</string>
     <string name="not_saved_yet">This page has not been opened before, so there is no saved copy.</string>
     <string name="web_offline">You are offline. Web pages open again once you are connected.</string>

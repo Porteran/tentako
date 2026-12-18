@@ -71,6 +71,7 @@ fun Throwable.problem(context: Context): Problem = when (this) {
         404 -> Problem(R.string.problem_not_found)
         else -> Problem(R.string.problem_github, message)
     }
+    is java.io.IOException -> Problem(R.string.problem_network)
     else -> Problem(R.string.problem_unknown, message ?: javaClass.simpleName)
 }
 
