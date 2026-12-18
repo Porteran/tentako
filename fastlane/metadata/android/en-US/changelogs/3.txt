@@ -1,0 +1,1 @@
+• Clearer error message when GitHub cannot be reached (hints about private DNS, VPN, ad blockers, and network access)

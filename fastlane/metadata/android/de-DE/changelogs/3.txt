@@ -1,0 +1,1 @@
+• Klarere Fehlermeldung, wenn GitHub nicht erreichbar ist (Hinweise zu privatem DNS, VPN, Werbeblockern und Netzwerkzugriff)
