@@ -111,7 +111,7 @@ object AppGraph {
         io.github.professorengineergit.tentako.features.pulls.PullsStore.clear()
         io.github.professorengineergit.tentako.features.issues.IssuesStore.clear()
         runCatching { http.cache?.evictAll() }
-        BackgroundSync.forgetAccount(context)
+        // Notifications of every account stay: each one opens as its own account.
         BackgroundSync.schedule(context, settings.value, signedIn = true)
         scope.launch { Widgets.refreshAll(context) }
         switched.tryEmit(login)
@@ -121,17 +121,35 @@ object AppGraph {
      * Everything of the account that just signed out goes, including cached answers. With
      * [othersLeft] another account took over, and the app starts over for it.
      */
-    fun clearAccountData(othersLeft: Boolean = false) {
+    fun clearAccountData(othersLeft: Boolean = false, gone: String? = null) {
         outbox.clear()
         drafts.clearAll()
         store.clear()
         io.github.professorengineergit.tentako.features.pulls.PullsStore.clear()
         io.github.professorengineergit.tentako.features.issues.IssuesStore.clear()
         runCatching { http.cache?.evictAll() }
-        if (othersLeft) BackgroundSync.forgetAccount(context)
+        if (othersLeft) BackgroundSync.forgetAccount(context, gone)
         BackgroundSync.schedule(context, settings.value, signedIn = othersLeft)
         scope.launch { Widgets.refreshAll(context) }
         session.active.value?.takeIf { othersLeft }?.let { switched.tryEmit(it) }
+    }
+
+    /**
+     * Text from a GitHub-owned host outside the API (raw.githubusercontent.com), with the token
+     * when [signedIn]. Null for 404, so callers can tell "no such page" from trouble.
+     */
+    suspend fun fetchText(url: String, signedIn: Boolean = true): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        require(url.startsWith("https://raw.githubusercontent.com/")) { "Only GitHub's raw host" }
+        val request = okhttp3.Request.Builder().url(url).apply {
+            session.token?.takeIf { signedIn }?.let { header("Authorization", "token $it") }
+        }.build()
+        http.newCall(request).execute().use { r ->
+            when {
+                r.code == 404 -> null
+                !r.isSuccessful -> throw java.io.IOException("HTTP ${r.code}")
+                else -> r.body.string()
+            }
+        }
     }
 
     fun cacheBytes(): Long = runCatching { http.cache?.size() ?: 0L }.getOrDefault(0L)

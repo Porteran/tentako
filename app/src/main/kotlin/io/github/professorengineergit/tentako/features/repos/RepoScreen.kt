@@ -131,6 +131,15 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                     menu = false
                     copyText(context, "link", "https://github.com/$repo")
                 })
+                loaded?.defaultBranch?.let { branch ->
+                    DropdownMenuItem(text = { Text(stringResource(R.string.repos_download_zip)) }, onClick = {
+                        menu = false
+                        val name = repo.substringAfter('/') + "-" + branch + ".zip"
+                        if (Downloads.enqueue(context, Downloads.repoZip(repo, branch), name)) {
+                            io.github.professorengineergit.tentako.ui.Snacks.show(io.github.professorengineergit.tentako.ui.Snack(R.string.repos_snack_downloading, listOf(name)))
+                        } else main.webLink = "https://github.com/$repo/archive/refs/heads/$branch.zip"
+                    })
+                }
                 if (loaded?.isAdmin == true) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.repos_settings_repo)) }, leadingIcon = { Icon(Icons.Outlined.Settings, null) }, onClick = {
                         menu = false
@@ -304,13 +313,13 @@ private fun Entries(r: Repo, main: MainViewModel) {
         Entry(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) }
         Entry(TentakoIcons.Release, stringResource(R.string.repos_releases)) { main.repos(RepoPaths.section(repo, RepoSection.RELEASES)) }
         if (r.hasDiscussions) Entry(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") }
-        if (r.hasWiki) Entry(RepoIcons.Wiki, stringResource(R.string.repos_wiki)) { main.openLink("$web/wiki") }
+        if (r.hasWiki) Entry(RepoIcons.Wiki, stringResource(R.string.repos_wiki)) { main.repos(listOf(repo, "wiki")) }
         Entry(TentakoIcons.Commit, stringResource(R.string.repos_commits)) { main.repos(RepoPaths.code(repo, CodeKind.COMMITS, r.defaultBranch)) }
         Entry(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) }
         Entry(RepoIcons.Tag, stringResource(R.string.repos_tags)) { main.repos(RepoPaths.section(repo, RepoSection.TAGS)) }
         Entry(RepoIcons.People, stringResource(R.string.repos_contributors)) { main.repos(RepoPaths.section(repo, RepoSection.CONTRIBUTORS)) }
-        Entry(RepoIcons.Shield, stringResource(R.string.repos_security), web = true) { main.webLink = "$web/security" }
-        Entry(RepoIcons.Graph, stringResource(R.string.repos_insights), web = true) { main.webLink = "$web/pulse" }
+        Entry(RepoIcons.Shield, stringResource(R.string.repos_security)) { main.repos(listOf(repo, "security")) }
+        Entry(RepoIcons.Graph, stringResource(R.string.repos_insights)) { main.repos(listOf(repo, "insights")) }
         if (r.isAdmin) Entry(Icons.Outlined.Settings, stringResource(R.string.repos_settings_repo)) { main.repos(listOf(repo, "settings")) }
     }
 }

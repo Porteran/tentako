@@ -63,6 +63,10 @@ data class LineRange(val first: Int, val last: Int = first) {
  */
 sealed interface RepoPage {
     data object Explore : RepoPage
+    data object Stars : RepoPage
+    data object Rising : RepoPage
+    data object Projects : RepoPage
+    data class Project(val id: String) : RepoPage
     data object Settings : RepoPage
     data class Search(val scope: SearchScope, val query: String) : RepoPage
     data class Repository(val repo: String) : RepoPage
@@ -80,6 +84,9 @@ sealed interface RepoPage {
     data class Release(val repo: String, val tag: String?) : RepoPage
     data class CreateRepo(val owner: String?) : RepoPage
     data class RepoSettings(val repo: String) : RepoPage
+    data class Wiki(val repo: String, val page: String?) : RepoPage
+    data class Security(val repo: String) : RepoPage
+    data class Insights(val repo: String) : RepoPage
 }
 
 enum class RepoSection(val key: String) {
@@ -99,6 +106,10 @@ object RepoPaths {
         if (path.isEmpty()) return RepoPage.Explore
         val head = path[0]
         if (head == "settings" && path.size == 1) return RepoPage.Settings
+        if (head == "stars" && path.size == 1) return RepoPage.Stars
+        if (head == "rising" && path.size == 1) return RepoPage.Rising
+        if (head == "projects" && path.size == 1) return RepoPage.Projects
+        if (head == "project" && path.size == 2 && path[1].matches(Regex("[A-Za-z0-9_=-]+"))) return RepoPage.Project(path[1])
         if (head == NEW) return RepoPage.CreateRepo(path.getOrNull(1)?.takeIf(GitHubLinks::isLogin))
         if (head == "search") {
             val scope = SearchScope.of(path.getOrNull(1)) ?: SearchScope.REPOSITORIES
@@ -115,6 +126,9 @@ object RepoPaths {
             return RepoPage.Code(head, kind, ref?.takeIf { it.isNotEmpty() }, rest, lines)
         }
         if (path[1] == "settings" && path.size == 2) return RepoPage.RepoSettings(head)
+        if (path[1] == "security" && path.size == 2) return RepoPage.Security(head)
+        if (path[1] == "insights" && path.size == 2) return RepoPage.Insights(head)
+        if (path[1] == "wiki" && path.size <= 3) return RepoPage.Wiki(head, path.getOrNull(2)?.takeIf { it.isNotBlank() && it != "Home" && !it.contains('/') })
         if (path[1] == "releases" && path.size >= 3) {
             return when (path[2]) {
                 LATEST -> RepoPage.Release(head, null)
@@ -151,6 +165,8 @@ object RepoPaths {
             return search(scope, q)
         }
         if (parts == listOf("new")) return listOf(NEW)
+        if (parts == listOf("stars")) return listOf("stars")
+        if (parts.firstOrNull() == "trending" && parts.size <= 2) return listOf("rising")
         if (parts.size == 4 && parts[0] == "organizations" && parts[2] == "repositories" && parts[3] == "new" && GitHubLinks.isLogin(parts[1])) return listOf(NEW, parts[1])
         if (parts.size < 2 || parts[0].lowercase() in reserved) return null
         val repo = "${parts[0]}/${parts[1].removeSuffix(".git")}"
@@ -166,6 +182,9 @@ object RepoPaths {
                 val lines = if (rest[0] == "blob") anchor else null
                 listOf(repo, rest[0], "") + segments + listOfNotNull(lines?.anchor)
             }
+            rest[0] == "wiki" && rest.size <= 2 && rest.getOrNull(1) !in setOf("_new", "_history", "_compare", "_pages") -> listOfNotNull(repo, "wiki", rest.getOrNull(1))
+            rest.size == 1 && rest[0] == "security" -> listOf(repo, "security")
+            rest.size == 1 && rest[0] == "pulse" -> listOf(repo, "insights")
             rest.size == 1 && rest[0] == "pulls" -> section(repo, RepoSection.PULLS)
             rest.size == 1 && rest[0] == "settings" -> listOf(repo, "settings")
             rest[0] == "releases" -> when {

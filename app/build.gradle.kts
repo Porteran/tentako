@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.professorengineergit.tentako"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${providers.gradleProperty("tentako.githubClientId").getOrElse("")}\"")
     }
 
@@ -76,6 +76,10 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.coil.svg)
+    // Animated GIFs in READMEs (banners, demos); found by Coil on its own.
+    implementation(libs.coil.gif)
+    // App lock with fingerprint, face or the device PIN.
+    implementation(libs.biometric)
     implementation(libs.markdown.m3)
     implementation(libs.markdown.coil)
     implementation(libs.compose.icons.core)

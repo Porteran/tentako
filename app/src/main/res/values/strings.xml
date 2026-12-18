@@ -256,4 +256,7 @@
     <string name="set_combined_inbox">All accounts in one inbox</string>
     <string name="set_combined_inbox_summary">With more than one account. Opening another account’s thread switches to it.</string>
     <string name="copy_text">Copy text</string>
+    <string name="lock_title">Tentako is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="copilot_work">Copilot\'s pull requests</string>
 </resources>
