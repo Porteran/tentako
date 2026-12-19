@@ -45,6 +45,14 @@ Everything that changes something on GitHub can be undone for a few seconds and 
 even if you close the app.
 See the [roadmap](docs/ROADMAP.md) for what is missing compared to github.com.
 
+## Install
+
+- **GitHub:** download the APK from [Releases](https://github.com/ProfessorEngineergit/tentako/releases)
+- **F-Droid:** search for "Tentako" once it is listed
+
+F-Droid signs its builds with its own key, so the two cannot update each other. Uninstall one
+before installing the other (your data is not moved).
+
 ## Sign in
 
 Sign in with your browser, or paste a classic personal access token with the `notifications`, `repo`, `read:org`, `user`, `gist`,
@@ -53,9 +61,9 @@ alerts of private repositories, `project` lets you move cards on project boards)
 settings page.
 The token is encrypted with a key from the Android Keystore and sent to GitHub only.
 
-Browser sign-in (OAuth device flow) is built in and needs a client ID. To enable it in your own
-build, register an OAuth app on GitHub with device flow turned on and set
-`tentako.githubClientId` in `gradle.properties`.
+Browser sign-in (OAuth device flow) is built in. The official builds use Tentako's own OAuth app
+(its client ID is public and set in `gradle.properties`). To use your own, register an OAuth app on
+GitHub with device flow turned on and change `tentako.githubClientId` there.
 
 Note that Markdown images load from the hosts named in the text, so those hosts can see your IP address.
 

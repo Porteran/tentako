@@ -1,0 +1,25 @@
+Categories:
+  - Development
+License: GPL-3.0-only
+AuthorName: ProfessorEngineer.Git
+SourceCode: https://github.com/ProfessorEngineergit/tentako
+IssueTracker: https://github.com/ProfessorEngineergit/tentako/issues
+Changelog: https://github.com/ProfessorEngineergit/tentako/releases
+
+AutoName: Tentako
+
+RepoType: git
+Repo: https://github.com/ProfessorEngineergit/tentako.git
+
+Builds:
+  - versionName: 1.1.2
+    versionCode: 4
+    commit: v1.1.2
+    subdir: app
+    gradle:
+      - fdroid
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.1.2
+CurrentVersionCode: 4

@@ -1,0 +1,2 @@
+• Browser sign-in now works in every build, including F-Droid
+• Clear message when GitHub cannot be reached

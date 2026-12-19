@@ -1,0 +1,2 @@
+• Die Anmeldung über den Browser funktioniert jetzt in jedem Build, auch bei F-Droid
+• Klare Meldung, wenn GitHub nicht erreichbar ist
