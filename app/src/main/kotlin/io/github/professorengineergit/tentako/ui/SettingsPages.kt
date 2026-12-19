@@ -278,7 +278,7 @@ internal fun NotificationsPage() {
             if (canPost) InfoRow(stringResource(R.string.set_status_allowed), stringResource(R.string.set_status_allowed_text))
             else NavRow(stringResource(R.string.set_status_blocked), stringResource(R.string.set_status_blocked_text)) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else context.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName))
+                else context.startActivity(appNotificationSettings(context))
             }
         }
         row("status_last") {
@@ -344,7 +344,7 @@ internal fun NotificationsPage() {
         }
         row("systemNotifications") {
             NavRow(stringResource(R.string.set_system_notifications), stringResource(R.string.set_system_notifications_summary)) {
-                context.startActivity(Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName))
+                context.startActivity(appNotificationSettings(context))
             }
         }
     }
@@ -353,14 +353,22 @@ internal fun NotificationsPage() {
 /** channels only exist after the first notification, falls back to the app's notification page */
 private fun openChannel(context: android.content.Context, group: ReasonGroup) {
     val id = "threads_" + group.name.lowercase() // same ids as background/Notifier.kt
-    val exists = NotificationManagerCompat.from(context).getNotificationChannelCompat(id) != null
+    val exists = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && NotificationManagerCompat.from(context).getNotificationChannelCompat(id) != null
     val intent = if (exists) {
         Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
             .putExtra(AndroidSettings.EXTRA_CHANNEL_ID, id)
     } else {
-        Snacks.show(Snack(R.string.set_channel_missing))
-        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Snacks.show(Snack(R.string.set_channel_missing))
+        appNotificationSettings(context)
     }
     context.startActivity(intent)
 }
+
+// notification settings page is API 26+; Android 7 gets the app info page
+private fun appNotificationSettings(context: android.content.Context): Intent =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+    }
