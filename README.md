@@ -12,7 +12,7 @@ far, so please report what breaks.
   <img src="docs/screenshots/diff.png" width="260" alt="Files changed with a review conversation">
 </p>
 
-## What works today
+## What currently works
 
 - **Inbox:** "needs you" first, swipe for done or read, long press to select several, mute,
   filters, undo, snooze, works offline, system notifications with reply and actions
