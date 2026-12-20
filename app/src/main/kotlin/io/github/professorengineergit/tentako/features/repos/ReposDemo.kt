@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.ItemState
 import io.github.professorengineergit.tentako.core.WorkItem
 
@@ -137,10 +138,10 @@ object ReposDemo {
             "v2.1.0", "Ink 2.1", "## What's new\n\n- SVG images render everywhere\n- Task lists\n\n**Full changelog**: v2.0.0...v2.1.0",
             draft = false, prerelease = false, publishedAt = ago(50), author = "coral",
             assets = listOf(Asset("ink-2.1.0.aar", 284_000, 1_203, "https://example.com/ink-2.1.0.aar"), Asset("ink-2.1.0-sources.jar", 96_000, 87, "https://example.com/ink-2.1.0-sources.jar")),
-            webUrl = "https://github.com/example/ink/releases/tag/v2.1.0",
+            webUrl = "${Hosts.web}/example/ink/releases/tag/v2.1.0",
         ),
-        Release("v2.1.0-rc1", null, "First release candidate.", draft = false, prerelease = true, publishedAt = ago(200), author = "coral", assets = emptyList(), webUrl = "https://github.com/example/ink/releases/tag/v2.1.0-rc1"),
-        Release("v2.0.0", "Ink 2.0", "A new parser.", draft = false, prerelease = false, publishedAt = ago(900), author = "drift", assets = emptyList(), webUrl = "https://github.com/example/ink/releases/tag/v2.0.0"),
+        Release("v2.1.0-rc1", null, "First release candidate.", draft = false, prerelease = true, publishedAt = ago(200), author = "coral", assets = emptyList(), webUrl = "${Hosts.web}/example/ink/releases/tag/v2.1.0-rc1"),
+        Release("v2.0.0", "Ink 2.0", "A new parser.", draft = false, prerelease = false, publishedAt = ago(900), author = "drift", assets = emptyList(), webUrl = "${Hosts.web}/example/ink/releases/tag/v2.0.0"),
     )
 
     fun people(): List<Person> = listOf(Person("coral", null, contributions = 412), Person("drift", null, contributions = 87), Person("dependabot[bot]", null, contributions = 31), Person("example", null, isOrganization = true))
@@ -164,9 +165,9 @@ object ReposDemo {
         val items: List<SearchHit> = when (scope) {
             SearchScope.REPOSITORIES -> repos.filter { hit(it.fullName + " " + it.description) }.map { SearchHit.RepoHit(it) }
             SearchScope.ISSUES -> listOf(
-                WorkItem("example/ink", 42, "Render SVG images in markdown", ItemState.OPEN, true, "coral", ago(1), 3, "https://github.com/example/ink/pull/42"),
-                WorkItem("example/reef", 17, "Swipe gestures feel too sensitive", ItemState.OPEN, false, "drift", ago(3), 5, "https://github.com/example/reef/issues/17"),
-                WorkItem("example/kelp", 31, "Crash when opening a large diff", ItemState.CLOSED, false, "coral", ago(30), 2, "https://github.com/example/kelp/issues/31"),
+                WorkItem("example/ink", 42, "Render SVG images in markdown", ItemState.OPEN, true, "coral", ago(1), 3, "${Hosts.web}/example/ink/pull/42"),
+                WorkItem("example/reef", 17, "Swipe gestures feel too sensitive", ItemState.OPEN, false, "drift", ago(3), 5, "${Hosts.web}/example/reef/issues/17"),
+                WorkItem("example/kelp", 31, "Crash when opening a large diff", ItemState.CLOSED, false, "coral", ago(30), 2, "${Hosts.web}/example/kelp/issues/31"),
             ).filter { hit(it.title) || q.isEmpty() }.ifEmpty { emptyList() }.map { SearchHit.IssueHit(it) }
             SearchScope.CODE -> listOf(
                 SearchHit.Code(CodeHit("example/ink", "src/main/kotlin/ink/Markdown.kt", "demo", listOf(Fragment("fun Markdown(content: String, tabWidth: Int = 4) {\n    val blocks = Parser(tabWidth).parse(content)", listOf(4..11))))),

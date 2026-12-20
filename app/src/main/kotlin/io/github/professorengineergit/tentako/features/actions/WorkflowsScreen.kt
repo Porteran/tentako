@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,16 +130,16 @@ fun WorkflowsScreen(repository: String, main: MainViewModel) {
     ScreenScaffold(
         title = stringResource(R.string.actions_workflows), subtitle = repository, main = main,
         actions = {
-            IconButton(onClick = { main.webLink = "https://github.com/$repository/actions" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }
+            IconButton(onClick = { main.webLink = "${Hosts.web}/$repository/actions" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             StaleBanner(state.loaded?.stale, state.loaded?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             FailedChanges(state.failed, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            PullToRefreshBox(isRefreshing = state.loading && workflows != null, onRefresh = { model.load(true) }, modifier = Modifier.fillMaxSize()) {
+            RefreshBox(isRefreshing = state.loading && workflows != null, onRefresh = { model.load(true) }, modifier = Modifier.fillMaxSize()) {
                 when {
                     workflows == null && state.problem != null -> EmptyState(TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry)) { model.load(true) }
-                    workflows == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    workflows == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     workflows.isEmpty() -> EmptyState(ActionsIcons.Workflow, stringResource(R.string.actions_no_workflows), stringResource(R.string.actions_no_workflows_text))
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         itemsIndexed(workflows, key = { _, it -> it.id }) { index, w ->

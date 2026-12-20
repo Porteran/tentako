@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -141,12 +142,12 @@ fun SearchScreen(page: RepoPage.Search, main: MainViewModel) {
                     is SearchHit.RepoHit -> RepoRow(hit.repo) { main.repos(RepoPaths.repo(hit.repo.fullName)) }
                     is SearchHit.IssueHit -> IssueRow(hit.item) { main.navigate(Route.Thread(hit.item.repository, hit.item.number, hit.item.title)) }
                     is SearchHit.Code -> CodeHitRow(hit.hit) { main.repos(RepoPaths.code(hit.hit.repo, CodeKind.BLOB, hit.hit.ref, hit.hit.path)) }
-                    is SearchHit.Commit -> SearchCommitRow(hit) { main.openLink("https://github.com/${hit.repo}/commit/${hit.commit.sha}") }
+                    is SearchHit.Commit -> SearchCommitRow(hit) { main.openLink("${Hosts.web}/${hit.repo}/commit/${hit.commit.sha}") }
                     is SearchHit.Discussion -> SearchDiscussionRow(hit.d) {
                         main.navigate(io.github.professorengineergit.tentako.features.people.PeopleFeature.screen(hit.d.repository, "discussions", hit.d.number.toString()))
                     }
                     is SearchHit.User -> PersonRow(hit.person, stringResource(if (hit.person.isOrganization) R.string.repos_organization else R.string.repos_user)) {
-                        main.openLink("https://github.com/${hit.person.login}")
+                        main.openLink("${Hosts.web}/${hit.person.login}")
                     }
                 }
             }

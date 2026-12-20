@@ -1,9 +1,13 @@
+<p align="center">
+  <img src="docs/screenshots/showcase.webp" width="420" alt="Tentako in action: pull to refresh, swipe a notification away, arrange tabs, hold to merge">
+</p>
+
 # Tentako
 
 The free and open source alternative to the GitHub mobile app: fast, no forced Copilot tab, no
 tracking, and the things people have asked GitHub for over the years.
 
-**Status: 1.1.** Writing to GitHub has had little testing with real accounts so
+**Status: 1.2.** Writing to GitHub has had little testing with real accounts so
 far, so please report what breaks.
 
 <p>
@@ -21,18 +25,23 @@ far, so please report what breaks.
   CI status, any search
 
   <img src="docs/screenshots/widgets.png" width="300" alt="Contribution graph, inbox and shortcut widgets">
-- **Inbox:** "needs you" first, swipe for done or read, long press to select several, mute,
-  filters, undo, snooze, works offline, system notifications with reply and actions
-- **Several accounts:** switch at the top of the You tab, and one inbox for all of them
+- **Inbox:** "needs you" first, swipe for done or read (the row crumbles into a coloured grid you
+  can tune), long press to select several, mute, filters, undo, snooze, works offline, system
+  notifications with reply and actions
+- **Several accounts:** switch at the top of the You tab, and one inbox for all of them.
+  GitHub Enterprise Server accounts work too (sign in with a token)
 - **Home feed:** activity of the people and repositories you follow, as its own optional tab
 - **Issues:** lists with GitHub's search syntax, a triage queue, issue forms, comments, reactions,
   labels, assignees, milestones, sub-issues and blocking, close, lock, pin, transfer
 - **Pull requests:** diff with viewed files, side by side view and expandable context, line
-  comments and suggestions, reviews, merge, auto-merge and merge queue, revert, draft and ready, create a pull request
+  comments and suggestions, saved replies, reviews, hold to merge, auto-merge and merge queue, revert, draft and
+  ready, create a pull request. The diff opens where you stopped reading
 - **Code and repositories:** browse, edit, rename, move and upload files (several in one commit),
-  branches, tags, history, blame, download as ZIP, create releases, star, watch, fork, create a repository, settings
+  branches, tags, history, blame, download as ZIP, create releases (and get the APK that fits your phone), star,
+  watch, fork, create a repository, settings
 - **Search:** repositories, issues and pull requests, code, commits, discussions and people
-- **Actions:** runs, logs, re-run, cancel, approve deployments, start workflows with inputs
+- **Actions:** runs, logs, re-run, cancel, approve deployments, start workflows with inputs, follow a
+  running run as a live notification (a Live Update on Android 16)
 - **Discussions, gists, profiles:** read and write discussions, create and edit gists and comment
   on them, edit your profile, follow people
 - **Wiki, projects, security, insights:** read wikis, move cards on project boards, see
@@ -43,7 +52,8 @@ far, so please report what breaks.
   ask Copilot for a review, open Copilot chat, see its pull requests. It never gets a tab
 - **Markdown** with SVG images, Mermaid and LaTeX; relative or exact dates
 - **Links:** github.com links open in the app (share them or allow Tentako under "Open by default")
-- **Demo mode**, so you can look around without an account
+- **Demo mode** with made-up data, and a **guest mode** for public repositories without an account
+  (GitHub allows 60 requests an hour without one)
 
 Everything that changes something on GitHub can be undone for a few seconds and is sent once,
 even if you close the app.

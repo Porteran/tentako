@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.data
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.Comment
 import io.github.professorengineergit.tentako.core.ContributionCalendar
 import io.github.professorengineergit.tentako.core.ContributionDay
@@ -22,7 +23,7 @@ object Demo {
         Notification(
             id.toString(), repo, title, kind, reason, unread, ago(hours),
             if (kind == SubjectKind.ISSUE || kind == SubjectKind.PULL_REQUEST) id else null,
-            "https://github.com/$repo",
+            "${Hosts.web}/$repo",
         )
 
     fun notifications() = listOf(
@@ -49,12 +50,12 @@ object Demo {
             Comment("drift", "Looks good. Can you add a test for **wide** images?", ago(4)),
             Comment("coral", "Done:\n\n```kotlin\nassertEquals(320, image.width)\n```", ago(1)),
         ),
-        webUrl = "https://github.com/$repository",
+        webUrl = "${Hosts.web}/$repository",
     )
 
     fun work(query: String): List<WorkItem> {
         fun w(n: Int, repo: String, title: String, state: ItemState, pr: Boolean, hours: Int) =
-            WorkItem(repo, n, title, state, pr, "coral", ago(hours), n % 5, "https://github.com/$repo")
+            WorkItem(repo, n, title, state, pr, "coral", ago(hours), n % 5, "${Hosts.web}/$repo")
         return when {
             "review-requested" in query -> listOf(
                 w(42, "example/ink", "Render SVG images in markdown", ItemState.OPEN, true, 1),

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -27,7 +28,7 @@ data class RepoSummary(
     val isArchived: Boolean = false,
     val updatedAt: Long? = null,
 ) {
-    val url get() = "https://github.com/$fullName"
+    val url get() = "${Hosts.web}/$fullName"
 }
 
 data class PinnedItem(
@@ -65,7 +66,7 @@ data class Profile(
     val repositoryCount: Int = 0,
     val createdAt: Long? = null,
 ) {
-    val url get() = if (isOrganization) "https://github.com/orgs/$login" else "https://github.com/$login"
+    val url get() = if (isOrganization) "${Hosts.web}/orgs/$login" else "${Hosts.web}/$login"
 }
 
 data class GistFile(
@@ -155,7 +156,7 @@ data class Discussion(
     val poll: Poll?,
     val labels: List<Pair<String, String>> = emptyList(),
 ) {
-    val url get() = "https://github.com/$repository/discussions/$number"
+    val url get() = "${Hosts.web}/$repository/discussions/$number"
 }
 
 /** lenient: a missing field never breaks a screen */
@@ -228,7 +229,7 @@ object PeopleParse {
         } else {
             val name = node.at("nameWithOwner").s() ?: return null
             PinnedItem(
-                name, node.at("description").s(), node.at("url").s() ?: "https://github.com/$name",
+                name, node.at("description").s(), node.at("url").s() ?: "${Hosts.web}/$name",
                 node.at("primaryLanguage", "name").s(), node.at("primaryLanguage", "color").s(), node.at("stargazerCount").i(), false,
             )
         }

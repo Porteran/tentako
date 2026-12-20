@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +44,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,7 +107,7 @@ fun RunsScreen(repository: String, initialFilter: String?, workflowFile: String?
             IconButton(onClick = { main.navigate(Route.Screen(ActionsFeature.id, ActionsLinks.workflows(repository))) }) {
                 Icon(ActionsIcons.Workflow, stringResource(R.string.actions_workflows))
             }
-            IconButton(onClick = { main.webLink = "https://github.com/$repository/actions" }) {
+            IconButton(onClick = { main.webLink = "${Hosts.web}/$repository/actions" }) {
                 Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web))
             }
             Box {
@@ -155,9 +157,9 @@ private fun RunsList(state: RunsState, model: RunsViewModel, modifier: Modifier,
         StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         FailedChanges(state.failed, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (state.anyRunning) AutoRefreshRow(state.autoRefresh, model::setAutoRefresh)
-        PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
+        RefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
             when {
-                !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 state.runs.isEmpty() && state.problem != null -> EmptyState(
                     TentakoIcons.CloudOff, state.problem.message(), action = stringResource(R.string.retry),
                 ) { model.load(refresh = true) }

@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -35,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -78,10 +80,10 @@ val ReadableWidth: Dp = 840.dp
 fun <T> Loadable(model: LoadModel<T>, modifier: Modifier = Modifier, onWeb: (() -> Unit)? = null, content: @Composable (T) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val loaded = state.loaded
-    PullToRefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = { model.load(true) }, modifier = modifier.fillMaxSize()) {
+    RefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = { model.load(true) }, modifier = modifier.fillMaxSize()) {
         when {
             loaded == null && state.problem != null -> ProblemState(state.problem!!, onWeb) { model.load(true) }
-            loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
             else -> Column(Modifier.fillMaxSize()) {
                 StaleBanner(loaded.stale, loaded.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 content(loaded.value)
@@ -123,10 +125,10 @@ fun <T> PagedList(
         }
     }
     LaunchedEffect(nearEnd, state.items.size, state.end) { if (nearEnd && state.loadedOnce && !state.end) model.more() }
-    PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce && state.items.isNotEmpty(), onRefresh = { model.refresh() }, modifier = modifier.fillMaxSize()) {
+    RefreshBox(isRefreshing = state.loading && state.loadedOnce && state.items.isNotEmpty(), onRefresh = { model.refresh() }, modifier = modifier.fillMaxSize()) {
         when {
             !state.loadedOnce && state.problem != null -> ProblemState(state.problem!!, onWeb) { model.retry() }
-            !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
             else -> LazyColumn(Modifier.fillMaxSize(), state = listState, horizontalAlignment = Alignment.CenterHorizontally) {
                 item { StaleBanner(state.stale, state.fetchedAt, Modifier.widthIn(max = ReadableWidth).padding(horizontal = 16.dp, vertical = 4.dp)) }
                 header()
@@ -175,7 +177,7 @@ fun imagesAllowed(): Boolean {
 @Composable
 fun Avatar(login: String, url: String?, size: Dp = 32.dp, square: Boolean = false) {
     val shape = if (square) RoundedCornerShape(size / 4) else CircleShape
-    val source = url ?: "https://github.com/${login.substringBefore('/').substringBefore('[')}.png?size=${(size.value * 2).toInt()}"
+    val source = url ?: "${Hosts.web}/${login.substringBefore('/').substringBefore('[')}.png?size=${(size.value * 2).toInt()}"
     Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         Text(login.take(1).uppercase(Locale.ROOT), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (imagesAllowed() && !AppGraph.session.demo) AsyncImage(model = source, contentDescription = null, modifier = Modifier.size(size))

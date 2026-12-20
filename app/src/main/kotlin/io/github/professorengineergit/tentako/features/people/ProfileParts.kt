@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +98,7 @@ private fun Facts(p: Profile, main: MainViewModel) {
     val facts = buildList<Triple<ImageVector, String, String?>> {
         p.company?.let { c ->
             val org = c.removePrefix("@").takeIf { c.startsWith("@") && PeopleRoutes.isLogin(it) }
-            add(Triple(Icons.Outlined.Home, c, org?.let { "https://github.com/$it" }))
+            add(Triple(Icons.Outlined.Home, c, org?.let { "${Hosts.web}/$it" }))
         }
         p.location?.let { add(Triple(Icons.Outlined.LocationOn, it, null)) }
         p.websiteUrl?.let { add(Triple(TentakoIcons.OpenInNew, it.removePrefix("https://").removePrefix("http://"), if (it.contains("://")) it else "https://$it")) }

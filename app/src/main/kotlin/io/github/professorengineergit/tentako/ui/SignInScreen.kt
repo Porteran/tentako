@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -50,7 +53,16 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier, adding: Boo
         if (code != null) {
             Text(stringResource(R.string.enter_code))
             SelectionContainer { Text(code.userCode, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
-            Button(onClick = { main.webLink = code.verificationUri }) { Text(stringResource(R.string.open_github)) }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Button(onClick = {
+                // GitHub's page wants the code typed in, so have it ready on the clipboard
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("GitHub code", code.userCode))
+                if (android.os.Build.VERSION.SDK_INT < 33) {
+                    android.widget.Toast.makeText(context, R.string.signin_code_copied, android.widget.Toast.LENGTH_SHORT).show()
+                }
+                main.webLink = code.verificationUri
+            }) { Text(stringResource(R.string.open_github)) }
             LoadingIndicator()
             TextButton(onClick = main::cancelSignIn) { Text(stringResource(R.string.cancel)) }
             return@Column
@@ -77,17 +89,41 @@ fun SignInScreen(main: MainViewModel, modifier: Modifier = Modifier, adding: Boo
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // GitHub Enterprise Server: token only, browser sign-in needs an app registered on that server
+            var enterprise by remember { mutableStateOf(false) }
+            var server by remember { mutableStateOf("") }
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .toggleable(enterprise, role = androidx.compose.ui.semantics.Role.Switch) { enterprise = it }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.signin_enterprise), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(enterprise, null)
+            }
+            if (enterprise) TextField(
+                shape = MaterialTheme.shapes.extraLarge, colors = softFieldColors(),
+                value = server, onValueChange = { server = it },
+                label = { Text(stringResource(R.string.signin_enterprise_server)) },
+                supportingText = { Text(stringResource(R.string.signin_enterprise_help)) },
+                isError = server.isNotBlank() && io.github.professorengineergit.tentako.core.Hosts.normalize(server) == null,
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
             FilledTonalButton(
-                onClick = { main.useToken(token) },
+                onClick = { main.useToken(token, server.takeIf { enterprise }) },
                 enabled = token.isNotBlank() && !main.signingIn,
                 modifier = Modifier.align(Alignment.End),
             ) { Text(stringResource(R.string.use_token)) }
-            FilledTonalButton(onClick = { main.webLink = NEW_TOKEN }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_token)) }
+            FilledTonalButton(onClick = {
+                val base = io.github.professorengineergit.tentako.core.Hosts.normalize(server.takeIf { enterprise }) ?: Hosts.web
+                main.webLink = base + NEW_TOKEN_PATH
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_token)) }
         }
         if (main.signingIn) LoadingIndicator()
         main.signInError?.let { Text(it.message(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
         if (!adding) TextButton(onClick = main::startDemo) { Text(stringResource(R.string.try_demo)) }
+        if (!adding) TextButton(onClick = main::startGuest) { Text(stringResource(R.string.guest_browse)) }
     }
 }
 
-private const val NEW_TOKEN = "https://github.com/settings/tokens/new?description=Tentako&scopes=notifications,repo,read:org,user,gist,workflow,security_events,project"
+private const val NEW_TOKEN_PATH = "/settings/tokens/new?description=Tentako&scopes=notifications,repo,read:org,user,gist,workflow,security_events,project"

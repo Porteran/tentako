@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -288,7 +289,7 @@ internal fun AccountPage(main: MainViewModel) {
                     Text(stringResource(R.string.sign_out_drafts))
                     if (session == Session.Kind.ACCOUNT) {
                         Text(stringResource(R.string.sign_out_token))
-                        TextButton(onClick = { main.webLink = "https://github.com/settings/tokens" }) { Text(stringResource(R.string.sign_out_revoke)) }
+                        TextButton(onClick = { main.webLink = "${Hosts.web}/settings/tokens" }) { Text(stringResource(R.string.sign_out_revoke)) }
                     }
                 }
             },

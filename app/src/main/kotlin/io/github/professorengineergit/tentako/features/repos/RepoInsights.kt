@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +120,7 @@ object InsightsSource {
         val now = System.currentTimeMillis()
         if (AppGraph.session.demo) {
             return Loaded(SecurityAlerts(
-                listOf(SecurityAlert(SecurityAlert.Kind.DEPENDENCY, "Regular expression denial of service in markdown-it", "markdown-it · npm", "medium", "https://github.com", now - 86_400_000L * 3)),
+                listOf(SecurityAlert(SecurityAlert.Kind.DEPENDENCY, "Regular expression denial of service in markdown-it", "markdown-it · npm", "medium", Hosts.web, now - 86_400_000L * 3)),
                 emptyList(), null,
             ), now, null)
         }
@@ -170,7 +171,7 @@ object InsightsSource {
 @Composable
 fun SecurityScreen(repo: String, main: MainViewModel) {
     val model: LoadModel<SecurityAlerts> = viewModel(key = "repos:security:$repo") { LoadModel { InsightsSource.security(repo, it) } }
-    val web = "https://github.com/$repo/security"
+    val web = "${Hosts.web}/$repo/security"
     ScreenScaffold(
         stringResource(R.string.repos_security), main, subtitle = repo,
         actions = { IconButton(onClick = { main.webLink = web }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
@@ -231,7 +232,7 @@ private fun SeverityChip(severity: String) {
 @Composable
 fun InsightsScreen(repo: String, main: MainViewModel) {
     val model: LoadModel<RepoInsightsData> = viewModel(key = "repos:insights:$repo") { LoadModel { InsightsSource.insights(repo, it) } }
-    val web = "https://github.com/$repo/pulse"
+    val web = "${Hosts.web}/$repo/pulse"
     ScreenScaffold(
         stringResource(R.string.repos_insights), main, subtitle = repo,
         actions = { IconButton(onClick = { main.webLink = web }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
@@ -268,7 +269,7 @@ fun InsightsScreen(repo: String, main: MainViewModel) {
                     GroupCard {
                         val top = data.contributors.first().second.coerceAtLeast(1)
                         data.contributors.forEach { (login, commits) ->
-                            Row(Modifier.fillMaxWidth().clickable { main.openLink("https://github.com/$login") }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clickable { main.openLink("${Hosts.web}/$login") }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Avatar(login, "https://avatars.githubusercontent.com/$login?s=64", 28.dp)
                                 Text(login, Modifier.padding(start = 12.dp).width(110.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val primary = MaterialTheme.colorScheme.primary

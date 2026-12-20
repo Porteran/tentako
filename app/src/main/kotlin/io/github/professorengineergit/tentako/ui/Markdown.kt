@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -241,21 +241,35 @@ private object CssPixelImages : ImageTransformer by Coil3ImageTransformerImpl {
     override fun transform(link: String): ImageData? {
         val data = Coil3ImageTransformerImpl.transform(link) ?: return null
         val haptics = LocalHapticFeedback.current
-        return data.copy(modifier = data.modifier.pointerInput(link) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                // leave taps alone so a link around the image still opens
-                val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() }
-                if (up == null) {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    LinkMenu.show(link)
-                    do {
-                        val event = awaitPointerEvent()
-                        event.changes.forEach { it.consume() }
-                    } while (event.changes.any { it.pressed })
-                }
-            }
+        return data.copy(modifier = data.modifier.longPressOnly {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            LinkMenu.show(link)
         })
+    }
+}
+
+/**
+ * Long press without touching taps, so a link around the image still opens. A finger that moves
+ * past the touch slop or gets taken by a scroll is not a long press (issue #5)
+ */
+internal fun Modifier.longPressOnly(onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                // final pass, so a parent scroll has already consumed the move
+                val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+            }
+            true
+        }
+        if (ended == null) {
+            onLongPress()
+            do {
+                val event = awaitPointerEvent()
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        }
     }
 }
 

@@ -1,0 +1,11 @@
+• Hold to merge, with a few seconds to undo
+• Merged and closed threads show their mark
+• Swipes and pull to refresh crumble into a coloured grid
+• Follow a running Actions run live (Live Update on Android 16)
+• Saved replies, also from your GitHub account
+• Diffs open where you stopped reading
+• Releases point out the APK for your phone
+• Public repos without an account
+• GitHub Enterprise Server (token)
+• Clearer sign-in errors
+• Android 7 and newer

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 /** demo data, never talks to GitHub */
 object PeopleDemo {
     private const val HOUR = 3_600_000L
@@ -11,7 +12,7 @@ object PeopleDemo {
     fun feed(path: String): List<FeedEvent> {
         var n = 0
         fun e(kind: FeedKind, actor: String, repo: String, hours: Int, number: Int? = null, title: String? = null, target: String? = null, excerpt: String? = null, count: Int = 0) =
-            FeedEvent("demo-${n++}", kind, actor, null, repo, ago(hours), "https://github.com/$repo" + (number?.let { "/issues/$it" } ?: ""), number, title, target, excerpt, count)
+            FeedEvent("demo-${n++}", kind, actor, null, repo, ago(hours), "${Hosts.web}/$repo" + (number?.let { "/issues/$it" } ?: ""), number, title, target, excerpt, count)
         if (!path.endsWith("received_events")) return listOf(
             e(FeedKind.PUSHED, ME, "you/tidepool", 1, target = "main", excerpt = "Sync lists through plain text files", count = 3),
             e(FeedKind.OPENED_PULL, ME, "example/ink", 3, 42, "Render SVG images in markdown"),
@@ -96,8 +97,8 @@ object PeopleDemo {
         isViewer = true,
         organizations = orgs,
         pinned = listOf(
-            PinnedItem("you/tidepool", "A calm task list that syncs through plain text files.", "https://github.com/you/tidepool", "Kotlin", "#A97BFF", 128, false),
-            PinnedItem("example/ink", "Markdown rendering for Compose.", "https://github.com/example/ink", "Kotlin", "#A97BFF", 2140, false),
+            PinnedItem("you/tidepool", "A calm task list that syncs through plain text files.", "${Hosts.web}/you/tidepool", "Kotlin", "#A97BFF", 128, false),
+            PinnedItem("example/ink", "Markdown rendering for Compose.", "${Hosts.web}/example/ink", "Kotlin", "#A97BFF", 2140, false),
             PinnedItem("retry.kt", "Retry with backoff in 20 lines", "https://gist.github.com/you/aa11bb22cc33dd44ee55", "Kotlin", "#A97BFF", 12, true),
         ),
         popular = repos.take(3),
@@ -112,7 +113,7 @@ object PeopleDemo {
             Profile(
                 login = login, name = org.name, avatarUrl = null, bio = org.description, location = "The ocean",
                 websiteUrl = "https://example.org", isOrganization = true,
-                pinned = listOf(PinnedItem("$login/ink", "Markdown rendering for Compose.", "https://github.com/$login/ink", "Kotlin", "#A97BFF", 2140, false)),
+                pinned = listOf(PinnedItem("$login/ink", "Markdown rendering for Compose.", "${Hosts.web}/$login/ink", "Kotlin", "#A97BFF", 2140, false)),
                 popular = repos.filter { !it.isPrivate }.take(4).map { it.copy(fullName = "$login/" + it.fullName.substringAfter('/')) },
                 repositoryCount = 42,
             )

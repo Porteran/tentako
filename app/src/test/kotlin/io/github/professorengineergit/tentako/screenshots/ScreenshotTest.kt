@@ -140,6 +140,60 @@ class ScreenshotTest {
         }
     }
 
+    // a notification half way, then past the point where letting go does it
+    @Test fun swiping() {
+        compose.mainClock.autoAdvance = false
+        AppGraph.session.startDemo()
+        Onboarding.finishWelcome()
+        Onboarding.finishSetup()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            settle()
+            val row = compose.onAllNodes(hasText("Swipe gestures", substring = true))[0]
+            row.performTouchInput { down(Offset(width * 0.85f, centerY)); repeat(8) { moveBy(Offset(-width * 0.028f, 0f)); advanceEventTime(16) } }
+            settle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/swipe-half.png")
+            row.performTouchInput { repeat(10) { moveBy(Offset(-width * 0.03f, 0f)); advanceEventTime(16) } }
+            settle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/swipe-armed.png")
+            row.performTouchInput { cancel() }
+        }
+    }
+
+    // sign-in with the enterprise switch on, then browsing as a guest
+    @Test fun signInAndGuest() {
+        compose.mainClock.autoAdvance = false
+        Onboarding.finishWelcome()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            settle()
+            compose.onAllNodes(hasText("GitHub Enterprise Server"))[0].performClick()
+            settle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/signin.png")
+            AppGraph.session.startGuest()
+            settle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/guest.png")
+            AppGraph.session.leaveGuest()
+        }
+    }
+
+    // pull to refresh: the octopus gathers out of particles as you pull
+    @Test fun pulling() {
+        compose.mainClock.autoAdvance = false
+        AppGraph.session.startDemo()
+        Onboarding.finishWelcome()
+        Onboarding.finishSetup()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            settle()
+            val row = compose.onAllNodes(hasText("Swipe gestures", substring = true))[0]
+            row.performTouchInput { down(Offset(width * 0.5f, 10f)); repeat(10) { moveBy(Offset(0f, 22f)); advanceEventTime(16) } }
+            repeat(6) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/pull-half.png")
+            row.performTouchInput { repeat(10) { moveBy(Offset(0f, 30f)); advanceEventTime(16) } }
+            repeat(30) { compose.mainClock.advanceTimeBy(16) }
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/dark/pull-full.png")
+            row.performTouchInput { cancel() }
+        }
+    }
+
     // long press on the tab bar to arrange, drag a tab down from the tray into the bar
     @Test fun arranging() {
         compose.mainClock.autoAdvance = false

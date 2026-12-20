@@ -23,7 +23,7 @@ object GitHubLinks {
     fun route(url: String): Destination {
         val web = Destination.Web(url)
         val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return web
-        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf("github.com", "www.github.com")) return web
+        if (uri.scheme != "https" || uri.host?.lowercase().let { h -> h !in setOf("github.com", "www.github.com") && !(Hosts.enterprise && h == Hosts.webHost) }) return web
         val parts = uri.rawPath.orEmpty().split('/').filter { it.isNotEmpty() }
         if (parts.size != 4 || parts[2] !in setOf("issues", "pull")) return web
         val number = parts[3].toIntOrNull() ?: return web

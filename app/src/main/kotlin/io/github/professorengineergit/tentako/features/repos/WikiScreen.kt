@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,7 @@ data class WikiPage(val markdown: String, val sidebar: String)
 object Wiki {
     fun slug(page: String) = page.trim().replace(' ', '-')
     fun title(page: String) = page.replace('-', ' ')
-    fun web(repo: String, page: String?) = "https://github.com/$repo/wiki" + (page?.let { "/" + slug(it) } ?: "")
+    fun web(repo: String, page: String?) = "${Hosts.web}/$repo/wiki" + (page?.let { "/" + slug(it) } ?: "")
     private fun raw(repo: String, file: String) = "https://raw.githubusercontent.com/wiki/$repo/$file"
 
     private val wikiLink = Regex("""\[\[([^\]|]+)(?:\|([^\]]+))?]]""")

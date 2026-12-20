@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Context
 import io.github.professorengineergit.tentako.core.ContributionCalendar
 import io.github.professorengineergit.tentako.core.Notification
@@ -85,7 +86,7 @@ data class InboxItem(
 
         // open natively when it's an issue/PR
         private fun threadUrl(n: Notification): String {
-            val base = "https://github.com/${n.repository}"
+            val base = "${Hosts.web}/${n.repository}"
             return when {
                 n.kind == SubjectKind.PULL_REQUEST && n.number != null -> "$base/pull/${n.number}"
                 n.kind == SubjectKind.ISSUE && n.number != null -> "$base/issues/${n.number}"
@@ -122,7 +123,7 @@ data class ReviewItem(val repository: String, val number: Int, val title: String
     companion object {
         fun of(w: WorkItem) = ReviewItem(
             w.repository, w.number, w.title, w.state == ItemState.DRAFT,
-            "https://github.com/${w.repository}/pull/${w.number}",
+            "${Hosts.web}/${w.repository}/pull/${w.number}",
         )
     }
 }

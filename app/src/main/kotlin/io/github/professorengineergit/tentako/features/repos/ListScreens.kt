@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,8 +88,8 @@ fun CommitsScreen(repo: String, ref: String, path: String, main: MainViewModel) 
         stringResource(R.string.repos_commits), main, subtitle = listOf(repo, ref, path).filter { it.isNotEmpty() }.joinToString(" · "),
         actions = { IconButton(onClick = { refSheet = true }) { Icon(RepoIcons.Branch, stringResource(R.string.repos_switch_ref)) } },
     ) { padding ->
-        PagedList(model, stringResource(R.string.repos_none_yet), Modifier.padding(padding), key = { it.sha }, onWeb = { main.webLink = "https://github.com/$repo/commits" }) { c ->
-            Row(Modifier.fillMaxWidth().clickable { main.openLink("https://github.com/$repo/commit/${c.sha}") }.rowPadding()) {
+        PagedList(model, stringResource(R.string.repos_none_yet), Modifier.padding(padding), key = { it.sha }, onWeb = { main.webLink = "${Hosts.web}/$repo/commits" }) { c ->
+            Row(Modifier.fillMaxWidth().clickable { main.openLink("${Hosts.web}/$repo/commit/${c.sha}") }.rowPadding()) {
                 Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -127,11 +128,11 @@ fun PullsScreen(repo: String, main: MainViewModel) {
                     "popularity" to R.string.repos_sort_comments, "long-running" to R.string.repos_sort_long_running,
                 ).forEach { (value, label) -> ReposMenuItem(label, checked = sort == value) { sort = value; menu = false } }
             }
-            IconButton(onClick = { main.webLink = "https://github.com/$repo/pulls" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }
+            IconButton(onClick = { main.webLink = "${Hosts.web}/$repo/pulls" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { main.openLink("https://github.com/$repo/compare") },
+                onClick = { main.openLink("${Hosts.web}/$repo/compare") },
                 icon = { Icon(TentakoIcons.PullRequest, null) },
                 text = { Text(stringResource(R.string.repos_new_pull)) },
             )
@@ -143,8 +144,8 @@ fun PullsScreen(repo: String, main: MainViewModel) {
                     FilterChip(selected = state == value, onClick = { state = value }, label = { Text(stringResource(label)) })
                 }
             }
-            PagedList(model, stringResource(R.string.repos_no_pulls), key = { it.number }, onWeb = { main.webLink = "https://github.com/$repo/pulls" }) { pr ->
-                IssueRow(WorkItem(repo, pr.number, pr.title, pr.state, true, pr.author, pr.updatedAt, 0, "https://github.com/$repo/pull/${pr.number}")) {
+            PagedList(model, stringResource(R.string.repos_no_pulls), key = { it.number }, onWeb = { main.webLink = "${Hosts.web}/$repo/pulls" }) { pr ->
+                IssueRow(WorkItem(repo, pr.number, pr.title, pr.state, true, pr.author, pr.updatedAt, 0, "${Hosts.web}/$repo/pull/${pr.number}")) {
                     main.navigate(Route.Thread(repo, pr.number, pr.title))
                 }
             }
@@ -163,7 +164,7 @@ fun ReleasesScreen(repo: String, main: MainViewModel) {
     io.github.professorengineergit.tentako.features.people.OnSent("repos:release-new:$repo") { model.refresh() }
     ScreenScaffold(
         stringResource(R.string.repos_releases), main, subtitle = repo,
-        actions = { IconButton(onClick = { main.webLink = "https://github.com/$repo/releases" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
+        actions = { IconButton(onClick = { main.webLink = "${Hosts.web}/$repo/releases" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
         floatingActionButton = {
             if (canPush) {
                 ExtendedFloatingActionButton(
@@ -174,7 +175,7 @@ fun ReleasesScreen(repo: String, main: MainViewModel) {
             }
         },
     ) { padding ->
-        PagedList(model, stringResource(R.string.repos_no_releases), Modifier.padding(padding), key = { it.tag }, onWeb = { main.webLink = "https://github.com/$repo/releases" }) { release ->
+        PagedList(model, stringResource(R.string.repos_no_releases), Modifier.padding(padding), key = { it.tag }, onWeb = { main.webLink = "${Hosts.web}/$repo/releases" }) { release ->
             Row(Modifier.fillMaxWidth().clickable { main.repos(RepoPaths.release(repo, release.tag)) }.rowPadding()) {
                 Icon(TentakoIcons.Release, null, Modifier.padding(top = 2.dp).size(20.dp), tint = if (release.tag == latest) LocalStateColors.current.open else MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(14.dp))
@@ -222,7 +223,7 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
             }
         },
     ) { padding ->
-        Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = "https://github.com/$repo/releases" }) { r ->
+        Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = "${Hosts.web}/$repo/releases" }) { r ->
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -240,10 +241,34 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
                 }
                 item { Box(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) { io.github.professorengineergit.tentako.ui.SectionHeader(stringResource(R.string.repos_assets)) } }
                 val sources = listOf(
-                    Asset(zipName, -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.zip"),
-                    Asset(tarName, -1, -1, "https://github.com/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.tar.gz"),
+                    Asset(zipName, -1, -1, "${Hosts.web}/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.zip"),
+                    Asset(tarName, -1, -1, "${Hosts.web}/$repo/archive/refs/tags/${RepoPaths.encodePath(r.tag)}.tar.gz"),
                 )
                 val all = r.assets + sources
+                val abis = android.os.Build.SUPPORTED_ABIS.toList()
+                ApkPicker.best(r.assets, { it.name }, abis)?.let { pick ->
+                    item(key = "apk-pick") {
+                        Box(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) {
+                            androidx.compose.material3.Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer, shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            ) {
+                                Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.repos_apk_for_device, abis.first()), style = MaterialTheme.typography.labelLarge)
+                                        Text(pick.name, style = MaterialTheme.typography.titleSmall)
+                                        if (pick.size >= 0) Text(fileSize(context, pick.size), style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    androidx.compose.material3.Button(onClick = { download = pick }) {
+                                        Icon(RepoIcons.Download, null, Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(stringResource(R.string.repos_apk_get))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 itemsIndexed(all, key = { _, it -> it.url }) { index, asset ->
                     Listed(index, all.size) {
                         Row(Modifier.fillMaxWidth().clickable { download = asset }.rowPadding(), verticalAlignment = Alignment.CenterVertically) {
@@ -251,6 +276,11 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(asset.name, style = MaterialTheme.typography.bodyLarge)
+                                val abi = if (ApkPicker.isApk(asset.name)) ApkPicker.abiOf(asset.name) else null
+                                if (abi != null && abi !in abis) Text(
+                                    stringResource(R.string.repos_apk_other_abi, abi), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                                 if (asset.size >= 0) {
                                     Text(
                                         "${fileSize(context, asset.size)} · ${pluralStringResource(R.plurals.repos_downloads, asset.downloads, asset.downloads)}",
@@ -328,7 +358,7 @@ fun BranchesScreen(repo: String, tags: Boolean, main: MainViewModel) {
                 BranchRow(b.name, isDefault, b.protected, note = null, menu = { close ->
                     ReposMenuItem(R.string.repos_compare) {
                         close()
-                        main.openLink("https://github.com/$repo/compare/${RepoPaths.encodePath(info?.defaultBranch ?: "main")}...${RepoPaths.encodePath(b.name)}")
+                        main.openLink("${Hosts.web}/$repo/compare/${RepoPaths.encodePath(info?.defaultBranch ?: "main")}...${RepoPaths.encodePath(b.name)}")
                     }
                     ReposMenuItem(R.string.repos_commits) { close(); main.repos(RepoPaths.code(repo, CodeKind.COMMITS, b.name)) }
                     if (canPush && !isDefault && !b.protected) ReposMenuItem(R.string.repos_delete_branch) { close(); delete = b.name }
@@ -431,7 +461,7 @@ fun PeopleScreen(repo: String, section: RepoSection, main: MainViewModel) {
                 else -> null
             }
             PersonRow(person, detail) {
-                if (section == RepoSection.FORKS) main.repos(RepoPaths.repo(person.login)) else main.openLink("https://github.com/${person.login}")
+                if (section == RepoSection.FORKS) main.repos(RepoPaths.repo(person.login)) else main.openLink("${Hosts.web}/${person.login}")
             }
         }
     }

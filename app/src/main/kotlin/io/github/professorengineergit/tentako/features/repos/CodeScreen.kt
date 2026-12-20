@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,7 @@ fun ResolveScreen(page: RepoPage.Code, main: MainViewModel) {
         ScreenScaffold(page.segments.lastOrNull() ?: page.repo, main, subtitle = page.repo) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 val problem = state.problem
-                if (problem != null) ProblemState(problem, { main.webLink = "https://github.com/${page.repo}" }) { model.load(true) } else LoadingIndicator()
+                if (problem != null) ProblemState(problem, { main.webLink = "${Hosts.web}/${page.repo}" }) { model.load(true) } else LoadingIndicator()
             }
         }
         return

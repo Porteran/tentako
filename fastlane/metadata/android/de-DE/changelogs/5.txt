@@ -1,0 +1,11 @@
+• Zum Mergen halten, mit Sekunden zum Rückgängigmachen
+• Gemergte und geschlossene Threads zeigen ihr Zeichen
+• Wischen und Aktualisieren zerfallen in ein farbiges Raster
+• Laufende Actions live verfolgen (ab Android 16)
+• Gespeicherte Antworten, auch aus deinem GitHub-Konto
+• Diffs öffnen dort, wo du aufgehört hast
+• Releases zeigen die passende APK
+• Öffentliche Repos ohne Konto
+• GitHub Enterprise Server (Token)
+• Klarere Fehler bei der Anmeldung
+• Ab Android 7

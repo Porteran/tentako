@@ -386,4 +386,7 @@
     <string name="repos_projects_draft">Entwurf</string>
     <string name="repos_projects_move">Verschieben nach</string>
     <string name="repos_projects_move_failed">Karte konnte nicht verschoben werden</string>
+    <string name="repos_apk_for_device">Passt zu deinem Handy (%1$s)</string>
+    <string name="repos_apk_get">Laden</string>
+    <string name="repos_apk_other_abi">Für %1$s, nicht für dieses Handy</string>
 </resources>

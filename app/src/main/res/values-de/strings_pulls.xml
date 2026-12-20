@@ -294,4 +294,10 @@
     <string name="pulls_revert_text">GitHub öffnet einen neuen Pull Request in %1$s, der diese Änderungen zurücknimmt. Erst wenn er gemergt wird, ändert sich etwas.</string>
     <string name="pulls_snack_reverting">Revert-Pull-Request wird geöffnet …</string>
     <string name="pulls_file_types">Dateitypen (tippen zum Ausblenden)</string>
+    <string name="pulls_hold_to">Halten: %1$s</string>
+    <string name="pulls_hold_keep">Weiter halten …</string>
+    <string name="pulls_hold_done">Gemergt</string>
+    <string name="pulls_hold_hint">Knopf gedrückt halten. Früher loslassen bricht ab, und nach dem Mergen bleiben noch ein paar Sekunden zum Rückgängigmachen.</string>
+    <string name="pulls_resumed_at">Weiter, wo du warst: %1$s</string>
+    <string name="pulls_resumed_top">Nach oben</string>
 </resources>

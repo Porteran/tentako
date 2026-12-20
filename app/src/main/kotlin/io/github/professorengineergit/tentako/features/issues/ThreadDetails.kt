@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -101,7 +102,7 @@ fun ThreadDetails(thread: Thread, main: MainViewModel) {
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     meta.assignees.forEach { person ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("https://github.com/${person.login}") }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("${Hosts.web}/${person.login}") }) {
                             Avatar(person, 22.dp)
                             Text(person.login, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
                         }
@@ -129,7 +130,7 @@ fun ThreadDetails(thread: Thread, main: MainViewModel) {
             val m = meta.milestone
             if (m == null) Empty(R.string.issues_no_milestone)
             else Column {
-                Text(m.title, modifier = Modifier.clickable { main.webLink = "https://github.com/$repository/milestone/${m.number}" })
+                Text(m.title, modifier = Modifier.clickable { main.webLink = "${Hosts.web}/$repository/milestone/${m.number}" })
                 m.dueOn?.let { due ->
                     Text(
                         stringResource(R.string.issues_due, DateFormat.getDateInstance().format(Date(due))),

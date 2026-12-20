@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -102,7 +103,7 @@ object BlameSource {
 }
 
 /** age bar on the left: warm = recent, cool = old, like github.com */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BlameView(repo: String, ref: String, path: String, lines: List<String>, main: MainViewModel, onDismiss: () -> Unit) {
     var ranges by remember { mutableStateOf<List<BlameRange>?>(null) }
@@ -135,7 +136,7 @@ fun BlameView(repo: String, ref: String, path: String, lines: List<String>, main
                     TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
                 }
                 loaded == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.CircularProgressIndicator()
+                    androidx.compose.material3.LoadingIndicator()
                 }
                 else -> {
                     val scroll = rememberScrollState()
@@ -144,7 +145,7 @@ fun BlameView(repo: String, ref: String, path: String, lines: List<String>, main
                     }
                     LazyColumn(Modifier.fillMaxSize().padding(padding)) {
                         items(blocks, key = { it.first.start }) { (range, code) ->
-                            BlameBlock(range, code, scroll) { main.openLink("https://github.com/$repo/commit/${range.sha}"); onDismiss() }
+                            BlameBlock(range, code, scroll) { main.openLink("${Hosts.web}/$repo/commit/${range.sha}"); onDismiss() }
                         }
                     }
                 }

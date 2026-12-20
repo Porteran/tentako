@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -89,11 +89,11 @@ fun TimelineScreen(repository: String, number: Int, main: MainViewModel) {
                 )
             }
             StaleBanner(loaded?.stale, loaded?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            PullToRefreshBox(isRefreshing = loading && loaded != null, onRefresh = { attempt++ }, modifier = Modifier.fillMaxSize()) {
+            RefreshBox(isRefreshing = loading && loaded != null, onRefresh = { attempt++ }, modifier = Modifier.fillMaxSize()) {
                 val events = loaded?.value?.filter { (comments || it.kind != "commented") && (prefs.minorEvents || !it.minor) }
                 when {
                     events == null && problem != null -> EmptyState(TentakoIcons.CloudOff, problem!!.message(), action = stringResource(R.string.retry)) { attempt++ }
-                    events == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    events == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     events.isEmpty() -> EmptyState(IssueIcons.Timeline, stringResource(R.string.issues_timeline_empty))
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
                         items(events) { event ->

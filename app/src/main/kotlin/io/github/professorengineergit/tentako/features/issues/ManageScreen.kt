@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +83,7 @@ fun ManageScreen(repository: String, number: Int, mode: String, main: MainViewMo
                 meta == null && state.failed -> EmptyState(TentakoIcons.CloudOff, stringResource(R.string.issues_details_failed), action = stringResource(R.string.retry)) {
                     IssuesStore.loadMeta(repository, number, refresh = true)
                 }
-                meta == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                meta == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 else -> Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).widthIn(max = 720.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

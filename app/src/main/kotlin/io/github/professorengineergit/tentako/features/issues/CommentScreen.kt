@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +85,7 @@ fun CommentScreen(repository: String, number: Int, ref: String, mode: String?, m
             comment = if (demo) {
                 val index = ref.removePrefix("i").toIntOrNull() ?: 0
                 Demo.thread(repository, number, null).comments.getOrNull(index)?.let {
-                    IssuesParsing.RawComment(it.id, it.author, it.body, it.createdAt, "https://github.com/$repository/issues/$number", "")
+                    IssuesParsing.RawComment(it.id, it.author, it.body, it.createdAt, "${Hosts.web}/$repository/issues/$number", "")
                 } ?: error("No such comment")
             } else {
                 AppGraph.api.read("/repos/$repository/issues/comments/${ref.toLong()}", refresh = attempt > 0) { IssuesParsing.parseComment(it) }.value
@@ -109,7 +111,7 @@ fun CommentScreen(repository: String, number: Int, ref: String, mode: String?, m
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 c == null && problem != null -> EmptyState(TentakoIcons.CloudOff, problem!!.message(), action = stringResource(R.string.retry)) { attempt++ }
-                c == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                c == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 editing -> CommentEditor(repository, number, c) { saved -> if (saved) main.back() else editing = false }
                 else -> {
                     val meta = metaState.loaded?.value

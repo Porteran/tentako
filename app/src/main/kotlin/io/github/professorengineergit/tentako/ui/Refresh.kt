@@ -1,0 +1,259 @@
+package io.github.professorengineergit.tentako.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import io.github.professorengineergit.tentako.data.MotionLevel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.min
+import kotlin.math.round
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Pull to refresh that moves the whole screen. The content slides down with the finger, its top edge
+ * crumbles into the contribution grid behind it: solid at the top, loose and swaying towards the content,
+ * pushed aside around the finger. In the middle the cells part for the octopus, which gathers as you pull,
+ * clicks into place at the threshold and streams while loading.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RefreshBox(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val state = rememberPullToRefreshState()
+    val haptics = LocalHapticFeedback.current
+    val refreshing by rememberUpdatedState(isRefreshing)
+    var finger by remember { mutableStateOf<Offset?>(null) }
+    LaunchedEffect(state) {
+        // three soft ticks while it forms, then the threshold
+        snapshotFlow { (state.distanceFraction * 4f).toInt().coerceAtMost(4) }.distinctUntilChanged().collect { step ->
+            if (refreshing) return@collect
+            when (step) {
+                1, 2, 3 -> haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                4 -> haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            }
+        }
+    }
+    val threshold = with(LocalDensity.current) { PullToRefreshDefaults.PositionalThreshold.toPx() }
+    // how far the content has moved, with resistance past the threshold
+    val depth = {
+        val pulled = state.distanceFraction
+        val travel = if (pulled <= 1f) pulled else 1f + (pulled - 1f) * 0.4f
+        travel * threshold * 1.15f
+    }
+    PullToRefreshBox(
+        isRefreshing = isRefreshing, onRefresh = onRefresh, state = state, contentAlignment = contentAlignment,
+        modifier = modifier.pointerInput(Unit) {
+            // only watches the finger, the list still gets every event
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    finger = event.changes.firstOrNull { it.pressed }?.position
+                }
+            }
+        },
+        indicator = { PullField(state, depth, { finger }, isRefreshing, Modifier.fillMaxWidth()) },
+    ) {
+        val lift = { (state.distanceFraction * 3f).coerceIn(0f, 1f) }
+        val screen = MaterialTheme.colorScheme.background
+        Box(
+            Modifier.matchParentSize().graphicsLayer {
+                val d = depth()
+                translationY = d
+                if (d > 0.5f) {
+                    val l = lift()
+                    shape = RoundedCornerShape(topStart = 28.dp * l, topEnd = 28.dp * l)
+                    clip = true
+                    shadowElevation = 8.dp.toPx() * l
+                }
+            }.drawBehind { if (state.distanceFraction > 0f) drawRect(screen) },
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+    }
+}
+
+private val PullPalette = listOf(Color(0xFF2DA44E), Color(0xFF14A3A3), Color(0xFF4F6EF7), Color(0xFF8B5CF6), Color(0xFFDB4FD0))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () -> Offset?, busy: Boolean, modifier: Modifier) {
+    val settings = LocalSettings.current
+    val motion = settings.motion
+    var time by remember { mutableFloatStateOf(0f) }
+    val visible by remember { androidx.compose.runtime.derivedStateOf { state.distanceFraction > 0f } }
+    LaunchedEffect(visible, motion) {
+        if (!visible || motion == MotionLevel.OFF) return@LaunchedEffect
+        var last = 0L
+        while (true) withFrameNanos { now ->
+            if (last != 0L) time += min(0.05f, (now - last) / 1e9f)
+            last = now
+        }
+    }
+    val crumble = settings.swipeCrumble
+    val blend = settings.swipeBlend
+    val swaySetting = settings.swipeSway
+    val density = LocalDensity.current
+    val markSize = 34.dp
+    val heightDp = with(density) { (PullToRefreshDefaults.PositionalThreshold.toPx() * 1.15f * 1.8f).toDp() }
+    val surface = MaterialTheme.colorScheme.background
+    Box(modifier.height(heightDp)) {
+        Canvas(Modifier.matchParentSize()) {
+            val gap = depth()
+            if (gap < 1f) return@Canvas
+            val p = state.distanceFraction.coerceIn(0f, 1f)
+            val armed = if (busy || state.distanceFraction >= 1f) 1f else 0f
+            val pitch = round(6.dp.toPx())
+            val cell = round(4.4.dp.toPx())
+            val corner = 1.2.dp.toPx()
+            val sway = if (motion == MotionLevel.OFF) 0f else 2.5.dp.toPx() * swaySetting
+            // under the content's rounded corners too
+            val cornerPx = 28.dp.toPx() * (state.distanceFraction * 3f).coerceIn(0f, 1f)
+            val under = cornerPx
+            val cols = floor(size.width / pitch).toInt() + 1
+            val left0 = round((size.width - cols * pitch) / 2f)
+            val rows = floor((gap + under) / pitch).toInt() + 1
+            val reach = (0.25f + 0.35f * p) + 0.15f * armed
+            val ramp = 0.15f + blend
+            val f = finger()
+            val clearing = (markSize.toPx() * 0.85f) * (0.4f + 0.6f * p)
+            val markX = size.width / 2f
+            val markY = gap / 2f
+            val wave = if (busy && motion != MotionLevel.OFF) time * 1.6f else -10f
+            for (r in 0 until rows) {
+                val y = r * pitch
+                // 1 at the top edge, 0 at the content
+                val v = 1f - (y + pitch / 2f) / gap.coerceAtLeast(1f)
+                for (c in 0 until cols) {
+                    val x = left0 + c * pitch + pitch / 2f
+                    // the indicator draws over the content: below its top edge only the rounded corners show the field
+                    if (y + pitch / 2f > gap) {
+                        val cy = gap + cornerPx
+                        val cx = if (x < size.width / 2f) cornerPx else size.width - cornerPx
+                        val inCorner = (x < cornerPx || x > size.width - cornerPx) && y + pitch / 2f < cy
+                        if (!inCorner) continue
+                        val ddx = x - cx
+                        val ddy = y + pitch / 2f - cy
+                        if (ddx * ddx + ddy * ddy < cornerPx * cornerPx) continue
+                    }
+                    val id = hash(c, r)
+                    // near the finger it falls apart further
+                    val near = f?.let { exp(-((it.x - x) * (it.x - x)) / (2f * 70.dp.toPx() * 70.dp.toPx())) } ?: 0f
+                    val noise = (id - 0.5f) * 0.3f
+                    val t = ((v.coerceAtLeast(-1f) - (1f - reach) - near * 0.35f + noise) / ramp + 1f).coerceIn(0f, 1f)
+                    val solid = t * t * (3f - 2f * t)
+                    val glow = (solid * 2f).coerceAtMost(1f)
+                    val grow = ((solid - 0.5f) * 2f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                    val loose = 1f - glow
+                    val broken = (loose * crumble + near * loose * 0.5f).coerceAtMost(1f)
+                    if (hash(c + 31, r + 17) < broken * 0.6f) continue
+                    // parts around the octopus, pushed out of the way, not cut
+                    var px = x
+                    var py = y + pitch / 2f
+                    val dxm = px - markX
+                    val dym = py - markY
+                    val dm = sqrt(dxm * dxm + dym * dym)
+                    if (dm < clearing * 1.6f) {
+                        if (dm < clearing) continue
+                        val push = (1f - (dm - clearing) / (clearing * 0.6f)) * pitch * 1.2f
+                        px += dxm / dm * push
+                        py += dym / dm * push
+                    }
+                    // and away from the finger
+                    if (f != null && near > 0.05f) {
+                        val dx = px - f.x
+                        val dy = py - f.y.coerceAtMost(gap)
+                        val d = sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+                        val shove = near * loose * pitch * 2.2f * exp(-d / 60.dp.toPx())
+                        px += dx / d * shove
+                        py += dy / d * shove
+                    }
+                    val strength = 0.45f + 0.55f * (floor(hash(r, c) * 4f) / 3f)
+                    // while loading a bright band runs across the grid
+                    val band = (1f - kotlin.math.abs(((c * 0.04f - r * 0.02f) - wave) % 2.4f - 1.2f) * 2.5f).coerceIn(0f, 1f)
+                    val alpha = ((strength + (1f - strength) * glow) * (1f - broken * 0.35f) * (0.55f + 0.45f * p) + band * 0.3f).coerceAtMost(1f)
+                    val s = (cell + (pitch + 1f - cell) * grow) * (1f - broken * 0.5f * hash(c + 5, r + 11))
+                    val knockX = (hash(c + 3, r + 41) - 0.5f) * pitch * 0.9f * broken
+                    val knockY = (hash(c + 13, r + 23) - 0.5f) * pitch * 0.9f * broken
+                    val phase = gap * 0.05f + time * 4f + id * 12f
+                    val dx = sin(phase + r * 0.6f) * sway * loose + knockX
+                    val dy = sin(phase * 1.27f + c * 0.45f) * sway * loose + knockY
+                    val g = (x / size.width * 0.8f + v.coerceIn(0f, 1f) * 0.2f + (hash(c + 7, r + 3) - 0.5f) * 0.18f * loose).coerceIn(0f, 1f)
+                    val color = sample(g)
+                    val rad = corner * (1f - grow)
+                    drawRoundRect(
+                        color.copy(alpha = alpha),
+                        Offset(round(px - s / 2f + dx), round(py - s / 2f + dy)),
+                        Size(s, s), CornerRadius(rad, rad),
+                    )
+                }
+            }
+            // a soft halo so the octopus reads on any part of the gradient
+            drawCircle(surface.copy(alpha = 0.85f * p), clearing * 0.95f, Offset(markX, markY))
+        }
+        val shown = if (busy) 1f else state.distanceFraction.coerceIn(0f, 1f)
+        Box(
+            Modifier.align(Alignment.TopCenter).graphicsLayer {
+                translationY = depth() / 2f - markSize.toPx() / 2f
+                alpha = (shown * 2f - 0.3f).coerceIn(0f, 1f)
+                val pop = if (state.distanceFraction > 1f && !busy) 1f + (state.distanceFraction - 1f).coerceAtMost(0.5f) * 0.25f else 1f
+                scaleX = pop; scaleY = pop
+            },
+        ) {
+            ParticleMark(shown, busy = busy, size = markSize, scatter = 14.dp)
+        }
+    }
+}
+
+private fun sample(at: Float): Color {
+    val x = at.coerceIn(0f, 1f) * (PullPalette.size - 1)
+    val i = floor(x).toInt().coerceAtMost(PullPalette.size - 2)
+    return lerp(PullPalette[i], PullPalette[i + 1], x - i)
+}
+
+private fun hash(a: Int, b: Int): Float {
+    var h = a * 374761393 + b * 668265263
+    h = (h xor (h ushr 13)) * 1274126177
+    return ((h xor (h ushr 16)) and 0xFFFF) / 65535f
+}

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -182,7 +183,7 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
 
     /** native screen if some feature has one, otherwise web */
     fun openLink(url: String) {
-        if (url.trimEnd('/').let { it == "https://github.com/notifications" || it == "https://www.github.com/notifications" }) {
+        if (url.trimEnd('/').let { it == "${Hosts.web}/notifications" || it == "https://www.github.com/notifications" }) {
             selectTab(Route.Inbox)
             return
         }
@@ -235,24 +236,31 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
         finishSignIn(DeviceFlow(BuildConfig.GITHUB_CLIENT_ID).await(code))
     }
 
-    fun useToken(value: String) = authenticate { finishSignIn(value.trim()) }
+    /** [server]: a GitHub Enterprise Server address, null for github.com */
+    fun useToken(value: String, server: String? = null) = authenticate { finishSignIn(value.trim(), server) }
 
-    private suspend fun finishSignIn(token: String) {
+    private suspend fun finishSignIn(token: String, server: String? = null) {
         val previous = graph.session.token
+        val previousServer = io.github.professorengineergit.tentako.core.Hosts.web.takeIf { io.github.professorengineergit.tentako.core.Hosts.enterprise }
         val adding = graph.session.state.value == Session.Kind.ACCOUNT
+        fun restore() {
+            graph.session.tryToken(previous)
+            io.github.professorengineergit.tentako.core.Hosts.use(previousServer)
+        }
+        io.github.professorengineergit.tentako.core.Hosts.use(server)
         graph.session.tryToken(token)
         val login = try {
             graph.api.viewer()
         } catch (e: Exception) {
-            graph.session.tryToken(previous)
+            restore()
             throw e
         }
         if (adding && graph.outbox.state.value.isNotEmpty()) {
             // queued changes must not go out under the new account
-            graph.session.tryToken(previous)
+            restore()
             throw IllegalStateException(graph.context.getString(R.string.accounts_wait_for_outbox))
         }
-        graph.session.signIn(token, login)
+        graph.session.signIn(token, login, server)
         addingAccount = false
         if (adding) {
             graph.clearForSwitch()
@@ -281,6 +289,10 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
     fun cancelSignIn() {
         auth?.cancel()
     }
+
+    fun startGuest() = graph.session.startGuest()
+
+    fun leaveGuest() = graph.session.leaveGuest()
 
     fun startDemo() {
         graph.session.startDemo()

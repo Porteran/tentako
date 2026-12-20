@@ -6,6 +6,7 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,7 +54,7 @@ import io.github.professorengineergit.tentako.ui.timeText
 fun CommitsScreen(repository: String, number: Int, main: MainViewModel) {
     val loader = rememberLoader("commits:$repository#$number") { PullsData.commits(repository, number, it) }
     val state by loader.state.collectAsStateWithLifecycle()
-    val web = "https://github.com/$repository/pull/$number/commits"
+    val web = "${Hosts.web}/$repository/pull/$number/commits"
     ScreenScaffold(stringResource(R.string.pulls_commits_title), main, subtitle = "$repository #$number", actions = { WebButton(main, web) }) { padding ->
         LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { commits ->
             if (commits.isEmpty()) {
@@ -106,7 +107,7 @@ fun CommitScreen(repository: String, sha: String, main: MainViewModel) {
         Loaded(detail.value to detail.value.files.map(::FileView), detail.fetchedAt, detail.stale)
     }
     val state by loader.state.collectAsStateWithLifecycle()
-    val web = "https://github.com/$repository/commit/$sha"
+    val web = "${Hosts.web}/$repository/commit/$sha"
     val context = LocalContext.current
     ScreenScaffold(stringResource(R.string.pulls_commit_screen_title, sha.take(7)), main, subtitle = repository, actions = { WebButton(main, web) }) { padding ->
         LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { (detail, views) ->
@@ -143,7 +144,7 @@ fun CompareScreen(repository: String, base: String, head: String, main: MainView
         Loaded(c.value to c.value.files.map(::FileView), c.fetchedAt, c.stale)
     }
     val state by loader.state.collectAsStateWithLifecycle()
-    val web = "https://github.com/$repository/compare/$base...$head"
+    val web = "${Hosts.web}/$repository/compare/$base...$head"
     ScreenScaffold(stringResource(R.string.pulls_compare_title), main, subtitle = "$base ← $head", actions = { WebButton(main, web) }) { padding ->
         LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { (comparison, views) ->
             ReadOnlyDiff(views, null, main, web) {

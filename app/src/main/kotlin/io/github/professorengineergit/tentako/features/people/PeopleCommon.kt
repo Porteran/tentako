@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,10 +116,10 @@ fun <T> rememberLoader(key: String, fetch: suspend (Boolean) -> Loaded<T>): Load
 fun <T> LoadedBody(loader: Loader<T>, main: MainViewModel, webUrl: String?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     val state by loader.state.collectAsStateWithLifecycle()
     val value = state.loaded
-    PullToRefreshBox(isRefreshing = state.loading && value != null, onRefresh = { loader.load(true) }, modifier = modifier.fillMaxSize()) {
+    RefreshBox(isRefreshing = state.loading && value != null, onRefresh = { loader.load(true) }, modifier = modifier.fillMaxSize()) {
         when {
             value == null && state.problem != null -> Failure(state.problem!!, state.forbidden, webUrl, main) { loader.load(true) }
-            value == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            value == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
             else -> Column(Modifier.fillMaxSize()) {
                 StaleBanner(value.stale, value.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 content(value.value)

@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
@@ -36,13 +39,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,7 +83,7 @@ import io.github.professorengineergit.tentako.ui.timeText
 @Composable
 fun RunScreen(repository: String, runId: Long, attempt: Int?, main: MainViewModel) {
     val context = LocalContext.current
-    val webUrl = "https://github.com/$repository/actions/runs/$runId" + (attempt?.let { "/attempts/$it" } ?: "")
+    val webUrl = "${Hosts.web}/$repository/actions/runs/$runId" + (attempt?.let { "/attempts/$it" } ?: "")
     ScreenScaffold(
         title = stringResource(R.string.actions_run_title),
         subtitle = repository,
@@ -127,12 +128,12 @@ fun RunDetail(repository: String, runId: Long, attempt: Int?, main: MainViewMode
         }
     }
 
-    PullToRefreshBox(isRefreshing = state.loading && run != null, onRefresh = { model.load(refresh = true) }, modifier = modifier) {
+    RefreshBox(isRefreshing = state.loading && run != null, onRefresh = { model.load(refresh = true) }, modifier = modifier) {
         when {
             run == null && state.problem != null -> EmptyState(
                 TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry),
             ) { model.load(refresh = true) }
-            run == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            run == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item { StaleBanner(state.run?.stale, state.run?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 state.problem?.let { p -> item { Text(p.message(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
@@ -182,7 +183,7 @@ fun RunDetail(repository: String, runId: Long, attempt: Int?, main: MainViewMode
                         )
                     }
                     items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
-                        ArtifactRow(artifact) { main.webLink = "https://github.com/$repository/actions/runs/${run.id}/artifacts/${artifact.id}" }
+                        ArtifactRow(artifact) { main.webLink = "${Hosts.web}/$repository/actions/runs/${run.id}/artifacts/${artifact.id}" }
                     }
                 }
             }
@@ -261,7 +262,7 @@ private fun Summary(run: WorkflowRun, attempt: Int?, main: MainViewModel) {
         }
         // sha opens the commit, message is just context
         Row(
-            Modifier.fillMaxWidth().clickable { main.openLink("https://github.com/${run.repository}/commit/${run.sha}") }.padding(vertical = 4.dp),
+            Modifier.fillMaxWidth().clickable { main.openLink("${Hosts.web}/${run.repository}/commit/${run.sha}") }.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(TentakoIcons.Commit, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
@@ -281,7 +282,7 @@ private fun Summary(run: WorkflowRun, attempt: Int?, main: MainViewModel) {
         if (run.pullRequests.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 run.pullRequests.forEach { number ->
-                    TextButton(onClick = { main.openLink("https://github.com/${run.repository}/pull/$number") }) {
+                    TextButton(onClick = { main.openLink("${Hosts.web}/${run.repository}/pull/$number") }) {
                         Icon(TentakoIcons.PullRequest, null, Modifier.size(16.dp))
                         Text("#$number", modifier = Modifier.padding(start = 4.dp))
                     }
@@ -317,6 +318,7 @@ private fun RunActions(run: WorkflowRun, state: RunDetailState, attempt: Int?, o
                     Icon(Icons.Filled.Close, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.actions_cancel_run), modifier = Modifier.padding(start = 6.dp))
                 }
+                if (!io.github.professorengineergit.tentako.data.AppGraph.session.demo) FollowButton(run)
             } else if (attempt == null && run.state != RunState.ACTION_REQUIRED) {
                 Box {
                     Button(onClick = { rerunMenu = true }) {
@@ -507,5 +509,31 @@ private fun ArtifactRow(artifact: Artifact, onOpen: () -> Unit) {
             )
         }
         if (!artifact.expired) Icon(TentakoIcons.OpenInNew, stringResource(R.string.actions_download_on_web), Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+    }
+}
+
+/** a live notification that follows the run until it ends, so you can leave the app */
+@Composable
+private fun FollowButton(run: WorkflowRun) {
+    val context = LocalContext.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val following by remember(run.id) { io.github.professorengineergit.tentako.background.RunFollower.following(context, run.id) }
+        .collectAsStateWithLifecycle(false)
+    val start = {
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        io.github.professorengineergit.tentako.background.RunFollower.follow(context, run.repository, run.id)
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { start() }
+    androidx.compose.material3.FilledTonalButton(onClick = {
+        if (following) {
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+            io.github.professorengineergit.tentako.background.RunFollower.stop(context, run.id)
+        } else if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else start()
+    }) {
+        androidx.compose.animation.AnimatedContent(following, label = "follow") { on ->
+            Text(stringResource(if (on) R.string.live_run_following else R.string.live_run_follow))
+        }
     }
 }

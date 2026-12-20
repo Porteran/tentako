@@ -298,4 +298,10 @@
     <string name="pulls_revert_text">GitHub opens a new pull request into %1$s that undoes these changes. Nothing changes until it is merged.</string>
     <string name="pulls_snack_reverting">Opening a revert pull request…</string>
     <string name="pulls_file_types">File types (tap to hide)</string>
+    <string name="pulls_hold_to">Hold to %1$s</string>
+    <string name="pulls_hold_keep">Keep holding…</string>
+    <string name="pulls_hold_done">Merged</string>
+    <string name="pulls_hold_hint">Hold the button. Letting go early cancels, and after merging you still get a few seconds to undo.</string>
+    <string name="pulls_resumed_at">Back where you were: %1$s</string>
+    <string name="pulls_resumed_top">To the top</string>
 </resources>

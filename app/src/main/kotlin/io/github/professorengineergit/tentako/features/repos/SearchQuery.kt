@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 /** become search qualifiers, so github.com shows the same */
 data class SearchFilters(
     /** "field:order"; null = best match */
@@ -50,7 +51,7 @@ object SearchQuery {
             SearchScope.COMMITS -> "commits"
             SearchScope.DISCUSSIONS -> "discussions"
         }
-        return "https://github.com/search?q=${java.net.URLEncoder.encode(query, "UTF-8")}&type=$type"
+        return "${Hosts.web}/search?q=${java.net.URLEncoder.encode(query, "UTF-8")}&type=$type"
     }
 }
 

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,7 @@ fun YouScreen(main: MainViewModel) {
             IconButton(onClick = { main.navigate(Route.Settings) }) { Icon(Icons.Outlined.Settings, stringResource(R.string.tab_settings)) }
         },
     ) { padding ->
-        LoadedBody(loader, main, "https://github.com/settings/profile", Modifier.padding(padding)) { profile ->
+        LoadedBody(loader, main, "${Hosts.web}/settings/profile", Modifier.padding(padding)) { profile ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 600.dp
                 val head: @Composable () -> Unit = {
@@ -120,7 +121,7 @@ private fun QuickRows(me: Profile, main: MainViewModel) {
         GroupCard {
         QuickRow(R.string.people_app_settings, Icons.Outlined.Settings) { main.navigate(Route.Settings) }
         QuickRow(R.string.people_markdown_settings, TentakoIcons.Palette) { main.navigate(PeopleFeature.screen("settings")) }
-        QuickRow(R.string.people_github_settings, TentakoIcons.OpenInNew, web = true) { main.webLink = "https://github.com/settings/profile" }
+        QuickRow(R.string.people_github_settings, TentakoIcons.OpenInNew, web = true) { main.webLink = "${Hosts.web}/settings/profile" }
         }
     }
 }

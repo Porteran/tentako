@@ -64,6 +64,13 @@ class Problem(@StringRes val text: Int, val arg: String? = null) {
 fun Throwable.problem(context: Context): Problem = when (this) {
     is OfflineException -> Problem(R.string.problem_offline)
     is RateLimitException -> Problem(R.string.problem_rate_limit, clock(context, resetAt))
+    is io.github.professorengineergit.tentako.core.DeviceFlow.Failure -> when (reason) {
+        "device_flow_disabled" -> Problem(R.string.signin_failed_disabled)
+        "incorrect_client_credentials", "unauthorized_client" -> Problem(R.string.signin_failed_client)
+        "access_denied" -> Problem(R.string.signin_failed_denied)
+        "expired_token" -> Problem(R.string.signin_failed_expired)
+        else -> Problem(R.string.problem_github, message)
+    }
     is GitHubException -> when (code) {
         401 -> Problem(R.string.problem_unauthorized)
         403 -> Problem(R.string.problem_forbidden, message)

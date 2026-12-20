@@ -75,6 +75,9 @@ import io.github.professorengineergit.tentako.ui.LocalStateColors
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.Route
 import io.github.professorengineergit.tentako.ui.TentakoIcons
+import io.github.professorengineergit.tentako.ui.StateField
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 
 @Composable
 fun pullModel(repository: String, number: Int): PullModel = viewModel(key = "pulls:pull:$repository#$number") { PullModel(repository, number) }
@@ -252,6 +255,15 @@ private fun StatusRow(pull: PullInfo, state: PullState) {
         PullLogic.Status.READY -> TentakoIcons.Done
         else -> TentakoIcons.PullRequest
     }
+    // merged gets GitHub's woven field of merge marks; it plays in once if you watched it happen
+    var wasMerging by remember { mutableStateOf(false) }
+    if (status == null) wasMerging = true
+    Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+    if (status == PullLogic.Status.MERGED) {
+        StateField(TentakoIcons.Merged, color, Modifier.matchParentSize(), celebrate = wasMerging)
+    } else if (status == PullLogic.Status.CLOSED) {
+        StateField(TentakoIcons.PullClosed, color, Modifier.matchParentSize())
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(36.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
@@ -264,7 +276,7 @@ private fun StatusRow(pull: PullInfo, state: PullState) {
                 Hint(q.position?.let { stringResource(R.string.pulls_queue_position, it) } ?: stringResource(R.string.pulls_queue_in))
             }
         }
-    }
+    }}
 }
 
 @Composable

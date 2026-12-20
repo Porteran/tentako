@@ -125,7 +125,7 @@ class InboxViewModel : ViewModel() {
         viewModelScope.launch {
             graph.session.state.collect {
                 local.value = Local(filter = local.value.filter)
-                if (it != Session.Kind.SIGNED_OUT) load(refresh = false)
+                if (it == Session.Kind.ACCOUNT || it == Session.Kind.DEMO) load(refresh = false)
             }
         }
         // back online with stale data, refetch

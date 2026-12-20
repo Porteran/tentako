@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people.markdown
 
+import io.github.professorengineergit.tentako.core.Hosts
 enum class AlertKind { NOTE, TIP, IMPORTANT, WARNING, CAUTION }
 
 sealed interface MdBlock {
@@ -346,7 +347,7 @@ object RichMarkdown {
         fun resolve(url: String, image: Boolean): String {
             if (url.startsWith("#") || Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(url) || url.startsWith("//")) return url
             val path = url.removePrefix("./").removePrefix("/")
-            return if (image) "https://raw.githubusercontent.com/$repository/$branch/$path" else "https://github.com/$repository/blob/$branch/$path"
+            return if (image) "https://raw.githubusercontent.com/$repository/$branch/$path" else "${Hosts.web}/$repository/blob/$branch/$path"
         }
         var t = link.replace(markdown) { m -> "${m.groupValues[1]}[${m.groupValues[2]}](${resolve(m.groupValues[3], m.groupValues[1] == "!")}${m.groupValues[4]})" }
         t = htmlSrc.replace(t) { m -> "${m.groupValues[1]}=\"${resolve(m.groupValues[2], m.groupValues[1] == "src")}\"" }

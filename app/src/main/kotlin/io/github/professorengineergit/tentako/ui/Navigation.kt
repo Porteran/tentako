@@ -1,5 +1,36 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import io.github.professorengineergit.tentako.data.MotionLevel
+import kotlinx.coroutines.launch
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,8 +58,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -155,19 +184,82 @@ private fun TabText(text: String) {
     )
 }
 
+// own bar instead of NavigationBar: its 64dp indicator spills past the screen edge with 6 tabs on a small phone.
+// the pill slides between tabs, its leading edge a little ahead of the trailing one so it stretches on the way
 @Composable
 fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (TabSpec) -> Unit, onLongPress: () -> Unit) {
     val longPress by rememberUpdatedState(onLongPress)
-    NavigationBar(Modifier.longPressAnywhere(ARRANGE_HOLD) { longPress() }) {
-        tabs.forEach { tab ->
-            val label = labelFor(labels, tab)
-            NavigationBarItem(
-                selected = selected == tab.id,
-                onClick = { onSelect(tab) },
-                icon = { TabIcon(tab, selected == tab.id) },
-                label = label,
-                alwaysShowLabel = labels == TabLabels.ALWAYS,
-            )
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val motion = LocalSettings.current.motion
+    val density = LocalDensity.current
+    val index = tabs.indexOfFirst { it.id == selected }
+    var width by remember { mutableIntStateOf(0) }
+    val slot = if (tabs.isEmpty()) 0f else width / tabs.size.toFloat()
+    val pillWidth = with(density) { minOf(64.dp.toPx(), slot - 10.dp.toPx()).coerceAtLeast(0f) }
+    val left = remember { Animatable(Float.NaN) }
+    val right = remember { Animatable(Float.NaN) }
+    LaunchedEffect(index, slot, pillWidth) {
+        if (index < 0 || slot <= 0f) return@LaunchedEffect
+        val center = slot * (index + 0.5f)
+        val l = center - pillWidth / 2
+        val r = center + pillWidth / 2
+        if (left.value.isNaN() || motion == MotionLevel.OFF) { left.snapTo(l); right.snapTo(r); return@LaunchedEffect }
+        val forward = l > left.value
+        val lead = spring<Float>(dampingRatio = 0.72f, stiffness = 900f)
+        val trail = spring<Float>(dampingRatio = 0.8f, stiffness = 380f)
+        launch { left.animateTo(l, if (forward) trail else lead) }
+        launch { right.animateTo(r, if (forward) lead else trail) }
+    }
+    Surface(color = colors.surfaceContainer, tonalElevation = 0.dp) {
+        Box(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(80.dp)
+                .onSizeChanged { width = it.width }
+                .longPressAnywhere(ARRANGE_HOLD) { longPress() },
+        ) {
+            if (index >= 0 && !left.value.isNaN()) {
+                val pillColor = colors.secondaryContainer
+                Canvas(Modifier.fillMaxSize()) {
+                    val h = 32.dp.toPx()
+                    val top = 12.dp.toPx()
+                    drawRoundRect(pillColor, Offset(left.value, top), Size(right.value - left.value, h), CornerRadius(h / 2))
+                }
+            }
+            Row(Modifier.fillMaxSize().selectableGroup()) {
+                tabs.forEachIndexed { i, tab ->
+                    val isSelected = i == index
+                    val showLabel = labels == TabLabels.ALWAYS || (labels == TabLabels.SELECTED && isSelected)
+                    val content by animateColorAsState(if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant, label = "tabColor")
+                    val press = remember { MutableInteractionSource() }
+                    val pressed by press.collectIsPressedAsState()
+                    // gives a little under the thumb, springs back on release
+                    val squash by animateFloatAsState(if (pressed) 0.84f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "tabPress")
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .selectable(
+                                selected = isSelected, role = Role.Tab,
+                                interactionSource = press, indication = null,
+                                onClick = {
+                                    if (!isSelected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    onSelect(tab)
+                                },
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.padding(top = 12.dp).height(32.dp).graphicsLayer { scaleX = squash; scaleY = squash }, contentAlignment = Alignment.Center) {
+                            CompositionLocalProvider(LocalContentColor provides content) { TabIcon(tab, isSelected) }
+                        }
+                        AnimatedVisibility(showLabel || labels == TabLabels.ALWAYS) {
+                            CompositionLocalProvider(
+                                LocalContentColor provides if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                                LocalTextStyle provides MaterialTheme.typography.labelMedium,
+                            ) {
+                                Box(Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp)) { TabText(stringResource(tab.label)) }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,7 +90,7 @@ fun FeedScreen(main: MainViewModel) {
     LoadMoreWhenNearEnd(list, state.copy(end = state.end || state.pages >= MAX_PAGES)) { pager.more() }
 
     ScreenScaffold(stringResource(R.string.feed_title), main) { padding ->
-        PullToRefreshBox(
+        RefreshBox(
             isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { pager.refresh() },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
@@ -112,7 +113,7 @@ fun FeedScreen(main: MainViewModel) {
                 when {
                     state.items.isEmpty() && state.problem != null -> item(key = "problem") {
                         Column(Modifier.padding(top = 32.dp)) {
-                            Failure(state.problem!!, state.forbidden, "https://github.com/", main) { pager.refresh() }
+                            Failure(state.problem!!, state.forbidden, "${Hosts.web}/", main) { pager.refresh() }
                         }
                     }
                     state.items.isEmpty() && (state.loading || state.pages == 0) -> item(key = "loading") {
@@ -152,7 +153,7 @@ private fun FeedRow(group: FeedGroup, main: MainViewModel) {
     val event = group.first
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clickable { main.openLink(if (group.events.size > 1 && event.kind != FeedKind.PUSHED) "https://github.com/${event.actor}" else event.url) }
+        Modifier.fillMaxWidth().clickable { main.openLink(if (group.events.size > 1 && event.kind != FeedKind.PUSHED) "${Hosts.web}/${event.actor}" else event.url) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Avatar(

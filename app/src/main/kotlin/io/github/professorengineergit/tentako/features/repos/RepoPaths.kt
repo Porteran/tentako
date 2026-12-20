@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import java.net.URLDecoder
 
@@ -220,7 +221,7 @@ object RepoPaths {
     }
 
     fun webUrl(repo: String, kind: CodeKind, ref: String, path: String, lines: LineRange? = null): String {
-        val base = "https://github.com/$repo/${kind.key}/${encodePath(ref)}"
+        val base = "${Hosts.web}/$repo/${kind.key}/${encodePath(ref)}"
         val tail = if (path.isEmpty()) "" else "/" + encodePath(path)
         return base + tail + (lines?.anchor.orEmpty())
     }

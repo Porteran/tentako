@@ -130,7 +130,7 @@ object WidgetSync {
         WidgetStore.load(context)
         val kind = AppGraph.session.state.value
         when (kind) {
-            Session.Kind.SIGNED_OUT -> CalendarEntry(problem = GraphProblem.SIGN_IN)
+            Session.Kind.SIGNED_OUT, Session.Kind.GUEST -> CalendarEntry(problem = GraphProblem.SIGN_IN)
             Session.Kind.DEMO -> demoCalendar(login)
             Session.Kind.ACCOUNT -> {
                 val saved = WidgetStore.snapshot.value.takeIf { it.kind == kind }?.calendars?.get(login)

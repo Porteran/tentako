@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.ItemState
 import io.github.professorengineergit.tentako.data.Demo
 
@@ -22,16 +23,16 @@ object WidgetDemo {
         ListRow(
             kind = kind, repository = repo, title = title, number = n, state = state, author = author,
             updatedAt = ago(hours, now), labels = labels.toList(), comments = n % 6,
-            url = "https://github.com/$repo/${if (kind == RowKind.PULL) "pull" else "issues"}/$n",
+            url = "${Hosts.web}/$repo/${if (kind == RowKind.PULL) "pull" else "issues"}/$n",
         )
 
     fun list(key: String, now: Long = System.currentTimeMillis()): ListEntry {
         val query = WidgetApi.queryOf(key)
         val items = when {
             WidgetApi.typeOf(key) == SearchType.REPOSITORIES -> listOf(
-                ListRow(RowKind.REPO, "example/ink", "example/ink", "https://github.com/example/ink", description = "Markdown that looks right everywhere", stars = 1284, language = "Kotlin", updatedAt = ago(2, now), author = "example"),
-                ListRow(RowKind.REPO, "example/reef", "example/reef", "https://github.com/example/reef", description = "Gestures and motion for Compose", stars = 642, language = "Kotlin", updatedAt = ago(9, now), author = "example"),
-                ListRow(RowKind.REPO, "example/kelp", "example/kelp", "https://github.com/example/kelp", description = "A tiny diff engine", stars = 87, language = "Rust", updatedAt = ago(30, now), author = "example"),
+                ListRow(RowKind.REPO, "example/ink", "example/ink", "${Hosts.web}/example/ink", description = "Markdown that looks right everywhere", stars = 1284, language = "Kotlin", updatedAt = ago(2, now), author = "example"),
+                ListRow(RowKind.REPO, "example/reef", "example/reef", "${Hosts.web}/example/reef", description = "Gestures and motion for Compose", stars = 642, language = "Kotlin", updatedAt = ago(9, now), author = "example"),
+                ListRow(RowKind.REPO, "example/kelp", "example/kelp", "${Hosts.web}/example/kelp", description = "A tiny diff engine", stars = 87, language = "Rust", updatedAt = ago(30, now), author = "example"),
             )
             "review-requested" in query -> listOf(
                 row(RowKind.PULL, "example/ink", 42, "Render SVG images in markdown", ItemState.OPEN, 1, now, ui, author = "reefer"),
@@ -64,7 +65,7 @@ object WidgetDemo {
         val run = RunInfo(
             id = 1000L + hash % 9000, name = names[hash % names.size], branch = "main", state = states[hash % states.size],
             number = 100 + hash % 400, event = "push", actor = LOGIN, updatedAt = ago(hash % 30, now),
-            url = "https://github.com/$repository/actions",
+            url = "${Hosts.web}/$repository/actions",
         )
         return RunsEntry(run, fetchedAt = now, attemptedAt = now)
     }

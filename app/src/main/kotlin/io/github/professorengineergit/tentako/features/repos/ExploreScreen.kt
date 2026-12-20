@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,11 +101,13 @@ fun ExploreScreen(main: MainViewModel) {
     ScreenScaffold(
         stringResource(R.string.tab_explore), main,
         actions = {
-            IconButton(onClick = { main.repos(listOf(RepoPaths.NEW)) }) { Icon(RepoIcons.Plus, stringResource(R.string.repos_new_repo)) }
-            IconButton(onClick = { main.repos(listOf("settings")) }) { Icon(Icons.Outlined.Settings, stringResource(R.string.repos_settings)) }
+            if (!io.github.professorengineergit.tentako.data.AppGraph.session.guest) {
+                IconButton(onClick = { main.repos(listOf(RepoPaths.NEW)) }) { Icon(RepoIcons.Plus, stringResource(R.string.repos_new_repo)) }
+                IconButton(onClick = { main.repos(listOf("settings")) }) { Icon(Icons.Outlined.Settings, stringResource(R.string.repos_settings)) }
+            }
         },
     ) { padding ->
-        PullToRefreshBox(
+        RefreshBox(
             isRefreshing = (mineState.loading && mineState.loaded != null) || (starredState.loading && starredState.loaded != null),
             onRefresh = { mine.load(true); starred.load(true) },
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -160,7 +163,7 @@ fun ExploreScreen(main: MainViewModel) {
                         Listed(index, history.pinned.size) { RepoRow(repo.copy(stars = known[name]?.stars ?: 0), pinned = true, onLongClick = { togglePin(name) }) { main.repos(RepoPaths.repo(name)) } }
                     }
                 }
-                if (session != io.github.professorengineergit.tentako.data.Session.Kind.SIGNED_OUT) {
+                if ((session == io.github.professorengineergit.tentako.data.Session.Kind.ACCOUNT || session == io.github.professorengineergit.tentako.data.Session.Kind.DEMO)) {
                     repoSection(R.string.repos_your_repositories, mine, mineState, history.pinned, ::togglePin, main)
                     repoSection(R.string.repos_starred, starred, starredState, history.pinned, ::togglePin, main)
                     item(key = "all-stars") {
@@ -193,7 +196,7 @@ fun ExploreScreen(main: MainViewModel) {
                         }
                     }
                 }
-                if (session != io.github.professorengineergit.tentako.data.Session.Kind.SIGNED_OUT) item(key = "feed") {
+                if ((session == io.github.professorengineergit.tentako.data.Session.Kind.ACCOUNT || session == io.github.professorengineergit.tentako.data.Session.Kind.DEMO)) item(key = "feed") {
                     Listed(0, 2) {
                         Row(
                             Modifier.fillMaxWidth().clickable { main.navigate(io.github.professorengineergit.tentako.ui.Route.Feed) }.rowPadding(),
@@ -209,10 +212,10 @@ fun ExploreScreen(main: MainViewModel) {
                     }
                 }
                 item {
-                    val signedIn = session != io.github.professorengineergit.tentako.data.Session.Kind.SIGNED_OUT
+                    val signedIn = (session == io.github.professorengineergit.tentako.data.Session.Kind.ACCOUNT || session == io.github.professorengineergit.tentako.data.Session.Kind.DEMO)
                     Listed(if (signedIn) 1 else 0, if (signedIn) 2 else 1) {
                         Row(
-                            Modifier.fillMaxWidth().clickable { main.webLink = "https://github.com/explore" }.rowPadding(),
+                            Modifier.fillMaxWidth().clickable { main.webLink = "${Hosts.web}/explore" }.rowPadding(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(TentakoIcons.OpenInNew, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)

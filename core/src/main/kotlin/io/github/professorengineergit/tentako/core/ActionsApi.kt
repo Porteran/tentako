@@ -22,8 +22,10 @@ data class JobLog(val text: String, val truncated: Boolean, val totalBytes: Long
 class ActionsApi(
     private val token: () -> String?,
     private val client: OkHttpClient,
-    private val api: String = "https://api.github.com",
+    private val fixedApi: String? = null,
 ) {
+    private val api: String get() = fixedApi ?: Hosts.api
+
     suspend fun jobLog(repository: String, jobId: Long, maxBytes: Long): JobLog {
         require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
         val auth = token()?.takeIf { it.isNotBlank() } ?: throw GitHubException(401, "Sign in to use this")

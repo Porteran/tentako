@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.Outbox
@@ -128,7 +129,7 @@ object ReposEdits {
         graph.scope.launch {
             val gone = graph.outbox.state.first { items -> items.none { it.id == id && it.error == null } }
             if (gone.any { it.id == id } || id in undone) return@launch
-            val compare = "https://github.com/$repo/compare/${RepoPaths.encodePath(base)}...${RepoPaths.encodePath(branch)}?expand=1"
+            val compare = "${Hosts.web}/$repo/compare/${RepoPaths.encodePath(base)}...${RepoPaths.encodePath(branch)}?expand=1"
             Snacks.show(Snack(R.string.repos_committed_branch, listOf(branch), R.string.repos_open_pull_request) { main.openLink(compare) })
         }
     }

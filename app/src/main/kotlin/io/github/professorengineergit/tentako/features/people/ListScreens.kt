@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -142,7 +143,7 @@ fun <T> PagedList(
     val state by pager.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     LoadMoreWhenNearEnd(list, state) { pager.more() }
-    PullToRefreshBox(isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { pager.refresh() }, modifier = Modifier.fillMaxSize()) {
+    RefreshBox(isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { pager.refresh() }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
             item { header() }
             item { StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -215,10 +216,10 @@ fun RepoListScreen(kind: RepoList, owner: String?, main: MainViewModel) {
     LaunchedEffect(path) { pager.show(path) }
     val title = stringResource(if (kind == RepoList.STARRED) R.string.people_starred else R.string.people_repositories)
     val webUrl = when {
-        kind == RepoList.STARRED && who == null -> "https://github.com/stars"
-        kind == RepoList.STARRED -> "https://github.com/$who?tab=stars"
-        who == null -> "https://github.com/settings/repositories"
-        else -> "https://github.com/$who?tab=repositories"
+        kind == RepoList.STARRED && who == null -> "${Hosts.web}/stars"
+        kind == RepoList.STARRED -> "${Hosts.web}/$who?tab=stars"
+        who == null -> "${Hosts.web}/settings/repositories"
+        else -> "${Hosts.web}/$who?tab=repositories"
     }
     ScreenScaffold(
         title, main, subtitle = who,
@@ -294,10 +295,10 @@ fun AccountListScreen(kind: AccountList, owner: String?, main: MainViewModel) {
         },
     )
     val webUrl = when (kind) {
-        AccountList.MEMBERS -> "https://github.com/orgs/$owner/people"
-        AccountList.ORGS -> if (who == null) "https://github.com/settings/organizations" else "https://github.com/$who"
-        AccountList.FOLLOWERS -> if (who == null) "https://github.com/" else "https://github.com/$who?tab=followers"
-        AccountList.FOLLOWING -> if (who == null) "https://github.com/" else "https://github.com/$who?tab=following"
+        AccountList.MEMBERS -> "${Hosts.web}/orgs/$owner/people"
+        AccountList.ORGS -> if (who == null) "${Hosts.web}/settings/organizations" else "${Hosts.web}/$who"
+        AccountList.FOLLOWERS -> if (who == null) "${Hosts.web}/" else "${Hosts.web}/$who?tab=followers"
+        AccountList.FOLLOWING -> if (who == null) "${Hosts.web}/" else "${Hosts.web}/$who?tab=following"
     }
     ScreenScaffold(title, main, subtitle = owner) { padding ->
         Box(Modifier.padding(padding)) {

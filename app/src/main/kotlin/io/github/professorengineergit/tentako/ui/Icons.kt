@@ -83,6 +83,10 @@ object TentakoIcons {
     val Mute = icon(
         "mute", Line("M6,16 V11 a6,6 0 0,1 9.5,-4.9 M18,10.5 V16 L19.5,18 H6.5"), Line("M10,21 H14"), Line("M3,3 L21,21"),
     )
+    val SavedReply = icon(
+        "savedReply", Line("M4,5 a2,2 0 0,1 2,-2 H18 a2,2 0 0,1 2,2 V15 a2,2 0 0,1 -2,2 H9 L4,21 Z"), Line("M10,7 V13 L12,11.5 L14,13 V7"),
+    )
+    val Close = icon("close", Line("M6,6 L18,18"), Line("M18,6 L6,18"))
     val Feed = icon("feed", Line("M3,12 H7 L9.5,5 L14.5,19 L17,12 H21"))
     val Selected = icon("selected", Fill(circle(12f, 12f, 10f)))
     val Copy = icon(

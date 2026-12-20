@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.Annotation
 import io.github.professorengineergit.tentako.core.AnnotationLevel
 import io.github.professorengineergit.tentako.core.Artifact
@@ -28,10 +29,10 @@ object ActionsDemo {
     fun apply(tag: String) = applied.update { it + tag }
 
     fun workflows(repo: String) = listOf(
-        Workflow(1, "CI", ".github/workflows/ci.yml", "active", "https://github.com/$repo/actions/workflows/ci.yml"),
-        Workflow(2, "Release", ".github/workflows/release.yml", "active", "https://github.com/$repo/actions/workflows/release.yml"),
-        Workflow(3, "CodeQL", ".github/workflows/codeql.yml", "disabled_manually", "https://github.com/$repo/actions/workflows/codeql.yml"),
-        Workflow(4, "Nightly", ".github/workflows/nightly.yml", "disabled_inactivity", "https://github.com/$repo/actions/workflows/nightly.yml"),
+        Workflow(1, "CI", ".github/workflows/ci.yml", "active", "${Hosts.web}/$repo/actions/workflows/ci.yml"),
+        Workflow(2, "Release", ".github/workflows/release.yml", "active", "${Hosts.web}/$repo/actions/workflows/release.yml"),
+        Workflow(3, "CodeQL", ".github/workflows/codeql.yml", "disabled_manually", "${Hosts.web}/$repo/actions/workflows/codeql.yml"),
+        Workflow(4, "Nightly", ".github/workflows/nightly.yml", "disabled_inactivity", "${Hosts.web}/$repo/actions/workflows/nightly.yml"),
     )
 
     private fun run(
@@ -44,7 +45,7 @@ object ActionsDemo {
         updatedAt = ago(minutesAgo - minutes), commitMessage = "$title\n\nSigned-off-by: $actor",
         path = ".github/workflows/${if (workflow == 2L) "release" else "ci"}.yml",
         pullRequests = listOfNotNull(pr), headRepository = fork ?: repo,
-        webUrl = "https://github.com/$repo/actions/runs/$id",
+        webUrl = "${Hosts.web}/$repo/actions/runs/$id",
     )
 
     fun runs(repo: String): List<WorkflowRun> = listOf(
@@ -70,7 +71,7 @@ object ActionsDemo {
             }
             return Job(
                 id, run.id, name, state, if (state == RunState.QUEUED) null else begin, if (state.isActive) null else t,
-                list, listOf("ubuntu-latest"), "GitHub Actions 12", id, "https://github.com/$repo/actions/runs/${run.id}/job/$id",
+                list, listOf("ubuntu-latest"), "GitHub Actions 12", id, "${Hosts.web}/$repo/actions/runs/${run.id}/job/$id",
             )
         }
         val ok = RunState.SUCCESS
@@ -101,12 +102,12 @@ object ActionsDemo {
     fun annotations(repo: String, job: Job): List<Annotation> = if (job.state != RunState.FAILURE) emptyList() else listOf(
         Annotation(
             "core/src/test/kotlin/io/example/ink/SvgTest.kt", 42, 42, AnnotationLevel.FAILURE, "SvgTest.rendersViewBox",
-            "expected:<24> but was:<0>", "https://github.com/$repo/blob/3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39/core/src/test/kotlin/io/example/ink/SvgTest.kt",
+            "expected:<24> but was:<0>", "${Hosts.web}/$repo/blob/3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39/core/src/test/kotlin/io/example/ink/SvgTest.kt",
         ),
         Annotation(".github", 0, 0, AnnotationLevel.FAILURE, null, "Process completed with exit code 1.", null),
         Annotation(
             "app/build.gradle.kts", 12, 12, AnnotationLevel.WARNING, null, "'compileSdk' is deprecated",
-            "https://github.com/$repo/blob/3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39/app/build.gradle.kts",
+            "${Hosts.web}/$repo/blob/3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39/app/build.gradle.kts",
         ),
     )
 
@@ -117,7 +118,7 @@ object ActionsDemo {
     )
 
     fun pendingDeployments(run: WorkflowRun): List<PendingDeployment> = if (run.state != RunState.WAITING) emptyList() else listOf(
-        PendingDeployment(Environment(77, "production", "https://github.com/${run.repository}/deployments/production"), true, 0, listOf("you", "release-team")),
+        PendingDeployment(Environment(77, "production", "${Hosts.web}/${run.repository}/deployments/production"), true, 0, listOf("you", "release-team")),
     )
 
     fun branches() = listOf(Branch("main", true), Branch("release/2.1", true), Branch("svg-images", false), Branch("swipe", false))

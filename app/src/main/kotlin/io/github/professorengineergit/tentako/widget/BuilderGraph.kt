@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
@@ -78,7 +79,7 @@ internal fun LoginRow(login: String, entry: CalendarEntry?, canRemove: Boolean, 
 @Composable
 internal fun AddLogin(logins: List<String>, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
-    val login = text.trim().removePrefix("@").removePrefix("https://github.com/").trimEnd('/')
+    val login = text.trim().removePrefix("@").removePrefix("${Hosts.web}/").trimEnd('/')
     val valid = GitHubLinks.isLogin(login)
     val duplicate = logins.any { it.equals(login, ignoreCase = true) }
     val error = when {

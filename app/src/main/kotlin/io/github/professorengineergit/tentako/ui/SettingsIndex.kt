@@ -43,6 +43,8 @@ private fun spots(page: Page): List<Spot> = when (page) {
         Spot("combinedInbox", R.string.set_combined_inbox),
         Spot("swipeRight", R.string.set_swipe_right, R.string.header_swipe),
         Spot("swipeLeft", R.string.set_swipe_left, R.string.header_swipe),
+        Spot("swipeLook", R.string.header_swipe_look, R.string.header_swipe_look),
+        Spot("swipeCrumble", R.string.set_swipe_crumble, R.string.header_swipe_look),
     )
     Page.READING -> listOf(
         Spot("images", R.string.set_images, R.string.set_images_note),

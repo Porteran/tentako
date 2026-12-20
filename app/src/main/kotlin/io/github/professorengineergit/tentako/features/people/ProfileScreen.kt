@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +59,7 @@ fun ProfileScreen(login: String, main: MainViewModel) {
     val profile = state.loaded?.value
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    val webUrl = profile?.url ?: "https://github.com/$login"
+    val webUrl = profile?.url ?: "${Hosts.web}/$login"
     ScreenScaffold(
         login, main,
         actions = {
@@ -71,12 +72,12 @@ fun ProfileScreen(login: String, main: MainViewModel) {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.people_achievements)) }, onClick = {
-                            menu = false; main.webLink = "https://github.com/${profile.login}?tab=achievements"
+                            menu = false; main.webLink = "${Hosts.web}/${profile.login}?tab=achievements"
                         })
                         if (!profile.isViewer) {
                             // blocking needs admin scopes via the API, so it's web only
                             DropdownMenuItem(text = { Text(stringResource(R.string.people_block_on_web)) }, onClick = {
-                                menu = false; main.webLink = "https://github.com/settings/blocked_users"
+                                menu = false; main.webLink = "${Hosts.web}/settings/blocked_users"
                             })
                         }
                     }
@@ -148,13 +149,13 @@ private fun ProfileBody(p: Profile, loader: Loader<Profile>, main: MainViewModel
                     }
                     if (p.isOrganization) {
                         Link(stringResource(R.string.people_people), Icons.Outlined.Person) { main.navigate(PeopleFeature.screen("members", p.login)) }
-                        Link(stringResource(R.string.people_teams), Icons.Outlined.Home, web = true) { main.webLink = "https://github.com/orgs/${p.login}/teams" }
+                        Link(stringResource(R.string.people_teams), Icons.Outlined.Home, web = true) { main.webLink = "${Hosts.web}/orgs/${p.login}/teams" }
                     } else {
                         Link(stringResource(R.string.people_starred), Icons.Outlined.Star) { main.navigate(PeopleFeature.screen("starred", p.login)) }
                         Link(stringResource(R.string.people_gists), TentakoIcons.Attach) { main.navigate(PeopleFeature.screen("gists", p.login)) }
                         Link(stringResource(R.string.people_organisations), Icons.Outlined.Home) { main.navigate(PeopleFeature.screen("orgs", p.login)) }
                         Link(stringResource(R.string.people_achievements), TentakoIcons.Release, web = true) {
-                            main.webLink = "https://github.com/${p.login}?tab=achievements"
+                            main.webLink = "${Hosts.web}/${p.login}?tab=achievements"
                         }
                     }
                 }

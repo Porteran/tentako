@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +117,7 @@ fun RepoSettingsScreen(repo: String, main: MainViewModel) {
     var danger by rememberSaveable { mutableStateOf<Danger?>(null) }
     var branchPicker by rememberSaveable { mutableStateOf(false) }
     var invite by rememberSaveable { mutableStateOf(false) }
-    val web = "https://github.com/$repo/settings"
+    val web = "${Hosts.web}/$repo/settings"
 
     ScreenScaffold(stringResource(R.string.repos_settings_repo), main, subtitle = repo) { padding ->
         Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = web }) { loaded ->

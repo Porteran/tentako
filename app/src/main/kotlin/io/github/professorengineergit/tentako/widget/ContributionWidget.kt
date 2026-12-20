@@ -58,7 +58,7 @@ internal fun GraphWidgetContent(state: WidgetState) {
     val entries: Map<String, CalendarEntry> = when (kind) {
         Session.Kind.DEMO -> config.logins.associateWith { WidgetSync.demoCalendar(it) }
         Session.Kind.ACCOUNT -> if (snapshot.kind == kind) snapshot.calendars else emptyMap()
-        Session.Kind.SIGNED_OUT -> emptyMap()
+        Session.Kind.SIGNED_OUT, Session.Kind.GUEST -> emptyMap()
     }
     val logins = config.logins.ifEmpty { listOf(GraphConfig.ME) }
     val first = entries[logins.first()]

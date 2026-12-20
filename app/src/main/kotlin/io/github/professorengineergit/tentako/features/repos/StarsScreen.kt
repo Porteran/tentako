@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,7 +101,7 @@ fun StarsScreen(main: MainViewModel) {
     val model: PagedModel<RepoSummary> = viewModel(key = "repos:stars") { PagedModel { p, r -> StarsSource.starred(p, r) } }
     ScreenScaffold(
         stringResource(R.string.repos_your_stars), main,
-        actions = { IconButton(onClick = { main.webLink = "https://github.com/stars" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
+        actions = { IconButton(onClick = { main.webLink = "${Hosts.web}/stars" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             if (lists.isNotEmpty()) {
@@ -132,7 +133,7 @@ fun RisingScreen(main: MainViewModel) {
     val model: PagedModel<RepoSummary> = viewModel(key = "repos:rising:$days:$language") { PagedModel { p, r -> StarsSource.rising(days, language, p, r) } }
     ScreenScaffold(
         stringResource(R.string.repos_rising), main, subtitle = stringResource(R.string.repos_rising_why),
-        actions = { IconButton(onClick = { main.webLink = "https://github.com/trending" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
+        actions = { IconButton(onClick = { main.webLink = "${Hosts.web}/trending" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

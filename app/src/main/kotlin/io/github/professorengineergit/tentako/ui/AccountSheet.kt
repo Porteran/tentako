@@ -48,7 +48,14 @@ fun AccountSheet(main: MainViewModel) {
                 val name = if (login == Session.UNKNOWN) stringResource(R.string.accounts_unknown) else login
                 ListItem(
                     headlineContent = { Text(name) },
-                    supportingContent = if (login == active) ({ Text(stringResource(R.string.accounts_active)) }) else null,
+                    supportingContent = run {
+                        val server = AppGraph.session.serverOf(login)?.removePrefix("https://")
+                        val lines = listOfNotNull(
+                            if (login == active) stringResource(R.string.accounts_active) else null,
+                            server?.let { stringResource(R.string.accounts_server, it) },
+                        )
+                        if (lines.isEmpty()) null else ({ Text(lines.joinToString(" · ")) })
+                    },
                     leadingContent = { Avatar(name, null, 40.dp) },
                     trailingContent = if (login == active) ({ Icon(TentakoIcons.Done, null, tint = MaterialTheme.colorScheme.primary) }) else null,
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),

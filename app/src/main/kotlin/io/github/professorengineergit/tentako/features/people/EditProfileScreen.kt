@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +61,7 @@ fun EditProfileScreen(main: MainViewModel) {
     if (me == null) {
         ScreenScaffold(stringResource(R.string.people_edit_profile), main) { padding ->
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                if (state.problem != null) Failure(state.problem!!, state.forbidden, "https://github.com/settings/profile", main) { loader.load(true) }
+                if (state.problem != null) Failure(state.problem!!, state.forbidden, "${Hosts.web}/settings/profile", main) { loader.load(true) }
                 else LoadingIndicator()
             }
         }
@@ -138,7 +139,7 @@ private fun EditForm(me: Profile, loader: Loader<Profile>, main: MainViewModel) 
                     Switch(hireable, { hireable = it })
                 }
                 // pronouns and socials other than X have no API field yet
-                TextButton(onClick = { main.webLink = "https://github.com/settings/profile" }) { Text(stringResource(R.string.people_more_on_web)) }
+                TextButton(onClick = { main.webLink = "${Hosts.web}/settings/profile" }) { Text(stringResource(R.string.people_more_on_web)) }
             }
             SectionHeader(stringResource(R.string.people_status))
             Column(Modifier.padding(horizontal = 20.dp).widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -196,7 +197,7 @@ fun DispatchScreen(repository: String, workflowId: Long, main: MainViewModel) {
                 state.problem != null && spec == null -> EmptyState(
                     TentakoIcons.CloudOff, state.problem!!.message(), stringResource(R.string.actions_dispatch_web_hint),
                     stringResource(R.string.open_in_web),
-                ) { main.webLink = workflow?.webUrl ?: "https://github.com/$repository/actions" }
+                ) { main.webLink = workflow?.webUrl ?: "${Hosts.web}/$repository/actions" }
                 spec == null -> LoadingIndicator(Modifier.padding(32.dp))
                 !spec.supported -> EmptyState(
                     ActionsIcons.Workflow, stringResource(R.string.actions_no_dispatch), stringResource(R.string.actions_no_dispatch_text),

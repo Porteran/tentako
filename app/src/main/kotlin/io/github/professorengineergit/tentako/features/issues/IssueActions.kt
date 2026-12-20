@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.annotation.StringRes
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
@@ -31,7 +32,7 @@ object IssueActions {
 
     /** reporting has no API */
     fun reportUrl(contentUrl: String, author: String): String =
-        "https://github.com/contact/report-content?content_url=" + URLEncoder.encode(contentUrl, "UTF-8") +
+        "${Hosts.web}/contact/report-content?content_url=" + URLEncoder.encode(contentUrl, "UTF-8") +
             "&report=" + URLEncoder.encode("$author (user)", "UTF-8")
 
     fun commentUrl(threadUrl: String, commentId: Long) = "$threadUrl#issuecomment-$commentId"

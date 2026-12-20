@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.Hosts
 /** demo mode, never talks to GitHub */
 object PullsDemo {
     private const val HOUR = 3_600_000L
@@ -16,7 +17,7 @@ object PullsDemo {
         baseRef = "main", baseSha = BASE, baseRepo = repository, author = "coral", nodeId = "PR_demo$number",
         commits = commits().size, additions = files().sumOf { it.additions }, deletions = files().sumOf { it.deletions },
         changedFiles = files().size, requestedReviewers = listOf("kelp"), requestedTeams = listOf("rendering"),
-        autoMerge = false, htmlUrl = "https://github.com/$repository/pull/$number",
+        autoMerge = false, htmlUrl = "${Hosts.web}/$repository/pull/$number",
     )
 
     fun repo(repository: String) = RepoInfo(
@@ -31,10 +32,10 @@ object PullsDemo {
     )
 
     fun checks() = listOf(
-        CheckItem("build", CheckState.SUCCESS, "success", ago(1.2), ago(1.1), "https://github.com/example/ink/actions/runs/1001/job/1", "GitHub Actions"),
-        CheckItem("unit tests", CheckState.SUCCESS, "success", ago(1.2), ago(1.05), "https://github.com/example/ink/actions/runs/1001/job/2", "GitHub Actions"),
-        CheckItem("lint", CheckState.FAILURE, "failure", ago(1.2), ago(1.15), "https://github.com/example/ink/actions/runs/1001/job/3", "GitHub Actions"),
-        CheckItem("screenshot tests", CheckState.PENDING, "in_progress", ago(0.2), null, "https://github.com/example/ink/actions/runs/1002", "GitHub Actions"),
+        CheckItem("build", CheckState.SUCCESS, "success", ago(1.2), ago(1.1), "${Hosts.web}/example/ink/actions/runs/1001/job/1", "GitHub Actions"),
+        CheckItem("unit tests", CheckState.SUCCESS, "success", ago(1.2), ago(1.05), "${Hosts.web}/example/ink/actions/runs/1001/job/2", "GitHub Actions"),
+        CheckItem("lint", CheckState.FAILURE, "failure", ago(1.2), ago(1.15), "${Hosts.web}/example/ink/actions/runs/1001/job/3", "GitHub Actions"),
+        CheckItem("screenshot tests", CheckState.PENDING, "in_progress", ago(0.2), null, "${Hosts.web}/example/ink/actions/runs/1002", "GitHub Actions"),
         CheckItem("coverage", CheckState.SUCCESS, "Coverage 84% (+0.6%)", ago(1.0), ago(0.9), "https://example.com/coverage/ink/42", null),
     )
 
@@ -45,7 +46,7 @@ object PullsDemo {
     )
 
     fun files() = listOf(
-        FileChange("app/src/main/kotlin/ink/Markdown.kt", null, FileStatus.MODIFIED, 9, 3, MARKDOWN_PATCH, "b1", "https://github.com/example/ink/blob/$HEAD/app/src/main/kotlin/ink/Markdown.kt"),
+        FileChange("app/src/main/kotlin/ink/Markdown.kt", null, FileStatus.MODIFIED, 9, 3, MARKDOWN_PATCH, "b1", "${Hosts.web}/example/ink/blob/$HEAD/app/src/main/kotlin/ink/Markdown.kt"),
         FileChange("app/src/main/kotlin/ink/SvgImages.kt", null, FileStatus.ADDED, 18, 0, SVG_PATCH, "b2", null),
         FileChange("app/src/test/kotlin/ink/SvgImagesTest.kt", null, FileStatus.ADDED, 12, 0, TEST_PATCH, "b3", null),
         FileChange("README.md", null, FileStatus.MODIFIED, 3, 3, README_PATCH, "b4", null),
@@ -72,7 +73,7 @@ object PullsDemo {
     fun commit(sha: String): CommitDetail {
         val info = commits().firstOrNull { it.sha.startsWith(sha) || sha.startsWith(it.sha.take(7)) } ?: commits().last()
         val files = files().take(2)
-        return CommitDetail(info, BASE, files.sumOf { it.additions }, files.sumOf { it.deletions }, files, "https://github.com/example/ink/commit/${info.sha}")
+        return CommitDetail(info, BASE, files.sumOf { it.additions }, files.sumOf { it.deletions }, files, "${Hosts.web}/example/ink/commit/${info.sha}")
     }
 
     fun compare() = Comparison("ahead", 3, 0, commits(), files())
@@ -92,7 +93,7 @@ object PullsDemo {
             id = id, nodeId = "C_$id", path = path, line = line, originalLine = line ?: 14, startLine = start, side = side,
             startSide = start?.let { side }, body = body, author = author, createdAt = ago(hours), inReplyTo = reply,
             diffHunk = "@@ -10,6 +10,7 @@ fun MarkdownText(\n     val type = MaterialTheme.typography\n-    // imagse load from their hosts",
-            htmlUrl = "https://github.com/example/ink/pull/42#discussion_r$id",
+            htmlUrl = "${Hosts.web}/example/ink/pull/42#discussion_r$id",
         )
 
     private val MARKDOWN_PATCH = """

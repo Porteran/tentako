@@ -386,4 +386,7 @@
     <string name="repos_projects_draft">Draft</string>
     <string name="repos_projects_move">Move to</string>
     <string name="repos_projects_move_failed">Could not move the card</string>
+    <string name="repos_apk_for_device">Fits your phone (%1$s)</string>
+    <string name="repos_apk_get">Get</string>
+    <string name="repos_apk_other_abi">For %1$s, not this phone</string>
 </resources>

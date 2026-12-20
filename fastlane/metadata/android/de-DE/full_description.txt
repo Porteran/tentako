@@ -4,9 +4,9 @@ Tentako ist ein freier, quelloffener Client für GitHub, gemacht für alle, die 
 <ul>
 <li>Benachrichtigungen: Wichtiges zuerst, Wischen für erledigt oder gelesen, Rückgängig, Snooze, auch offline</li>
 <li>Issues: GitHubs Suchsyntax, Triage, Issue-Formulare, Labels, Zuständige, Meilensteine, Reaktionen</li>
-<li>Pull Requests: Diff mit gesehenen Dateien, Zeilenkommentare, Vorschläge, Reviews, Mergen und Auto-Merge</li>
+<li>Pull Requests: Diff mit gesehenen Dateien, der dort öffnet, wo du aufgehört hast, Zeilenkommentare, Vorschläge, gespeicherte Antworten, Reviews, zum Mergen halten, Auto-Merge</li>
 <li>Code: durchsuchen, Dateien bearbeiten und hochladen, Branches, Tags, Verlauf, Releases</li>
-<li>Actions: Läufe, Logs, neu starten, abbrechen, Deployments freigeben, Workflows starten</li>
+<li>Actions: Läufe, Logs, neu starten, abbrechen, Deployments freigeben, Workflows starten, einen Lauf live in der Benachrichtigung verfolgen</li>
 <li>Discussions, Gists, Profile und Suche</li>
 <li>Markdown mit SVG-Bildern, Mermaid-Diagrammen und Formeln</li>
 </ul>
@@ -16,9 +16,10 @@ Tentako ist ein freier, quelloffener Client für GitHub, gemacht für alle, die 
 <li>Standard-, Maintainer- oder Minimal-Layout; Tabs auswählen und sortieren</li>
 <li>Widgets: Beitragsgrafik, Inbox, Reviews, CI-Status und mehr</li>
 <li>Genaue oder relative Datumsangaben, wählbar, welche Links in der App öffnen</li>
+<li>Mehrere Konten, auch auf GitHub Enterprise Server</li>
 <li>Nichts Aufgezwungenes in der Navigation, kein Tracking</li>
 </ul>
 
-Jede Änderung lässt sich ein paar Sekunden lang rückgängig machen und wird genau einmal gesendet, auch wenn du die App schließt. Im Demo-Modus kannst du dich ohne Konto umsehen.
+Jede Änderung lässt sich ein paar Sekunden lang rückgängig machen und wird genau einmal gesendet, auch wenn du die App schließt. Im Demo-Modus und als Gast in öffentlichen Repositories kannst du dich ohne Konto umsehen.
 
 Tentako ist in früher Entwicklung. Es ist ein unabhängiges Projekt und steht in keiner Verbindung zu GitHub.

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -80,7 +81,7 @@ object FeedParse {
         val created = e.at("created_at").s()?.let { runCatching { GitHubApi.time(it) }.getOrNull() } ?: return null
         val p = e.at("payload").o()
         val action = p.at("action").s()
-        val web = "https://github.com/$repo"
+        val web = "${Hosts.web}/$repo"
         fun make(kind: FeedKind, url: String = web, number: Int? = null, title: String? = null, target: String? = null, excerpt: String? = null, count: Int = 0) =
             FeedEvent(id, kind, actor, e.at("actor", "avatar_url").s(), repo, created, url, number, title, target, excerpt, count)
 
@@ -88,7 +89,7 @@ object FeedParse {
             "WatchEvent" -> make(FeedKind.STARRED)
             "ForkEvent" -> {
                 val fork = p.at("forkee", "full_name").s()
-                make(FeedKind.FORKED, fork?.let { "https://github.com/$it" } ?: web, target = fork)
+                make(FeedKind.FORKED, fork?.let { "${Hosts.web}/$it" } ?: web, target = fork)
             }
             "CreateEvent" -> when (p.at("ref_type").s()) {
                 "repository" -> make(FeedKind.CREATED_REPO, excerpt = p.at("description").s()?.takeIf { it.isNotBlank() })
@@ -163,7 +164,7 @@ object FeedParse {
             "PublicEvent" -> make(FeedKind.MADE_PUBLIC)
             "MemberEvent" -> {
                 val member = p.at("member", "login").s()
-                make(FeedKind.ADDED_MEMBER, member?.let { "https://github.com/$it" } ?: web, target = member)
+                make(FeedKind.ADDED_MEMBER, member?.let { "${Hosts.web}/$it" } ?: web, target = member)
             }
             "GollumEvent" -> {
                 val page = (p.at("pages") as? JsonArray)?.firstOrNull().o()
@@ -173,7 +174,7 @@ object FeedParse {
                 FeedKind.COMMENTED_COMMIT, p.at("comment", "html_url").s() ?: web,
                 target = p.at("comment", "commit_id").s()?.take(7), excerpt = excerpt(p.at("comment", "body").s()),
             )
-            "SponsorshipEvent" -> make(FeedKind.SPONSORED, "https://github.com/sponsors/${repo.substringBefore('/')}")
+            "SponsorshipEvent" -> make(FeedKind.SPONSORED, "${Hosts.web}/sponsors/${repo.substringBefore('/')}")
             else -> null
         }
     }

@@ -1,5 +1,10 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.contentColorFor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -37,7 +43,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -46,7 +51,6 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -126,13 +130,13 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             FilterRow(state, model::setFilter)
             StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
+            RefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
                 when {
-                    !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     state.sections.isEmpty() && state.problem != null -> EmptyState(
                         TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry),
                     ) { model.load(refresh = true) }
-                    state.sections.isEmpty() -> EmptyState(TentakoIcons.Done, stringResource(R.string.empty_inbox), stringResource(R.string.empty_inbox_text))
+                    state.sections.isEmpty() -> InboxZero()
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         state.problem?.let { problem ->
                             item { Text(problem.message(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
@@ -254,6 +258,13 @@ fun SwipeRow(
         derivedStateOf { width > 0 && abs(runCatching { state.requireOffset() }.getOrDefault(0f)) >= width * SWIPE_THRESHOLD }
     }
     LaunchedEffect(armed) { if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    // 0 at rest, 1 at the threshold
+    val progress by remember {
+        derivedStateOf { if (width == 0) 0f else abs(runCatching { state.requireOffset() }.getOrDefault(0f)) / (width * SWIPE_THRESHOLD) }
+    }
+    // two soft detents on the way, so the distance can be felt
+    val detent by remember { derivedStateOf { (progress * 3f).toInt().coerceAtMost(3) } }
+    LaunchedEffect(detent) { if (detent in 1..2) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
     SwipeToDismissBox(
         state = state,
         modifier = modifier.onSizeChanged { width = it.width },
@@ -269,25 +280,66 @@ fun SwipeRow(
             val toRight = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val action = if (toRight) settings.swipeRight else settings.swipeLeft
             val colors = MaterialTheme.colorScheme
-            val (color, icon, label) = when (action) {
-                SwipeAction.DONE -> Triple(colors.primaryContainer, TentakoIcons.Done, R.string.action_done)
-                SwipeAction.READ -> Triple(colors.secondaryContainer, TentakoIcons.MarkRead, R.string.action_read)
-                SwipeAction.SNOOZE -> Triple(colors.tertiaryContainer, TentakoIcons.Snooze, R.string.action_snooze)
-                SwipeAction.NONE -> Triple(Color.Transparent, TentakoIcons.Done, R.string.action_done)
+            val (palette, icon, label) = when (action) {
+                SwipeAction.DONE -> Triple(SwipePalettes.getValue(action), TentakoIcons.Done, R.string.action_done)
+                SwipeAction.READ -> Triple(SwipePalettes.getValue(action), TentakoIcons.MarkRead, R.string.action_read)
+                SwipeAction.SNOOZE -> Triple(SwipePalettes.getValue(action), TentakoIcons.Snooze, R.string.action_snooze)
+                SwipeAction.NONE -> Triple(emptyList(), TentakoIcons.Done, R.string.action_done)
             }
-            val background by animateColorAsState(if (armed) color else colors.surfaceContainerHigh, label = "swipeColor")
-            val scale by animateFloatAsState(if (armed) 1.2f else 0.85f, Motion.bouncy(settings.motion), label = "swipeIcon")
-            Row(
-                Modifier.fillMaxSize().background(background).padding(horizontal = 24.dp),
-                horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
-                Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            val onColor = Color.White
+            // colour floods out of the icon once armed, drains back if you return
+            val reveal by animateFloatAsState(if (armed) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = 380f), label = "reveal")
+            val scale by animateFloatAsState(if (armed) 1.15f else 0.75f + 0.25f * progress.coerceAtMost(1f), Motion.bouncy(settings.motion), label = "swipeIcon")
+            val ring = colors.onSurfaceVariant
+            val ringOnField = Color.White.copy(alpha = 0.75f)
+            Box(Modifier.fillMaxSize().background(colors.surfaceContainerHigh)) {
+                SwipeField(
+                    offset = { runCatching { state.requireOffset() }.getOrDefault(0f) }, progress = { progress }, armed = reveal,
+                    palette = palette, modifier = Modifier.matchParentSize(),
+                )
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // icon at the outer edge, label towards the card
+                    if (!toRight) {
+                    Text(
+                        stringResource(label), style = MaterialTheme.typography.labelLarge, color = lerp(ringOnField, onColor, reveal),
+                        modifier = Modifier.padding(end = 8.dp).graphicsLayer { alpha = (progress * 1.5f).coerceIn(0f, 1f) },
+                    )
+                    }
+                    Box(
+                        Modifier.size(40.dp).drawBehind {
+                            // how far is left to go, until it's armed
+                            if (reveal < 1f) drawArc(
+                                ringOnField.copy(alpha = 0.7f * (1f - reveal)), -90f, 360f * progress.coerceAtMost(1f), false,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                            )
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }, tint = lerp(ringOnField, onColor, reveal))
+                    }
+                    if (toRight) {
+                    Text(
+                        stringResource(label), style = MaterialTheme.typography.labelLarge, color = lerp(ringOnField, onColor, reveal),
+                        modifier = Modifier.padding(start = 8.dp).graphicsLayer { alpha = (progress * 1.5f).coerceIn(0f, 1f) },
+                    )
+                    }
+                }
             }
         },
     ) {
-        NotificationRow(item, highlighted, onOpen, selection)
+        // the row lifts off like a card while you drag it
+        val lift = progress.coerceAtMost(1f)
+        Box(
+            Modifier.graphicsLayer {
+                shape = RoundedCornerShape((18 * lift).dp)
+                clip = lift > 0f
+                shadowElevation = 6.dp.toPx() * lift
+            },
+        ) { NotificationRow(item, highlighted, onOpen, selection) }
     }
 }
 
@@ -378,6 +430,19 @@ private fun SnoozeSheet(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
         Text(
             stringResource(R.string.snooze_note), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp),
+        )
+    }
+}
+
+// inbox zero is worth a moment: the particles fly into a check, and you can stir them
+@Composable
+private fun InboxZero() {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
+        Text(stringResource(R.string.empty_inbox), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+        Text(
+            stringResource(R.string.empty_inbox_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 6.dp, bottom = 56.dp),
         )
     }
 }

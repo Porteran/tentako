@@ -6,6 +6,7 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -102,7 +104,7 @@ fun FilesScreen(repository: String, number: Int, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val pullState by pullModel.state.collectAsStateWithLifecycle()
     val prefs by PullsSettings.state.collectAsStateWithLifecycle()
-    val web = "https://github.com/$repository/pull/$number/files"
+    val web = "${Hosts.web}/$repository/pull/$number/files"
     var filtering by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var hideViewed by rememberSaveable { mutableStateOf(false) }
@@ -196,12 +198,18 @@ fun FilesScreen(repository: String, number: Int, main: MainViewModel) {
                         FileList(views, state::viewed, current, Modifier.width(300.dp).fillMaxHeight()) { i -> scope.launch { pane.jumpTo(i) } }
                         VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    DiffPane(
-                        views, pane, style, state.comments, actions, images,
-                        onWeb = { v -> main.webLink = v.file.blobUrl ?: web },
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    ) {
-                        Summary(state, views, allViews, model.syncsViewed, filtering, query, { query = it }, hideViewed, { hideViewed = it }, hiddenTypes, { hiddenTypes = it }, model)
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        DiffPane(
+                            views, pane, style, state.comments, actions, images,
+                            onWeb = { v -> main.webLink = v.file.blobUrl ?: web },
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Summary(state, views, allViews, model.syncsViewed, filtering, query, { query = it }, hideViewed, { hideViewed = it }, hiddenTypes, { hiddenTypes = it }, model)
+                        }
+                        // only on the full list, a filter would point the saved spot at another file
+                        if (query.isBlank() && !hideViewed && hiddenTypes.isEmpty()) {
+                            ResumeDiff(state.pull?.headSha?.let { "$repository#$number@$it" }, pane, views)
+                        }
                     }
                 }
             }

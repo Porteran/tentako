@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawWithContent
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -147,6 +149,11 @@ fun WelcomeScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             centerFraction = if (wide) 0.4f else 0.27f,
             onTouched = { touched = true },
         )
+        // same at the top, behind the lockup
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(0.13f)
+                .background(Brush.verticalGradient(0f to colors.background, 0.55f to colors.background.copy(alpha = 0.7f), 1f to Color.Transparent)),
+        )
         // soft fade behind the text so the strokes don't hurt legibility
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.5f)
@@ -156,12 +163,20 @@ fun WelcomeScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                stringResource(R.string.app_name).lowercase(),
-                style = MaterialTheme.typography.titleLarge.copy(brush = gradient, letterSpacing = 6.sp),
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            // small lockup: the mark in the brand gradient, a light wordmark next to it
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(26.dp)
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent { drawContent(); drawRect(gradient, blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn) },
+                ) { Icon(TentakoMark, null, Modifier.fillMaxSize(), tint = Color.White) }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.app_name).lowercase(),
+                    style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 3.sp),
+                    fontWeight = FontWeight.Medium, color = colors.onSurface,
+                )
+            }
             Spacer(Modifier.weight(1f))
             val hint by animateFloatAsState(if (touched) 0f else 1f, tween(600), label = "hint")
             Text(
@@ -287,3 +302,13 @@ private fun <T> Choices(options: List<T>, selected: T, label: (T) -> Int, onSele
         }
     }
 }
+
+/** the launcher octopus, cropped to its own bounds */
+val TentakoMark: androidx.compose.ui.graphics.vector.ImageVector = androidx.compose.ui.graphics.vector.ImageVector.Builder(
+    "tentako", 24.dp, 24.dp, 56f, 56f,
+).addGroup(translationX = -26f, translationY = -29f).addPath(
+    androidx.compose.ui.graphics.vector.addPathNodes(
+        "M54,30c-11,0 -19,8 -19,19c0,6 2,10 5,13c-1,5 -4,8 -8,9c4,4 11,3 14,-4c0,6 -1,10 -4,13c6,0 10,-4 11,-11h2c1,7 5,11 11,11c-3,-3 -4,-7 -4,-13c3,7 10,8 14,4c-4,-1 -7,-4 -8,-9c3,-3 5,-7 5,-13c0,-11 -8,-19 -19,-19z",
+    ),
+    fill = androidx.compose.ui.graphics.SolidColor(Color.Black),
+).clearGroup().build()

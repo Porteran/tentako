@@ -140,6 +140,7 @@ fun LineComposer(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                io.github.professorengineergit.tentako.ui.SavedRepliesButton(text) { reply -> text = (if (text.isBlank()) "" else text.trimEnd() + "\n\n") + reply; preview = false }
                 Hint(if (text.isBlank()) "" else stringResource(R.string.draft_saved), Modifier.weight(1f))
                 when (target) {
                     is ComposerTarget.New -> {

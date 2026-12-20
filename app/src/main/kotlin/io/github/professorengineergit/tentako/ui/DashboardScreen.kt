@@ -21,14 +21,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -140,9 +138,9 @@ fun DashboardScreen(inbox: InboxViewModel, main: MainViewModel) {
 private fun NotificationSection(items: List<Notification>, state: InboxState, inbox: InboxViewModel, main: MainViewModel) {
     val settings = LocalSettings.current
     val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }?.let { Motion.threadKey(it.repository, it.number) }
-    PullToRefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { inbox.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
+    RefreshBox(isRefreshing = state.loading && state.loadedOnce, onRefresh = { inbox.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
         when {
-            !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
             items.isEmpty() && state.problem != null -> EmptyState(
                 TentakoIcons.CloudOff, state.problem.message(), action = stringResource(R.string.retry),
             ) { inbox.load(refresh = true) }

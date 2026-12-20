@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.background
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.Notification
 import io.github.professorengineergit.tentako.core.Reason
 import io.github.professorengineergit.tentako.core.SubjectKind
@@ -80,8 +81,8 @@ object NotificationRules {
     }
 
     fun link(item: Notification): String = when {
-        item.number != null && item.kind == SubjectKind.PULL_REQUEST -> "https://github.com/${item.repository}/pull/${item.number}"
-        item.number != null && item.kind == SubjectKind.ISSUE -> "https://github.com/${item.repository}/issues/${item.number}"
+        item.number != null && item.kind == SubjectKind.PULL_REQUEST -> "${Hosts.web}/${item.repository}/pull/${item.number}"
+        item.number != null && item.kind == SubjectKind.ISSUE -> "${Hosts.web}/${item.repository}/issues/${item.number}"
         else -> item.webUrl
     }
 

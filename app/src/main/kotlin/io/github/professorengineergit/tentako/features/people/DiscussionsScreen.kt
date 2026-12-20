@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +57,7 @@ fun DiscussionsScreen(repository: String?, main: MainViewModel) {
     val loader = if (repository == null) rememberLoader("discussions:@me") { PeopleApi.myDiscussions(it) }
     else rememberLoader("discussions:$repository:${category.orEmpty()}") { PeopleApi.discussions(repository, category, it) }
     OnSent("discussion-create:${repository.orEmpty()}") { loader.load(true) }
-    val webUrl = if (repository == null) "https://github.com/search?q=involves%3A%40me&type=discussions" else "https://github.com/$repository/discussions"
+    val webUrl = if (repository == null) "${Hosts.web}/search?q=involves%3A%40me&type=discussions" else "${Hosts.web}/$repository/discussions"
     ScreenScaffold(
         stringResource(R.string.people_discussions), main, subtitle = repository,
         actions = { IconButton(onClick = { main.webLink = webUrl }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },

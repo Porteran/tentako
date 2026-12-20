@@ -1,5 +1,13 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -72,7 +80,7 @@ import kotlin.math.roundToInt
 private const val MAX_TABS = 6
 
 // long press on the tab bar. drag up out of the bar to remove, down from the tray to add, applies on release. see docs/INTERACTION.md
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TabArranger(main: MainViewModel) {
     val settings = LocalSettings.current
@@ -93,6 +101,10 @@ fun TabArranger(main: MainViewModel) {
     val chips = remember { mutableStateMapOf<TabId, Rect>() }
 
     fun close() { main.setTabs(order); main.arranging = false }
+    // swipe the panel down to finish, like any bottom sheet
+    val pull = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val dismissAt = with(density) { 96.dp.toPx() }
     fun commit(new: List<TabId>) { order = new; main.setTabs(new) }
     LaunchedEffect(Unit) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     BackHandler { close() }
@@ -120,19 +132,38 @@ fun TabArranger(main: MainViewModel) {
     val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
     Box(
         Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f * (1f - (pull.value / (dismissAt * 3f)).coerceIn(0f, 0.8f))))
             .clickable(remember { MutableInteractionSource() }, indication = null) { close() },
     ) {
         AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it / 3 } + fadeIn()) {
             Surface(
                 Modifier.widthIn(max = 640.dp).fillMaxWidth()
+                    .graphicsLayer { translationY = pull.value }
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
                     .onGloballyPositioned { panel = it.positionInRoot() }
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val at = panel + down.position
-                            val hit = chips.entries.firstOrNull { it.value.contains(at) } ?: return@awaitEachGesture
+                            val hit = chips.entries.firstOrNull { it.value.contains(at) }
+                            if (hit == null) {
+                                val tracker = VelocityTracker()
+                                var total = 0f
+                                var armed = false
+                                drag(down.id) { change ->
+                                    total = (total + change.positionChange().y).coerceAtLeast(0f)
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                    if (total > dismissAt != armed) {
+                                        armed = total > dismissAt
+                                        if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                    }
+                                    scope.launch { pull.snapTo(total) }
+                                    if (total > 0f) change.consume()
+                                }
+                                if (armed || tracker.calculateVelocity().y > 1600f) close()
+                                else scope.launch { pull.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 500f)) }
+                                return@awaitEachGesture
+                            }
                             val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                             if (start == null) {
                                 // tap in the tray appends
@@ -154,7 +185,8 @@ fun TabArranger(main: MainViewModel) {
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
-                Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
+                Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+                    BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
                     Text(stringResource(R.string.arrange_title), style = MaterialTheme.typography.titleLarge)
                     Text(
                         stringResource(R.string.arrange_hint), style = MaterialTheme.typography.bodyMedium,

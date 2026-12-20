@@ -11,6 +11,7 @@ import io.github.professorengineergit.tentako.data.Outbox
 /** "Done" / "Mark read", sent via the outbox (retries, waits for a connection) */
 class NotificationActions : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == RunFollower.ACTION_STOP) return RunFollower.onStop(context, intent)
         val threadId = intent.getStringExtra(EXTRA_THREAD)?.takeIf { id -> id.isNotEmpty() && id.all(Char::isDigit) } ?: return
         if (intent.action == REPLY) return reply(context, intent, threadId)
         val kind = when (intent.action) {

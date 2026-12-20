@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.PopIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -109,14 +111,13 @@ fun RepoScreen(repo: String, main: MainViewModel) {
         actions = {
             if (starred != null) {
                 IconButton(onClick = ::toggleStar) {
-                    Icon(
-                        if (starred) RepoIcons.StarFilled else RepoIcons.Star,
+                    PopIcon(
+                        starred, RepoIcons.StarFilled, RepoIcons.Star, StarColor, MaterialTheme.colorScheme.onSurfaceVariant,
                         stringResource(if (starred) R.string.repos_unstar else R.string.repos_star),
-                        tint = if (starred) StarColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            IconButton(onClick = { shareText(context, "https://github.com/$repo") }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
+            IconButton(onClick = { shareText(context, "${Hosts.web}/$repo") }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 val pinned = repo in history.pinned
@@ -128,7 +129,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.repos_fork)) }, onClick = { menu = false; forkDialog = true })
                 DropdownMenuItem(text = { Text(stringResource(R.string.copy_link)) }, onClick = {
                     menu = false
-                    copyText(context, "link", "https://github.com/$repo")
+                    copyText(context, "link", "${Hosts.web}/$repo")
                 })
                 loaded?.defaultBranch?.let { branch ->
                     DropdownMenuItem(text = { Text(stringResource(R.string.repos_download_zip)) }, onClick = {
@@ -136,7 +137,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         val name = repo.substringAfter('/') + "-" + branch + ".zip"
                         if (Downloads.enqueue(context, Downloads.repoZip(repo, branch), name)) {
                             io.github.professorengineergit.tentako.ui.Snacks.show(io.github.professorengineergit.tentako.ui.Snack(R.string.repos_snack_downloading, listOf(name)))
-                        } else main.webLink = "https://github.com/$repo/archive/refs/heads/$branch.zip"
+                        } else main.webLink = "${Hosts.web}/$repo/archive/refs/heads/$branch.zip"
                     })
                 }
                 if (loaded?.isAdmin == true) {
@@ -147,12 +148,12 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                 }
                 DropdownMenuItem(text = { Text(stringResource(R.string.open_in_web)) }, onClick = {
                     menu = false
-                    main.webLink = "https://github.com/$repo"
+                    main.webLink = "${Hosts.web}/$repo"
                 })
             }
         },
     ) { padding ->
-        Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = "https://github.com/$repo" }) { r ->
+        Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = "${Hosts.web}/$repo" }) { r ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 720.dp
                 val header: @Composable () -> Unit = {
@@ -199,7 +200,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
         else -> -1
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("https://github.com/${r.owner}") }) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("${Hosts.web}/${r.owner}") }) {
             Avatar(r.owner, r.ownerAvatar, 24.dp)
             Text(r.owner, style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
@@ -237,12 +238,12 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             StatLink(RepoIcons.Star, stringResource(R.string.repos_count_stars, compactCount(stars))) { main.repos(RepoPaths.section(r.fullName, RepoSection.STARGAZERS)) }
             StatLink(RepoIcons.Fork, stringResource(R.string.repos_count_forks, compactCount(r.forks))) { main.repos(RepoPaths.section(r.fullName, RepoSection.FORKS)) }
-            StatLink(RepoIcons.Eye, stringResource(R.string.repos_count_watchers, compactCount(r.watchers))) { main.webLink = "https://github.com/${r.fullName}/watchers" }
+            StatLink(RepoIcons.Eye, stringResource(R.string.repos_count_watchers, compactCount(r.watchers))) { main.webLink = "${Hosts.web}/${r.fullName}/watchers" }
             r.license?.let { StatLink(RepoIcons.Law, it) { main.repos(RepoPaths.code(r.fullName, CodeKind.TREE, r.defaultBranch)) } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = onStar, enabled = starred != null) {
-                Icon(if (starred == true) RepoIcons.StarFilled else RepoIcons.Star, null, Modifier.size(18.dp), tint = if (starred == true) StarColor else colors.onSecondaryContainer)
+                PopIcon(starred == true, RepoIcons.StarFilled, RepoIcons.Star, StarColor, colors.onSecondaryContainer, null, 18.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(if (starred == true) R.string.repos_starred_button else R.string.repos_star))
             }
@@ -304,7 +305,7 @@ private fun Entries(r: Repo, main: MainViewModel) {
     val countState by counts.state.collectAsStateWithLifecycle()
     val (issues, pulls) = countState.loaded?.value ?: (null to null)
     val repo = r.fullName
-    val web = "https://github.com/$repo"
+    val web = "${Hosts.web}/$repo"
     GroupCard {
         Entry(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) }
         if (r.hasIssues) Entry(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.toString()) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) }
@@ -374,7 +375,7 @@ private fun WatchSheet(repo: String, current: WatchState, main: MainViewModel, o
                 }
             }
             Row(
-                Modifier.fillMaxWidth().clickable { onDismiss(); main.webLink = "https://github.com/$repo" }.padding(horizontal = 24.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable { onDismiss(); main.webLink = "${Hosts.web}/$repo" }.padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(TentakoIcons.OpenInNew, null, Modifier.size(20.dp))

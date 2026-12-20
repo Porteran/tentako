@@ -25,6 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import io.github.professorengineergit.tentako.R
 
 /** filled when the viewer gave it */
@@ -40,9 +44,31 @@ fun ReactionChip(reaction: Reaction, count: Int, mine: Boolean, enabled: Boolean
         contentColor = if (mine) colors.onPrimaryContainer else colors.onSurface,
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label },
     ) {
+        // the emoji jumps when you give it, the number rolls up or down
+        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+        var first by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+        androidx.compose.runtime.LaunchedEffect(mine) {
+            if (first) { first = false; return@LaunchedEffect }
+            haptics.performHapticFeedback(if (mine) androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm else androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+            if (mine) {
+                pop.snapTo(0.6f)
+                pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.3f, stiffness = 600f))
+            } else {
+                pop.animateTo(0.85f, androidx.compose.animation.core.tween(80)); pop.animateTo(1f, androidx.compose.animation.core.spring())
+            }
+        }
         Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(reaction.emoji)
-            if (count > 0) Text(" $count", style = MaterialTheme.typography.labelLarge)
+            Text(reaction.emoji, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; rotationZ = (1f - pop.value) * -40f })
+            if (count > 0) androidx.compose.animation.AnimatedContent(
+                count,
+                transitionSpec = {
+                    val up = targetState > initialState
+                    (androidx.compose.animation.slideInVertically { if (up) it else -it } + androidx.compose.animation.fadeIn()) togetherWith
+                        (androidx.compose.animation.slideOutVertically { if (up) -it else it } + androidx.compose.animation.fadeOut())
+                },
+                label = "count",
+            ) { n -> Text(" $n", style = MaterialTheme.typography.labelLarge) }
         }
     }
 }

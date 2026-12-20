@@ -25,9 +25,12 @@ class GitHubApi(
     private val token: () -> String?,
     private val client: OkHttpClient,
     private val store: ResponseStore? = null,
-    private val api: String = "https://api.github.com",
+    /** fixed base, or null to follow the active account's server ([Hosts]) */
+    private val fixedApi: String? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    private val api: String get() = fixedApi ?: Hosts.api
+
     /** poll interval GitHub asks for, seconds */
     @Volatile var pollIntervalSeconds: Int = 60
         private set
@@ -183,6 +186,7 @@ class GitHubApi(
 
     /** API paths only, a crafted path must never send the token elsewhere */
     private fun url(path: String): String {
+        if (path == "/graphql") return Hosts.graphqlFor(api)
         val absolute = if (path.startsWith("$api/")) path else {
             require(path.startsWith("/") && !path.startsWith("//")) { "Not an API path: $path" }
             api + path
@@ -199,7 +203,7 @@ class GitHubApi(
             put("variables", variables)
         }.toString()
         return try {
-            val request = request("$api/graphql").post(payload.toRequestBody(JSON_MEDIA)).build()
+            val request = request(Hosts.graphqlFor(api)).post(payload.toRequestBody(JSON_MEDIA)).build()
             client.newCall(request).executeAsync().use { response ->
                 val body = withContext(Dispatchers.IO) { response.body.string() }
                 if (!response.isSuccessful) throw failure(response, body)
@@ -323,7 +327,7 @@ class GitHubApi(
                 }
                 val number = dto.subject.url?.substringAfterLast('/')?.toIntOrNull()
                     ?.takeIf { kind == SubjectKind.ISSUE || kind == SubjectKind.PULL_REQUEST }
-                val base = "https://github.com/$repository"
+                val base = "${Hosts.web}/$repository"
                 Notification(
                     id = dto.id,
                     repository = repository,
@@ -341,7 +345,7 @@ class GitHubApi(
                     unread = dto.unread,
                     updatedAt = millis(dto.updatedAt),
                     number = number,
-                    latestCommentUrl = dto.subject.latestCommentUrl?.takeIf { it.startsWith("https://api.github.com/") },
+                    latestCommentUrl = dto.subject.latestCommentUrl?.takeIf { it.startsWith(Hosts.api + "/") },
                     webUrl = when {
                         kind == SubjectKind.PULL_REQUEST && number != null -> "$base/pull/$number"
                         kind == SubjectKind.ISSUE && number != null -> "$base/issues/$number"

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ fun DiscussionScreen(repository: String, number: Int, main: MainViewModel) {
     val loader = rememberLoader("discussion:$repository#$number") { PeopleApi.discussion(repository, number, it) }
     val state by loader.state.collectAsStateWithLifecycle()
     val discussion = state.loaded?.value
-    val webUrl = "https://github.com/$repository/discussions/$number"
+    val webUrl = "${Hosts.web}/$repository/discussions/$number"
     val tag = "discussion:$repository#$number"
     var replyTo by remember { mutableStateOf<ReplyTarget?>(null) }
     OnSent(tag) { loader.load(true) }

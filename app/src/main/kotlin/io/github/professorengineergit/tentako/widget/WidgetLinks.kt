@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import java.net.URLEncoder
 import java.time.LocalDate
@@ -25,31 +26,31 @@ object WidgetLinks {
     const val YOU = "you"
     const val HOME = "home"
 
-    fun profile(login: String): WidgetTarget = if (GitHubLinks.isLogin(login)) WidgetTarget.Url("https://github.com/$login") else WidgetTarget.App
+    fun profile(login: String): WidgetTarget = if (GitHubLinks.isLogin(login)) WidgetTarget.Url("${Hosts.web}/$login") else WidgetTarget.App
 
     /** like clicking a range on GitHub's graph */
     fun contributions(login: String, from: LocalDate, to: LocalDate): WidgetTarget =
-        if (GitHubLinks.isLogin(login)) WidgetTarget.Url("https://github.com/$login?tab=overview&from=$from&to=$to")
+        if (GitHubLinks.isLogin(login)) WidgetTarget.Url("${Hosts.web}/$login?tab=overview&from=$from&to=$to")
         else WidgetTarget.App
 
     fun actions(repository: String): WidgetTarget =
-        if (GitHubLinks.isRepository(repository)) WidgetTarget.Url("https://github.com/$repository/actions") else WidgetTarget.App
+        if (GitHubLinks.isRepository(repository)) WidgetTarget.Url("${Hosts.web}/$repository/actions") else WidgetTarget.App
 
     /** GitHub's search page, which the app routes natively anyway */
     fun search(type: SearchType, query: String): WidgetTarget {
         if (query.isBlank()) return WidgetTarget.Section(SEARCH)
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val kind = if (type == SearchType.REPOSITORIES) "repositories" else "issues"
-        return WidgetTarget.Url("https://github.com/search?q=$q&type=$kind")
+        return WidgetTarget.Url("${Hosts.web}/search?q=$q&type=$kind")
     }
 
     fun pulls(scope: PullsScope): WidgetTarget = search(SearchType.ISSUES, WidgetApi.pullsQuery(scope))
 
     fun quick(action: QuickAction, issueRepo: String, login: String?): WidgetTarget = when (action) {
         QuickAction.NEW_ISSUE ->
-            if (GitHubLinks.isRepository(issueRepo)) WidgetTarget.Url("https://github.com/$issueRepo/issues/new")
+            if (GitHubLinks.isRepository(issueRepo)) WidgetTarget.Url("${Hosts.web}/$issueRepo/issues/new")
             else WidgetTarget.Section(WORK)
-        QuickAction.NEW_REPO -> WidgetTarget.Url("https://github.com/new")
+        QuickAction.NEW_REPO -> WidgetTarget.Url("${Hosts.web}/new")
         QuickAction.SEARCH -> WidgetTarget.Section(SEARCH)
         QuickAction.INBOX -> WidgetTarget.Inbox
         QuickAction.PULLS -> WidgetTarget.Section(WORK)

@@ -15,7 +15,8 @@ class SwarmTest {
 
     @Test fun strokesGatherIntoASymbolAndLetGo() {
         val swarm = Swarm(400f, 800f, unit = 1f)
-        run(swarm, 1f)
+        // a short drift, then the first symbol starts gathering
+        run(swarm, 0.3f)
         assertEquals(Swarm.Phase.DRIFT, swarm.phase)
         var completed = false
         var most = 0

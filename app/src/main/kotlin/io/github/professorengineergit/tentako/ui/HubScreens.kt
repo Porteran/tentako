@@ -23,10 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -129,12 +127,12 @@ fun PullsScreen(model: PullsViewModel, main: MainViewModel) {
                 }
             }
             StaleBanner(result?.stale, result?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            PullToRefreshBox(isRefreshing = state.loading && result != null, onRefresh = { model.load(true) }, modifier = Modifier.fillMaxSize()) {
+            RefreshBox(isRefreshing = state.loading && result != null, onRefresh = { model.load(true) }, modifier = Modifier.fillMaxSize()) {
                 when {
                     result == null && state.problem != null -> EmptyState(
                         TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry),
                     ) { model.load(true) }
-                    result == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    result == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     result.value.isEmpty() -> EmptyState(TentakoIcons.PullRequest, stringResource(R.string.hub_pulls_empty))
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                         itemsIndexed(result.value, key = { _, it -> "${it.repository}#${it.number}" }) { index, item ->
@@ -198,12 +196,12 @@ fun ActionsHubScreen(inbox: InboxViewModel, main: MainViewModel) {
     LaunchedEffect(Unit) { inbox.load(refresh = false) }
     val (failing, others) = actionRepositories(state)
     ScreenScaffold(stringResource(R.string.tab_actions), main) { padding ->
-        PullToRefreshBox(
+        RefreshBox(
             isRefreshing = state.loading && state.loadedOnce, onRefresh = { inbox.load(refresh = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             when {
-                !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                !state.loadedOnce -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 failing.isEmpty() && others.isEmpty() -> EmptyState(
                     TentakoIcons.Checks, stringResource(R.string.actions_hub_empty), stringResource(R.string.actions_hub_empty_text),
                 )

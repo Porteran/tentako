@@ -151,7 +151,7 @@ class MarkAllReadCallback : ActionCallback {
                     )
                     WidgetStore.updateSnapshot { it.copy(readBefore = maxOf(it.readBefore, upTo)) }
                 }
-                Session.Kind.SIGNED_OUT -> Unit
+                Session.Kind.SIGNED_OUT, Session.Kind.GUEST -> Unit
             }
             WidgetSync.updateWidgets(context)
         }

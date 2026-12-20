@@ -148,11 +148,11 @@ object ReposSource {
     }
 
     suspend fun myRepos(refresh: Boolean): Loaded<List<RepoSummary>> =
-        if (demo) now(ReposDemo.repos.take(4)) else api.read("/user/repos?sort=pushed&per_page=10", refresh, parse = ReposJson::repos)
+        if (demo) now(ReposDemo.repos.take(4)) else if (AppGraph.session.guest) now(emptyList()) else api.read("/user/repos?sort=pushed&per_page=10", refresh, parse = ReposJson::repos)
 
     suspend fun starredRepos(refresh: Boolean): Loaded<List<RepoSummary>> =
         if (demo) now(ReposDemo.repos.filter { it.fullName in ReposDemo.starred || it.stars > 1000 })
-        else api.read("/user/starred?per_page=10", refresh, parse = ReposJson::repos)
+        else if (AppGraph.session.guest) now(emptyList()) else api.read("/user/starred?per_page=10", refresh, parse = ReposJson::repos)
 
     suspend fun orgs(refresh: Boolean): Loaded<List<Person>> =
         if (demo) now(listOf(Person("example", null, isOrganization = true)))

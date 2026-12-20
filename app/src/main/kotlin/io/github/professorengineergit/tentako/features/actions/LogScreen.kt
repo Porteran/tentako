@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -37,13 +40,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +103,7 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
     val settings by ActionsSettingsStore.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val job = state.job?.value
-    val webUrl = job?.webUrl?.takeIf { it.isNotEmpty() } ?: "https://github.com/$repository/actions"
+    val webUrl = job?.webUrl?.takeIf { it.isNotEmpty() } ?: "${Hosts.web}/$repository/actions"
     var menu by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -218,7 +219,7 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
             if (state.truncated) {
                 Notice(stringResource(R.string.actions_log_cut, settings.maxLogMegabytes), stringResource(R.string.open_in_web)) { main.webLink = webUrl }
             }
-            PullToRefreshBox(isRefreshing = state.loading && (log != null || state.running), onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
+            RefreshBox(isRefreshing = state.loading && (log != null || state.running), onRefresh = { model.load(refresh = true) }, modifier = Modifier.fillMaxSize()) {
                 when {
                     state.running -> EmptyState(
                         ActionsIcons.InProgress, stringResource(R.string.actions_log_running), stringResource(R.string.actions_log_running_text),
@@ -228,7 +229,7 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
                         TentakoIcons.CloudOff, state.problem!!.message(), stringResource(R.string.actions_log_web_hint),
                         stringResource(R.string.retry),
                     ) { model.load(refresh = true) }
-                    log == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    log == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     log.lineCount == 0 -> EmptyState(ActionsIcons.Workflow, stringResource(R.string.actions_log_empty))
                     else -> LogList(
                         rows = rows, list = list, settings = settings, query = query,

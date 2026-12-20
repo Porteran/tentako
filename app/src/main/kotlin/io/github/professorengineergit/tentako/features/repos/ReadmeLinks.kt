@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import java.net.URLDecoder
 
 /** makes READMEs work outside github.com: absolute links/images, `<picture>` by theme, layout HTML -> Markdown */
@@ -105,9 +106,9 @@ object ReadmeLinks {
         val folder = decoded.endsWith("/")
         val path = normalize(if (decoded.startsWith("/")) decoded else if (dir.isEmpty()) decoded else "$dir/$decoded")
         if (image) return "https://raw.githubusercontent.com/$repo/${RepoPaths.encodePath(ref)}/${RepoPaths.encodePath(path)}"
-        if (path.isEmpty()) return "https://github.com/$repo/tree/${RepoPaths.encodePath(ref)}$fragment"
+        if (path.isEmpty()) return "${Hosts.web}/$repo/tree/${RepoPaths.encodePath(ref)}$fragment"
         val kind = if (folder) "tree" else "blob"
-        return "https://github.com/$repo/$kind/${RepoPaths.encodePath(ref)}/${RepoPaths.encodePath(path)}$fragment"
+        return "${Hosts.web}/$repo/$kind/${RepoPaths.encodePath(ref)}/${RepoPaths.encodePath(path)}$fragment"
     }
 
     /** never goes above the repo root */

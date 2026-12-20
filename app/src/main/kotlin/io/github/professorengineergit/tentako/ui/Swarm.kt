@@ -67,6 +67,9 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
     var centerY = fieldHeight * 0.3f
     var size = min(fieldWidth * 0.62f, 270f * unit)
 
+    /** first symbol to form, e.g. [Symbols.LOGO]; -1 starts the cycle */
+    var startWith = -1
+
     var phase = Phase.DRIFT
         private set
     var shape = -1
@@ -218,9 +221,10 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
         if (cycle && finger == null) {
             clock += dt
             when (phase) {
-                Phase.DRIFT -> if (clock > 1.1f) gather((shape + 1) % Symbols.COUNT)
+                Phase.DRIFT -> if (clock > (if (shape < 0) 0.5f else 1.1f)) gather(if (shape < 0 && startWith >= 0) startWith else (shape + 1) % Symbols.COUNT)
                 Phase.GATHER -> if (clock > 2.2f) { phase = Phase.HOLD; clock = 0f }
-                Phase.HOLD -> if (clock > 1.3f) release()
+                // the logo stays a little longer, it's the hello
+                Phase.HOLD -> if (clock > if (shape == Symbols.LOGO) 2.6f else 1.3f) release()
             }
         }
         val reach = 70f * unit
@@ -285,7 +289,8 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
             val inPlace = going && dist < 3f * unit
             val goal = if (inPlace) 1f else 0f
             formed[i] += (goal - formed[i]) * min(1f, dt * if (inPlace) 6f else 2.5f)
-            val wantLength = if (going && dist < 40f * unit) targets.spacing * 0.45f else restLength[i]
+            // fish-like: stretch while flying, settle short in the symbol
+            val wantLength = if (going && dist < 40f * unit) targets.spacing * 0.45f else restLength[i] + min(speed * 0.02f, 12f * unit)
             length[i] += (wantLength - length[i]) * min(1f, dt * 8f)
             if (going && !arrived[i] && dist < 2.5f * unit) {
                 arrived[i] = true
@@ -307,7 +312,11 @@ class Targets(val x: FloatArray, val y: FloatArray, val angle: FloatArray, val s
 
 // square -1..1, y down, roughly Octicons
 object Symbols {
+    /** cycled ones */
     const val COUNT = 5
+    /** the Tentako octopus, sampled from the launcher icon; formed first, not part of the cycle */
+    const val LOGO = 5
+    private val octopus = listOf(Offset(0.000f, -0.950f), Offset(-0.199f, -0.926f), Offset(-0.373f, -0.856f), Offset(-0.518f, -0.746f), Offset(-0.628f, -0.601f), Offset(-0.698f, -0.427f), Offset(-0.722f, -0.228f), Offset(-0.716f, -0.120f), Offset(-0.698f, -0.024f), Offset(-0.670f, 0.062f), Offset(-0.632f, 0.138f), Offset(-0.586f, 0.206f), Offset(-0.532f, 0.266f), Offset(-0.557f, 0.355f), Offset(-0.594f, 0.431f), Offset(-0.641f, 0.494f), Offset(-0.698f, 0.545f), Offset(-0.763f, 0.583f), Offset(-0.836f, 0.608f), Offset(-0.752f, 0.668f), Offset(-0.656f, 0.695f), Offset(-0.556f, 0.689f), Offset(-0.459f, 0.647f), Offset(-0.372f, 0.570f), Offset(-0.304f, 0.456f), Offset(-0.307f, 0.564f), Offset(-0.318f, 0.660f), Offset(-0.337f, 0.746f), Offset(-0.366f, 0.822f), Offset(-0.405f, 0.890f), Offset(-0.456f, 0.950f), Offset(-0.349f, 0.938f), Offset(-0.255f, 0.901f), Offset(-0.176f, 0.841f), Offset(-0.113f, 0.759f), Offset(-0.066f, 0.655f), Offset(-0.038f, 0.532f), Offset(0.038f, 0.532f), Offset(0.066f, 0.655f), Offset(0.113f, 0.759f), Offset(0.176f, 0.841f), Offset(0.255f, 0.901f), Offset(0.349f, 0.938f), Offset(0.456f, 0.950f), Offset(0.405f, 0.890f), Offset(0.366f, 0.822f), Offset(0.337f, 0.746f), Offset(0.318f, 0.660f), Offset(0.307f, 0.564f), Offset(0.304f, 0.456f), Offset(0.372f, 0.570f), Offset(0.459f, 0.647f), Offset(0.556f, 0.689f), Offset(0.656f, 0.695f), Offset(0.752f, 0.668f), Offset(0.836f, 0.608f), Offset(0.763f, 0.583f), Offset(0.698f, 0.545f), Offset(0.641f, 0.494f), Offset(0.594f, 0.431f), Offset(0.557f, 0.355f), Offset(0.532f, 0.266f), Offset(0.586f, 0.206f), Offset(0.632f, 0.138f), Offset(0.670f, 0.062f), Offset(0.698f, -0.024f), Offset(0.716f, -0.120f), Offset(0.722f, -0.228f), Offset(0.698f, -0.427f), Offset(0.628f, -0.601f), Offset(0.518f, -0.746f), Offset(0.373f, -0.856f), Offset(0.199f, -0.926f), Offset(0.000f, -0.950f), Offset(0.000f, -0.950f))
 
     private fun circle(cx: Float, cy: Float, r: Float, steps: Int = 28): List<Offset> =
         (0..steps).map { val a = it * 2f * PI.toFloat() / steps; Offset(cx + cos(a) * r, cy + sin(a) * r) }
@@ -327,6 +336,7 @@ object Symbols {
         )
         2 -> listOf(circle(0f, 0f, 0.36f, 22), listOf(Offset(-1f, 0f), Offset(-0.42f, 0f)), listOf(Offset(0.42f, 0f), Offset(1f, 0f)))
         3 -> listOf(listOf(Offset(-0.8f, 0.02f), Offset(-0.28f, 0.54f), Offset(0.82f, -0.56f)))
+        LOGO -> listOf(octopus, circle(-0.24f, -0.3f, 0.11f, 12), circle(0.24f, -0.3f, 0.11f, 12))
         else -> listOf((0..10).map { k ->
             val a = -PI.toFloat() / 2 + k * PI.toFloat() / 5
             val r = if (k % 2 == 0) 0.95f else 0.4f
@@ -372,7 +382,15 @@ object Symbols {
 
 // reduced motion: one symbol, finger only. motion off: still picture
 @Composable
-fun SwarmScene(modifier: Modifier = Modifier, centerFraction: Float = 0.3f, onTouched: () -> Unit = {}) {
+fun SwarmScene(
+    modifier: Modifier = Modifier,
+    centerFraction: Float = 0.3f,
+    /** form just this symbol, flying in from the field, instead of cycling */
+    only: Int? = null,
+    sizeFraction: Float = 0.62f,
+    tint: androidx.compose.ui.graphics.Color? = null,
+    onTouched: () -> Unit = {},
+) {
     val level = LocalSettings.current.motion
     val density = LocalDensity.current.density
     val haptics = LocalHapticFeedback.current
@@ -381,10 +399,21 @@ fun SwarmScene(modifier: Modifier = Modifier, centerFraction: Float = 0.3f, onTo
     val swarm = remember(size, level) {
         if (size == IntSize.Zero) null else Swarm(size.width.toFloat(), size.height.toFloat(), density).apply {
             centerY = size.height * centerFraction
-            if (level != MotionLevel.FULL) hold(1, settle = true)
+            this.size = min(min(size.width * sizeFraction, 270f * density), size.height * 0.7f)
+            when {
+                only != null -> hold(only, settle = level == MotionLevel.OFF)
+                level != MotionLevel.FULL -> hold(Symbols.LOGO, settle = true)
+                else -> startWith = Symbols.LOGO
+            }
         }
     }
     val touch = remember { SwarmTouch() }
+    // each symbol in its GitHub colour, eased over as the next one forms
+    val states = LocalStateColors.current
+    val palette = remember(colors, states) {
+        listOf(states.open, states.of(io.github.professorengineergit.tentako.core.ItemState.MERGED), colors.primary, states.open, androidx.compose.ui.graphics.Color(0xFFE3B341), colors.primary)
+    }
+    var shown by remember { mutableStateOf(colors.primary) }
     val paint = remember(swarm) { SwarmPaint(swarm?.count ?: 0) }
     var frame by remember { mutableLongStateOf(0L) }
 
@@ -397,7 +426,9 @@ fun SwarmScene(modifier: Modifier = Modifier, centerFraction: Float = 0.3f, onTo
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0f else min(0.033f, (now - last) / 1e9f)
                 last = now
-                field.step(dt, touch.at, touch.velocity, cycle = level == MotionLevel.FULL)
+                field.step(dt, touch.at, touch.velocity, cycle = level == MotionLevel.FULL && only == null)
+                val want = tint ?: palette.getOrElse(field.shape) { colors.primary }
+                shown = lerp(shown, want, min(1f, dt * 3f))
                 touch.velocity = touch.velocity * 0.85f
                 when {
                     field.completed -> haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -460,7 +491,7 @@ fun SwarmScene(modifier: Modifier = Modifier, centerFraction: Float = 0.3f, onTo
                 val z = 0.55f + (b / 4 + 0.5f) / 3f * 0.45f
                 val f = (b % 4) / 3f
                 val p = paint.paints[b]
-                p.color = lerp(idle, colors.primary, f).copy(alpha = (0.4f + 0.45f * z + 0.15f * f).coerceAtMost(1f)).toArgb()
+                p.color = lerp(idle, if (level == MotionLevel.FULL) shown else tint ?: palette.getOrElse(field.shape) { colors.primary }, f).copy(alpha = (0.4f + 0.45f * z + 0.15f * f).coerceAtMost(1f)).toArgb()
                 p.strokeWidth = (1.5f + 1.3f * z + 0.7f * f) * density
                 canvas.nativeCanvas.drawLines(paint.lines[b], 0, n * 4, p)
             }

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.data
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Context
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,7 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Signed-in accounts (one active) or the demo, which never talks to GitHub. Tokens encrypted in [TokenStore]. */
 class Session(context: Context) {
-    enum class Kind { SIGNED_OUT, DEMO, ACCOUNT }
+    /** GUEST: real GitHub without a token, public repositories only, 60 requests an hour */
+    enum class Kind { SIGNED_OUT, DEMO, ACCOUNT, GUEST }
 
     private val tokens = TokenStore(context)
     private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
@@ -28,15 +30,24 @@ class Session(context: Context) {
 
     @Volatile var token: String? = activeLogin.value?.let { tokens.load(TokenStore.nameOf(it)) }
         private set
+
+    init {
+        io.github.professorengineergit.tentako.core.Hosts.use(activeLogin.value?.let(::serverOf))
+    }
+
+    /** GitHub Enterprise Server of that account, null for github.com */
+    fun serverOf(login: String): String? = prefs.getString("server:$login", null)
     private val current = MutableStateFlow(
         when {
             token != null -> Kind.ACCOUNT
             prefs.getBoolean("demo", false) -> Kind.DEMO
+            prefs.getBoolean("guest", false) -> Kind.GUEST
             else -> Kind.SIGNED_OUT
         },
     )
     val state: StateFlow<Kind> = current.asStateFlow()
     val demo: Boolean get() = current.value == Kind.DEMO
+    val guest: Boolean get() = current.value == Kind.GUEST
 
     /** in the order added */
     val accounts: StateFlow<List<String>> = accountList.asStateFlow()
@@ -51,10 +62,13 @@ class Session(context: Context) {
     }
 
     /** also renews; makes it active */
-    fun signIn(value: String, login: String) {
+    fun signIn(value: String, login: String, server: String? = null) {
         tokens.save(TokenStore.nameOf(login), value)
+        val normalized = io.github.professorengineergit.tentako.core.Hosts.normalize(server)
+        prefs.edit { if (normalized == null) remove("server:$login") else putString("server:$login", normalized) }
+        io.github.professorengineergit.tentako.core.Hosts.use(normalized)
         token = value
-        prefs.edit { putBoolean("demo", false) }
+        prefs.edit { putBoolean("demo", false); putBoolean("guest", false) }
         // signing in again with the old single token just names that account
         val stale = if (UNKNOWN in accountList.value && tokens.load(TokenStore.nameOf(UNKNOWN)) == value) {
             tokens.clear(TokenStore.nameOf(UNKNOWN)); setOf(UNKNOWN)
@@ -68,6 +82,7 @@ class Session(context: Context) {
         if (login !in accountList.value || login == activeLogin.value) return false
         val value = tokens.load(TokenStore.nameOf(login)) ?: return false
         token = value
+        io.github.professorengineergit.tentako.core.Hosts.use(serverOf(login))
         saveAccounts(accountList.value, login)
         return true
     }
@@ -83,8 +98,19 @@ class Session(context: Context) {
     }
 
     fun startDemo() {
-        prefs.edit { putBoolean("demo", true) }
+        prefs.edit { putBoolean("demo", true); putBoolean("guest", false) }
         current.value = Kind.DEMO
+    }
+
+    fun startGuest() {
+        prefs.edit { putBoolean("guest", true); putBoolean("demo", false) }
+        current.value = Kind.GUEST
+    }
+
+    /** back to the sign-in screen */
+    fun leaveGuest() {
+        prefs.edit { putBoolean("guest", false) }
+        current.value = if (token != null) Kind.ACCOUNT else Kind.SIGNED_OUT
     }
 
     /** Returns whether another account took over. */
@@ -95,7 +121,9 @@ class Session(context: Context) {
         val next = left.firstOrNull()
         saveAccounts(left, next)
         token = next?.let { tokens.load(TokenStore.nameOf(it)) }
-        prefs.edit { putBoolean("demo", false) }
+        if (gone != null) prefs.edit { remove("server:$gone") }
+        io.github.professorengineergit.tentako.core.Hosts.use(next?.let(::serverOf))
+        prefs.edit { putBoolean("demo", false); putBoolean("guest", false) }
         current.value = if (token != null) Kind.ACCOUNT else Kind.SIGNED_OUT
         return token != null
     }

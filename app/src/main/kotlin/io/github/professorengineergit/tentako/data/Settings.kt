@@ -59,6 +59,11 @@ data class Settings(
     val textScale: Float = 1f,
     val corners: CornerStyle = CornerStyle.MEDIUM,
     val motion: MotionLevel = MotionLevel.FULL,
+    /** look of the particle field under a swiped row, each 0..1 */
+    val swipeCrumble: Float = 0.6f,
+    val swipeBlend: Float = 0.55f,
+    val swipeReach: Float = 0.5f,
+    val swipeSway: Float = 0.4f,
     val haptics: Boolean = true,
     val accent: Accent = Accent.PALETTE,
     // Confirmations
@@ -120,6 +125,10 @@ class SettingsStore(context: Context) {
             textScale = prefs.getFloat("textScale", d.textScale).coerceIn(TEXT_SCALES.start, TEXT_SCALES.endInclusive),
             corners = enum("corners", d.corners),
             motion = enum("motion", d.motion),
+            swipeCrumble = prefs.getFloat("swipeCrumble", d.swipeCrumble).coerceIn(0f, 1f),
+            swipeBlend = prefs.getFloat("swipeBlend", d.swipeBlend).coerceIn(0f, 1f),
+            swipeReach = prefs.getFloat("swipeReach", d.swipeReach).coerceIn(0f, 1f),
+            swipeSway = prefs.getFloat("swipeSway", d.swipeSway).coerceIn(0f, 1f),
             haptics = prefs.getBoolean("haptics", d.haptics),
             accent = enum("accent", d.accent),
             confirmBulk = prefs.getBoolean("confirmBulk", d.confirmBulk),
@@ -157,6 +166,10 @@ class SettingsStore(context: Context) {
         putFloat("textScale", s.textScale)
         putString("corners", s.corners.name)
         putString("motion", s.motion.name)
+        putFloat("swipeCrumble", s.swipeCrumble)
+        putFloat("swipeBlend", s.swipeBlend)
+        putFloat("swipeReach", s.swipeReach)
+        putFloat("swipeSway", s.swipeSway)
         putBoolean("haptics", s.haptics)
         putString("accent", s.accent.name)
         putBoolean("confirmBulk", s.confirmBulk)

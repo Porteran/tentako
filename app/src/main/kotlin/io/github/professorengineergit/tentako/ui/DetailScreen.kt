@@ -1,11 +1,14 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -47,7 +49,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +79,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val thread = state.loaded?.value
-    val webUrl = thread?.webUrl ?: "https://github.com/${model.repository}/issues/${model.number}"
+    val webUrl = thread?.webUrl ?: "${Hosts.web}/${model.repository}/issues/${model.number}"
     var composing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Outbox.Kind?>(null) }
@@ -152,7 +153,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
             }
         },
     ) { padding ->
-        PullToRefreshBox(
+        RefreshBox(
             isRefreshing = state.loading && thread != null, onRefresh = { model.load(refresh = true) },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
@@ -161,19 +162,31 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                     TentakoIcons.CloudOff, state.problem!!.message(), stringResource(R.string.not_saved_yet),
                     stringResource(R.string.retry),
                 ) { model.load(refresh = true) }
-                thread == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                thread == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StaleBanner(state.loaded?.stale, state.loaded?.fetchedAt)
-                            Text(thread.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                StatePill(state.state ?: thread.state, thread.isPullRequest)
-                                Text(
-                                    stringResource(R.string.opened_by, thread.author, timeText(thread.createdAt)),
-                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 10.dp),
-                                )
+                            val shownState = state.state ?: thread.state
+                            // closed issues get the same woven field of their mark as merged pull requests
+                            Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                                if (!thread.isPullRequest && (shownState == ItemState.CLOSED || shownState == ItemState.NOT_PLANNED)) {
+                                    StateField(
+                                        stateIcon(shownState, false), LocalStateColors.current.of(shownState),
+                                        Modifier.matchParentSize(), celebrate = state.state != null,
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(thread.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        StatePill(shownState, thread.isPullRequest)
+                                        Text(
+                                            stringResource(R.string.opened_by, thread.author, timeText(thread.createdAt)),
+                                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 10.dp),
+                                        )
+                                    }
+                                }
                             }
                             if (thread.labels.isNotEmpty()) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -290,6 +303,7 @@ private fun Composer(model: DetailViewModel, onDismiss: () -> Unit, onUploadOnWe
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { attach = true }) { Icon(TentakoIcons.Attach, stringResource(R.string.attach)) }
+                SavedRepliesButton(text) { reply -> text += (if (text.isEmpty() || text.endsWith("\n")) "" else "\n\n") + reply; preview = false }
                 Text(
                     if (text.isBlank()) "" else stringResource(R.string.draft_saved),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),

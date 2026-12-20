@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -358,7 +359,7 @@ private fun RepoList(repos: List<String>, max: Int, onChange: (List<String>) -> 
     }
     if (repos.size < max) {
         var text by rememberSaveable { mutableStateOf("") }
-        val repo = text.trim().removePrefix("https://github.com/").trimEnd('/')
+        val repo = text.trim().removePrefix("${Hosts.web}/").trimEnd('/')
         val valid = GitHubLinks.isRepository(repo)
         val duplicate = repos.any { it.equals(repo, ignoreCase = true) }
         fun add() {

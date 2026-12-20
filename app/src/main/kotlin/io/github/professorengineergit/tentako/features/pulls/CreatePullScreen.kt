@@ -6,6 +6,7 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -89,7 +90,7 @@ fun CreatePullScreen(repository: String, base: String?, head: String?, main: Mai
     val sending = state.sending
     ScreenScaffold(
         stringResource(R.string.pulls_new_title), main, subtitle = repository,
-        actions = { WebButton(main, "https://github.com/$repository/compare") },
+        actions = { WebButton(main, "${Hosts.web}/$repository/compare") },
         bottomBar = {
             Surface(tonalElevation = 3.dp, modifier = Modifier.navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

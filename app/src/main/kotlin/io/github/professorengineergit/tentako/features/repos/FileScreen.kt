@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -217,13 +218,13 @@ fun FileScreen(repo: String, ref: String, path: String, blob: FileBlob, lines: L
                     stringResource(R.string.open_in_web),
                 ) { main.webLink = link(range = null) }
                 text == null && blob.bytes == null && largeState?.loading != true -> TooLarge(blob, main, canLoad = true) { loadLarge = true }
-                text == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                text == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 kind == CodeText.Kind.MARKDOWN && rendered -> {
                     val dark = isDark(LocalSettings.current, isSystemInDarkTheme())
                     val markdown = remember(text, dark) { ReadmeLinks.rewrite(text, repo, ref, path.substringBeforeLast('/', ""), dark) }
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { MarkdownText(markdown) }
                 }
-                prepared == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                prepared == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 else -> CodeView(
                     prepared!!, settings, codeColors(settings.theme), listState, selection, matches, current,
                     onLineClick = { line -> selection?.let { s -> selection = LineRange(minOf(s.first, line), maxOf(s.last, line)) } },
@@ -279,7 +280,7 @@ private fun TooLarge(blob: FileBlob, main: MainViewModel, canLoad: Boolean, onLo
         Text(stringResource(R.string.repos_large_file, fileSize(context, blob.size)), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.repos_large_file_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (canLoad) Button(onClick = onLoad) { Text(stringResource(R.string.repos_load_anyway)) }
-        OutlinedButton(onClick = { main.webLink = blob.webUrl ?: "https://github.com" }) { Text(stringResource(R.string.open_in_web)) }
+        OutlinedButton(onClick = { main.webLink = blob.webUrl ?: Hosts.web }) { Text(stringResource(R.string.open_in_web)) }
     }
 }
 

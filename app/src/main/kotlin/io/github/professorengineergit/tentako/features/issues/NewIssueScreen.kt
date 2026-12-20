@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +130,7 @@ fun NewIssueScreen(repository: String, params: Map<String, String>, main: MainVi
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
             when {
                 t == null && problem != null -> EmptyState(TentakoIcons.CloudOff, problem!!.message(), action = stringResource(R.string.retry)) { attempt++ }
-                t == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                t == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 chosen == null -> Chooser(t, main) { chosen = it }
                 else -> {
                     val template = t.templates.firstOrNull { it.file.equals(chosen, ignoreCase = true) }

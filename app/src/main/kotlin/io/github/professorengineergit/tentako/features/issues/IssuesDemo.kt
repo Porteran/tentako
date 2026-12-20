@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.ItemState
 
 /** demo changes only touch this */
@@ -42,7 +43,7 @@ object IssuesDemo {
         labels = listOf(labels[1], labels[2]),
         milestone = milestones[0],
         type = if (number == 42 || number == 57) null else types[1],
-        projects = listOf(ProjectStatus("Roadmap", "In progress", "https://github.com")),
+        projects = listOf(ProjectStatus("Roadmap", "In progress", Hosts.web)),
         linked = listOf(LinkedItem("example/ink", 44, "Add SVG decoder", ItemState.OPEN, number != 42)),
         participants = people.take(3),
         participantCount = 3,
@@ -64,7 +65,7 @@ object IssuesDemo {
         TimelineEvent("labeled", "drift", ago(29), "enhancement", "a2eeef"),
         TimelineEvent("assigned", "drift", ago(29), "coral"),
         TimelineEvent("milestoned", "drift", ago(28), "2.2.0"),
-        TimelineEvent("cross-referenced", "tide", ago(20), "example/reef#61", "Draft: offline banner", "https://github.com"),
+        TimelineEvent("cross-referenced", "tide", ago(20), "example/reef#61", "Draft: offline banner", Hosts.web),
         TimelineEvent("renamed", "coral", ago(12), "Render SVG images in markdown", "SVG images missing"),
         TimelineEvent("commented", "drift", ago(4), "", "Looks good."),
         TimelineEvent("labeled", "coral", ago(2), "rendering", "5319e7"),
@@ -116,7 +117,7 @@ object IssuesDemo {
             IssueForms.parseForm("bug_report.yml", BUG_FORM),
             IssueForms.parseMarkdown("feature.md", "---\nname: Feature request\nabout: Suggest an idea\nlabels: enhancement\n---\n**What problem does it solve?**\n\n"),
         ),
-        TemplateConfig(true, listOf(ContactLink("Questions", "https://github.com/orgs/community/discussions", "Ask the community"))),
+        TemplateConfig(true, listOf(ContactLink("Questions", "${Hosts.web}/orgs/community/discussions", "Ask the community"))),
     )
 
     private val BUG_FORM = """

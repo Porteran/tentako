@@ -28,7 +28,7 @@ data class RateLimit(val resource: String, val limit: Int, val remaining: Int, v
 
 /** Once a limit is used up, requests for that resource aren't sent until it resets. */
 class RateLimits(
-    private val isApi: (HttpUrl) -> Boolean = { it.host == "api.github.com" },
+    private val isApi: (HttpUrl) -> Boolean = { Hosts.isApiHost(it.host) },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : Interceptor {
     private val current = MutableStateFlow<Map<String, RateLimit>>(emptyMap())

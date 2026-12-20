@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -226,6 +227,36 @@ internal fun InboxPage() {
             SegmentRow(stringResource(R.string.set_swipe_left), null, s.swipeLeft, SwipeAction.entries, { stringResource(swipeText(it)) }) { v -> set { it.copy(swipeLeft = v) } }
         }
     }
+    SettingsGroup(title = stringResource(R.string.header_swipe_look)) {
+        row("swipeLook") {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SwipePreview(SwipePalettes[s.swipeLeft] ?: SwipePalettes.getValue(SwipeAction.READ))
+                Text(
+                    stringResource(R.string.set_swipe_preview_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+        row("swipeCrumble") {
+            SliderRow(stringResource(R.string.set_swipe_crumble), percent(s.swipeCrumble), s.swipeCrumble, 0f..1f, 0) { v -> set { it.copy(swipeCrumble = v) } }
+        }
+        row("swipeBlend") {
+            SliderRow(stringResource(R.string.set_swipe_blend), percent(s.swipeBlend), s.swipeBlend, 0f..1f, 0) { v -> set { it.copy(swipeBlend = v) } }
+        }
+        row("swipeReach") {
+            SliderRow(stringResource(R.string.set_swipe_reach), percent(s.swipeReach), s.swipeReach, 0f..1f, 0) { v -> set { it.copy(swipeReach = v) } }
+        }
+        row("swipeSway") {
+            SliderRow(stringResource(R.string.set_swipe_sway), percent(s.swipeSway), s.swipeSway, 0f..1f, 0) { v -> set { it.copy(swipeSway = v) } }
+        }
+        row("swipeLookReset") {
+            val d = io.github.professorengineergit.tentako.data.Settings()
+            androidx.compose.material3.TextButton(
+                { set { it.copy(swipeCrumble = d.swipeCrumble, swipeBlend = d.swipeBlend, swipeReach = d.swipeReach, swipeSway = d.swipeSway) } },
+                Modifier.padding(horizontal = 8.dp),
+            ) { Text(stringResource(R.string.set_swipe_look_reset)) }
+        }
+    }
     SettingsGroup(title = stringResource(R.string.header_behaviour)) {
         row("undo") { UndoRow(s, set) }
     }
@@ -372,3 +403,5 @@ private fun appNotificationSettings(context: android.content.Context): Intent =
     } else {
         Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
     }
+
+private fun percent(v: Float) = "${(v * 100).toInt()} %"

@@ -6,6 +6,8 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.RefreshBox
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,12 +25,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -118,7 +118,7 @@ fun <T> LoadedContent(
     val loaded = state.loaded
     Column(modifier.fillMaxSize()) {
         StaleBanner(loaded?.stale, loaded?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        PullToRefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
+        RefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
             val failure = state.failure
             when {
                 loaded == null && failure != null && failure.forbidden && webUrl != null -> EmptyState(
@@ -128,7 +128,7 @@ fun <T> LoadedContent(
                 loaded == null && failure != null -> EmptyState(
                     TentakoIcons.CloudOff, failure.problem.message(), stringResource(R.string.not_saved_yet), stringResource(R.string.retry), onRefresh,
                 )
-                loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 else -> content(loaded.value)
             }
         }

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.data
 
+import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Context
 import io.github.professorengineergit.tentako.background.BackgroundSync
 import io.github.professorengineergit.tentako.core.GitHubApi
@@ -77,7 +78,10 @@ object AppGraph {
     fun apiFor(login: String): GitHubApi = synchronized(others) {
         if (login == session.active.value) return api
         others.getOrPut(login) {
-            GitHubApi({ session.tokenFor(login) }, http, ResponseStore(File(context.filesDir, "responses-" + login.filter { it.isLetterOrDigit() || it == '-' })))
+            GitHubApi(
+                { session.tokenFor(login) }, http, ResponseStore(File(context.filesDir, "responses-" + login.filter { it.isLetterOrDigit() || it == '-' })),
+                io.github.professorengineergit.tentako.core.Hosts.apiFor(session.serverOf(login)),
+            )
         }
     }
 

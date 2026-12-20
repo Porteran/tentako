@@ -57,6 +57,7 @@ import io.github.professorengineergit.tentako.data.MotionLevel
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.NavKind
 import io.github.professorengineergit.tentako.data.Session
+import io.github.professorengineergit.tentako.data.TabId
 import io.github.professorengineergit.tentako.data.Tabs
 import io.github.professorengineergit.tentako.features.Features
 import io.github.professorengineergit.tentako.openWeb
@@ -106,7 +107,7 @@ fun TentakoApp(main: MainViewModel) {
                 }
                 return@CompositionLocalProvider
             }
-            if (!setupDone) {
+            if (!setupDone && session != Session.Kind.GUEST) {
                 Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
                     SetupScreen(Onboarding::finishSetup, Modifier.padding(padding))
                 }
@@ -142,36 +143,39 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val twoPane = Tabs.twoPane(width - if (nav == NavKind.RAIL) 80 else 0)
     SideEffect { main.twoPane = twoPane }
 
-    val tabs = tabSpecs(Tabs.visible(settings.layout, settings.tabs), inboxState.unread)
+    val guest = AppGraph.session.state.collectAsStateWithLifecycle().value == Session.Kind.GUEST
+    val tabs = tabSpecs(if (guest) listOf(TabId.EXPLORE) else Tabs.visible(settings.layout, settings.tabs), inboxState.unread)
     val selected = main.stack.first().tabId
     val select = { tab: TabSpec -> if (main.stack.size == 1 && selected == tab.id) Unit else main.selectTab(tab.route) }
     val openSheet = { main.arranging = true }
+    LaunchedEffect(guest) { if (guest && selected != TabId.EXPLORE) main.selectTab(tabs.first().route) }
 
     val frame = @Composable {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets(0),
             topBar = {
-                BarVisibility(nav == NavKind.TOP_TABS && top.isTab, fromTop = true) {
+                if (guest) GuestBar(main)
+                BarVisibility(!guest && nav == NavKind.TOP_TABS && top.isTab, fromTop = true) {
                     TopTabs(tabs, selected, settings.tabLabels, select, openSheet)
                 }
             },
             bottomBar = {
-                BarVisibility(nav == NavKind.BAR && top.isTab, fromTop = false) {
+                BarVisibility(!guest && nav == NavKind.BAR && top.isTab, fromTop = false) {
                     TabBar(tabs, selected, settings.tabLabels, select, openSheet)
                 }
             },
         ) { padding ->
             // these bars already cover the system bars, screens inside must not pad again
             Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
-                if (nav == NavKind.RAIL) TabRail(tabs, selected, settings.tabLabels, select, openSheet)
+                if (!guest && nav == NavKind.RAIL) TabRail(tabs, selected, settings.tabLabels, select, openSheet)
                 val content = if (nav == NavKind.RAIL) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier
                 Box(Modifier.weight(1f).then(content)) { Screens(main, models, twoPane, tabs.map { it.id }) }
             }
         }
     }
 
-    if (nav == NavKind.DRAWER) {
+    if (nav == NavKind.DRAWER && !guest) {
         val drawer = rememberDrawerState(DrawerValue.Closed)
         LaunchedEffect(main.drawerOpen) { if (main.drawerOpen) drawer.open() else drawer.close() }
         LaunchedEffect(drawer) { snapshotFlow { drawer.currentValue }.collect { main.drawerOpen = it == DrawerValue.Open } }

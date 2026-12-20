@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubApi
 import io.github.professorengineergit.tentako.core.ItemState
 import java.net.URLEncoder
@@ -181,7 +182,7 @@ object WidgetApi {
                 else -> ItemState.CLOSED
             }
             // /pull/ path so PRs open in the native screen
-            val url = if (pull && repository.isNotEmpty()) "https://github.com/$repository/pull/$number" else htmlUrl
+            val url = if (pull && repository.isNotEmpty()) "${Hosts.web}/$repository/pull/$number" else htmlUrl
             return ListRow(
                 kind = if (pull) RowKind.PULL else RowKind.ISSUE, repository = repository, title = title, url = url,
                 number = number, state = state, author = user?.login, updatedAt = updatedAt?.let(::time) ?: 0,

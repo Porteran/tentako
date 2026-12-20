@@ -6,6 +6,7 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +49,7 @@ fun ChecksScreen(repository: String, number: Int, main: MainViewModel) {
         Loaded(pull.value to PullLogic.sorted(checks.value), minOf(pull.fetchedAt, checks.fetchedAt), pull.stale ?: checks.stale)
     }
     val state by loader.state.collectAsStateWithLifecycle()
-    val web = "https://github.com/$repository/pull/$number/checks"
+    val web = "${Hosts.web}/$repository/pull/$number/checks"
     ScreenScaffold(
         stringResource(R.string.pulls_checks), main, subtitle = "$repository #$number",
         actions = { WebButton(main, web) },

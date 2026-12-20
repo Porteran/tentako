@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -131,7 +132,7 @@ object ProjectsSource {
 
     suspend fun list(refresh: Boolean): Loaded<List<ProjectSummary>> {
         val now = System.currentTimeMillis()
-        if (AppGraph.session.demo) return Loaded(listOf(ProjectSummary("demo-project", 1, "Roadmap", "What we build next", false, "https://github.com", "example")), now, null)
+        if (AppGraph.session.demo) return Loaded(listOf(ProjectSummary("demo-project", 1, "Roadmap", "What we build next", false, Hosts.web, "example")), now, null)
         val answer = AppGraph.api.query(LIST, key = "projects:list")
         return Loaded(parseList(answer.value), answer.fetchedAt, answer.stale)
     }
@@ -147,7 +148,7 @@ object ProjectsSource {
                 ProjectCard("i4", "Add SVG decoder", "example/ink", 44, true, ItemState.MERGED, "done"),
                 ProjectCard("i5", "Write the release notes", null, null, false, ItemState.OPEN, null),
             )
-            return Loaded(ProjectBoard(id, "Roadmap", "https://github.com", "f", cols, cards), now, null)
+            return Loaded(ProjectBoard(id, "Roadmap", Hosts.web, "f", cols, cards), now, null)
         }
         val answer = AppGraph.api.query(BOARD, buildJsonObject { put("id", id) }, "projects:board:$id")
         return Loaded(parseBoard(answer.value), answer.fetchedAt, answer.stale)

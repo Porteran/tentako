@@ -64,6 +64,9 @@ import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.ui.MarkdownText
 import io.github.professorengineergit.tentako.ui.TentakoIcons
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.professorengineergit.tentako.ui.HoldButton
 
 fun methodText(method: MergeMethod) = when (method) {
     MergeMethod.MERGE -> R.string.pulls_method_merge
@@ -138,11 +141,22 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
                         Text(stringResource(R.string.pulls_auto_merge_on), maxLines = 2)
                     }
                 }
-                Button(
-                    onClick = { confirm = true }, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = mergedColor(), contentColor = Color.White),
-                ) { Text(stringResource(methodText(method))) }
+                val scope = rememberCoroutineScope()
+                HoldButton(
+                    label = stringResource(R.string.pulls_hold_to, stringResource(methodText(method))),
+                    holdingLabel = stringResource(R.string.pulls_hold_keep),
+                    doneLabel = stringResource(R.string.pulls_hold_done),
+                    color = mergedColor(),
+                    onConfirmed = {
+                        model.merge(method, title, message, deleteBranch)
+                        // let the burst play before the sheet goes
+                        scope.launch { delay(450); onDismiss() }
+                    },
+                    onAccessibleClick = { confirm = true },
+                    modifier = Modifier.weight(1f),
+                )
             }
+            if (queue == null) Hint(stringResource(R.string.pulls_hold_hint))
         }
     }
     if (confirm) {

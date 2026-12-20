@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.ItemState
 import io.github.professorengineergit.tentako.core.WorkItem
 
@@ -43,7 +44,7 @@ data class Repo(
     val pushedAt: Long?,
 ) {
     val summary get() = RepoSummary(fullName, description, language, stars, forks, pushedAt ?: 0, isPrivate, isFork, archived, ownerAvatar)
-    val webUrl get() = "https://github.com/$fullName"
+    val webUrl get() = "${Hosts.web}/$fullName"
 }
 
 enum class EntryType { DIR, FILE, SYMLINK, SUBMODULE }
