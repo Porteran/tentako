@@ -103,7 +103,7 @@ fun ThreadDetails(thread: Thread, main: MainViewModel) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     meta.assignees.forEach { person ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("${Hosts.web}/${person.login}") }) {
-                            Avatar(person, 22.dp)
+                            Avatar(person, 22.dp, profile = true)
                             Text(person.login, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
                         }
                     }
@@ -173,7 +173,7 @@ fun ThreadDetails(thread: Thread, main: MainViewModel) {
         if (meta.participants.isNotEmpty()) {
             MetaRow(IssueIcons.People, androidx.compose.ui.res.pluralStringResource(R.plurals.issues_participants, meta.participantCount, meta.participantCount), false) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    meta.participants.forEach { Avatar(it, 26.dp) }
+                    meta.participants.forEach { Avatar(it, 26.dp, profile = true) }
                 }
             }
         }

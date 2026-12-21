@@ -65,6 +65,7 @@ class ScreenshotTest {
         "stars" to { m -> m.navigate(Route.Screen("repos", listOf("stars"))) },
         "project" to { m -> m.navigate(Route.Screen("repos", listOf("project", "demo-project"))) },
         "wiki" to { m -> m.navigate(Route.Screen("repos", listOf("example/ink", "wiki"))) },
+        "readme" to { m -> m.navigate(Route.Screen("repos", listOf("example/ink", "blob", "main", "README.md"))) },
     )
 
     private fun settle() {

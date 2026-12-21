@@ -63,14 +63,32 @@ fun RefreshBox(
 ) {
     val state = rememberPullToRefreshState()
     val haptics = LocalHapticFeedback.current
-    val refreshing by rememberUpdatedState(isRefreshing)
+    val feel = rememberFeel()
+    // only show it for a real pull, not tab opens or quiet reloads
+    var pulled by remember { mutableStateOf(false) }
+    var seenLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(isRefreshing, pulled) {
+        if (!pulled) return@LaunchedEffect
+        if (isRefreshing) {
+            seenLoading = true
+        } else if (seenLoading) {
+            pulled = false
+            seenLoading = false
+        } else {
+            // done before loading ever showed
+            kotlinx.coroutines.delay(800)
+            pulled = false
+        }
+    }
+    val showing = isRefreshing && pulled
+    val refreshing by rememberUpdatedState(showing)
     var finger by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(state) {
         // three soft ticks while it forms, then the threshold
         snapshotFlow { (state.distanceFraction * 4f).toInt().coerceAtMost(4) }.distinctUntilChanged().collect { step ->
             if (refreshing) return@collect
             when (step) {
-                1, 2, 3 -> haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                1, 2, 3 -> feel.tick(step * 0.18f)
                 4 -> haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
             }
         }
@@ -83,7 +101,7 @@ fun RefreshBox(
         travel * threshold * 1.15f
     }
     PullToRefreshBox(
-        isRefreshing = isRefreshing, onRefresh = onRefresh, state = state, contentAlignment = contentAlignment,
+        isRefreshing = showing, onRefresh = { pulled = true; seenLoading = false; onRefresh() }, state = state, contentAlignment = contentAlignment,
         modifier = modifier.pointerInput(Unit) {
             // only watches the finger, the list still gets every event
             awaitPointerEventScope {
@@ -93,7 +111,7 @@ fun RefreshBox(
                 }
             }
         },
-        indicator = { PullField(state, depth, { finger }, isRefreshing, Modifier.fillMaxWidth()) },
+        indicator = { PullField(state, depth, { finger }, showing, Modifier.fillMaxWidth()) },
     ) {
         val lift = { (state.distanceFraction * 3f).coerceIn(0f, 1f) }
         val screen = MaterialTheme.colorScheme.background

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.features.repos.profileTap
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -89,7 +90,7 @@ import kotlinx.serialization.json.JsonPrimitive
 fun GistsScreen(owner: String?, main: MainViewModel) {
     val who = owner?.takeIf { it != PeopleDemo.ME || !PeopleApi.demo }
     var starred by rememberSaveable { mutableStateOf(false) }
-    val pager = rememberPager("gists:${who ?: "@me"}", PeopleParse::gists) { p -> PeopleDemo.gists(who, p == PeopleApi.STARRED_GISTS) }
+    val pager = rememberPager("gists:${who ?: "@me"}", PeopleParse::gists, demo = { p -> PeopleDemo.gists(who, p == PeopleApi.STARRED_GISTS) })
     val path = if (who == null && starred) PeopleApi.STARRED_GISTS else PeopleApi.gistsPath(who)
     LaunchedEffect(path) { pager.show(path) }
     val deleted = pendingWith("gist-delete:").map { it.tag!!.removePrefix("gist-delete:") }.toSet()
@@ -374,7 +375,7 @@ private fun GistCommentItem(c: GistComment, mine: Boolean, id: String, loader: L
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(c.author, null, 24.dp)
+            Avatar(c.author, null, 24.dp, Modifier.profileTap(c.author, true))
             Text(c.author, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             Text(" · " + timeText(c.createdAt), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

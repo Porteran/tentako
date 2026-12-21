@@ -33,14 +33,16 @@ object ActionsData {
 
     /** logs skip the disk cache; finished ones are saved to files instead */
     private val logs by lazy { ActionsApi({ AppGraph.session.token }, Http.client(null, AppGraph.limits)) }
-    private var me: String? = null
+    // keyed by token so switching accounts never reuses the old login
+    private var me: Pair<String?, String>? = null
 
     private fun check(repository: String) = require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
 
     suspend fun viewer(): String? {
         if (demo) return "you"
-        me?.let { return it }
-        return runCatching { api.viewer() }.getOrNull()?.also { me = it }
+        val token = AppGraph.session.token
+        me?.takeIf { it.first == token }?.let { return it.second }
+        return runCatching { api.viewer() }.getOrNull()?.also { me = token to it }
     }
 
     suspend fun workflows(repo: String, refresh: Boolean): Loaded<List<Workflow>> {

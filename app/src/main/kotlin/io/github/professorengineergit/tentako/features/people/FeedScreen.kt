@@ -35,7 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import io.github.professorengineergit.tentako.core.GitHubException
+import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.ui.problem
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,11 +66,13 @@ import io.github.professorengineergit.tentako.ui.timeText
 enum class FeedSource(@StringRes val label: Int) {
     FOLLOWING(R.string.feed_source_following),
     MINE(R.string.feed_source_mine),
+    REPOS(R.string.feed_source_repos),
     ;
 
     fun path(login: String) = when (this) {
         FOLLOWING -> "/users/$login/received_events"
         MINE -> "/users/$login/events"
+        REPOS -> "${FeedOwn.PREFIX}$login"
     }
 }
 
@@ -77,12 +83,15 @@ private const val MAX_PAGES = 300 / 50
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FeedScreen(main: MainViewModel) {
-    val me by produceState(if (PeopleApi.demo) PeopleDemo.ME else null) {
-        value = runCatching { PeopleApi.me(false).value.login }.getOrNull() ?: value
+    var meTry by remember { mutableIntStateOf(0) }
+    var meProblem by remember { mutableStateOf<Throwable?>(null) }
+    val me by produceState(if (PeopleApi.demo) PeopleDemo.ME else null, meTry) {
+        meProblem = null
+        runCatching { PeopleApi.me(meTry > 0).value.login }.onSuccess { value = it }.onFailure { if (value == null) meProblem = it }
     }
     var source by rememberSaveable { mutableStateOf(FeedSource.FOLLOWING) }
     var filter by rememberSaveable { mutableStateOf(FeedFilter.ALL) }
-    val pager = rememberPager("feed", FeedParse::events, PeopleDemo::feed)
+    val pager = rememberPager("feed", FeedParse::events, PeopleDemo::feed, FeedOwn::load)
     LaunchedEffect(me, source) { me?.let { pager.show(source.path(it)) } }
     val state by pager.state.collectAsStateWithLifecycle()
     val groups = remember(state.items, filter) { FeedParse.group(state.items.filter(filter::shows)) }
@@ -91,7 +100,7 @@ fun FeedScreen(main: MainViewModel) {
 
     ScreenScaffold(stringResource(R.string.feed_title), main) { padding ->
         RefreshBox(
-            isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { pager.refresh() },
+            isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { if (me == null) meTry++ else pager.refresh() },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -111,6 +120,11 @@ fun FeedScreen(main: MainViewModel) {
                 }
                 item(key = "stale") { StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 when {
+                    me == null && meProblem != null -> item(key = "me") {
+                        Column(Modifier.padding(top = 32.dp)) {
+                            Failure(meProblem!!.problem(AppGraph.context), (meProblem as? GitHubException)?.code == 403, "${Hosts.web}/", main) { meTry++ }
+                        }
+                    }
                     state.items.isEmpty() && state.problem != null -> item(key = "problem") {
                         Column(Modifier.padding(top = 32.dp)) {
                             Failure(state.problem!!, state.forbidden, "${Hosts.web}/", main) { pager.refresh() }

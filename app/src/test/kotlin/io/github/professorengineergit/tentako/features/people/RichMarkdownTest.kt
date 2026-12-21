@@ -32,7 +32,7 @@ class RichMarkdownTest {
         assertEquals("[@mona](https://example.com)", text("[@mona](https://example.com)"))
         assertEquals("see https://github.com/o/r/issues/1#issuecomment-2", text("see https://github.com/o/r/issues/1#issuecomment-2"))
         val fenced = "```\n@mona #12 :tada:\n```"
-        assertEquals(fenced, text(fenced))
+        assertEquals(MdBlock.Code("", "@mona #12 :tada:"), RichMarkdown.parse(fenced, repo).single())
     }
 
     @Test fun issueReferences() {
@@ -64,7 +64,7 @@ class RichMarkdownTest {
         val details = blocks[0] as MdBlock.Details
         assertEquals("**Logs**", details.summary)
         assertFalse(details.open)
-        assertEquals("```\nerror\n```", (details.blocks.single() as MdBlock.Text).markdown)
+        assertEquals(MdBlock.Code("", "error"), details.blocks.single())
         assertEquals("End", (blocks[1] as MdBlock.Text).markdown)
         assertTrue((RichMarkdown.parse("<details open><summary>S</summary>\nx\n</details>")[0] as MdBlock.Details).open)
     }
@@ -82,7 +82,7 @@ class RichMarkdownTest {
         assertEquals(MdBlock.Math("\\frac{a}{b}"), blocks[2])
         assertEquals(MdBlock.Math("E=mc^2"), blocks[3])
         val off = RichMarkdown.parse("```mermaid\ngraph TD\n```", MdOptions(mermaid = false)).single()
-        assertTrue(off is MdBlock.Text)
+        assertEquals(MdBlock.Code("mermaid", "graph TD"), off)
     }
 
     @Test fun inlineMath() {
@@ -161,5 +161,33 @@ class RichMarkdownTest {
     @Test fun imageInsideProseStaysTextButKeepsItsLink() {
         assertEquals(null, RichMarkdown.imageLine("See [![x](https://a/b.png)](https://c/d) here"))
         assertEquals(mapOf("https://a/b.png" to "https://c/d"), RichMarkdown.imageLinks("See [![x](https://a/b.png)](https://c/d) here"))
+    }
+
+    @Test fun htmlListsQuotesAndCode() {
+        val all = RichMarkdown.parse("<ul><li>one</li><li>two</li></ul>\n\n<ol><li>a</li><li>b</li></ol>", repo).filterIsInstance<MdBlock.Text>().joinToString("\n") { it.markdown }
+        assertTrue(all, "- one" in all && "- two" in all && "1. a" in all && "2. b" in all)
+        assertTrue(text("<blockquote>wise words</blockquote>").contains("> wise words"))
+        assertTrue(text("press <code>ctrl</code> and <s>old</s>").let { "`ctrl`" in it && "~~old~~" in it })
+        assertEquals(MdBlock.Code("", "x < y"), RichMarkdown.parse("<pre>x &lt; y</pre>", repo).single())
+    }
+
+    @Test fun readmeRewriteKeepsHtmlForTheRenderer() {
+        val out = io.github.professorengineergit.tentako.features.repos.ReadmeLinks.rewrite(
+            "<details><summary>More</summary>\n\nhidden\n\n</details>\n\n<img src=\"logo.png\" width=\"100px;\">", "o/r", "main", "", true,
+        )
+        assertTrue(out, "<details>" in out && "<summary>More</summary>" in out)
+        assertTrue(out, "src=\"https://raw.githubusercontent.com/o/r/main/logo.png\"" in out && "width=\"100px;\"" in out)
+        val blocks = RichMarkdown.parse(out, repo)
+        assertTrue(blocks.toString(), blocks.any { it is MdBlock.Details })
+        val image = blocks.filterIsInstance<MdBlock.Images>().single().items.single()
+        assertEquals(100, image.width)
+    }
+
+    @Test fun tablesBecomeBlocks() {
+        val t = RichMarkdown.parse("| Name | Notes |\n| :-- | --: |\n| a \\| b | `x|y` |\n| c |", repo).single() as MdBlock.Table
+        assertEquals(listOf("Name", "Notes"), t.header)
+        assertEquals(listOf('l', 'r'), t.align)
+        assertEquals(listOf("a | b", "`x|y`"), t.rows[0])
+        assertEquals(listOf("c", ""), t.rows[1])
     }
 }

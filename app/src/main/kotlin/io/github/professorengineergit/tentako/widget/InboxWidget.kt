@@ -111,7 +111,7 @@ private fun InboxRow(item: InboxItem, config: WidgetConfig, interactive: Boolean
     val meta = WidgetLayout.metaLine(fields, item.repository, item.number, time = item.updatedAt) { ageText(context, it) }
     ItemRow(
         icon = kindIcon(item.kind),
-        tint = if (item.unread && item.reason.needsYou) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant,
+        tint = if (item.unread && item.tier == 0) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant,
         title = item.title,
         meta = meta,
         highlight = why,

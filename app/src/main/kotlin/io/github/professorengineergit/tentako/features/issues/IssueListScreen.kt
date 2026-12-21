@@ -105,6 +105,11 @@ fun IssueListScreen(repository: String, query: String?, main: MainViewModel) {
     io.github.professorengineergit.tentako.ui.KeepFresh(
         state.fetchedAt, busy = state.loading, scopes = remember(repository) { setOf(io.github.professorengineergit.tentako.data.Freshness.repo(repository)) },
     ) { model.revalidate(it) }
+    // the first few are what gets opened, have them ready
+    val top = remember(state.rows) { state.rows.take(3) }
+    io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(top.map { it.number }) { owner ->
+        top.forEach { io.github.professorengineergit.tentako.ui.Prefetch.thread(owner, it.repository, it.number, it.title) }
+    }
     var sheet by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
     var preview by rememberSaveable { mutableStateOf<Int?>(null) }

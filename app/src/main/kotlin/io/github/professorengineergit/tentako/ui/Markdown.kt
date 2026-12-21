@@ -127,7 +127,7 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: St
 }
 
 @Composable
-private fun PlainMarkdown(content: String, modifier: Modifier = Modifier) {
+internal fun PlainMarkdown(content: String, modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     val links = remember(content) { io.github.professorengineergit.tentako.features.people.markdown.RichMarkdown.imageLinks(content) }
     androidx.compose.runtime.CompositionLocalProvider(LocalImageLinks provides links) { Markdown(
@@ -193,6 +193,8 @@ private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
         is MdBlock.Alert -> Alert(block, diagramsOnTap)
         is MdBlock.Details -> Details(block, diagramsOnTap)
         is MdBlock.Images -> MarkdownImages(block)
+        is MdBlock.Code -> CodeBlock(block)
+        is MdBlock.Table -> MdTable(block)
         is MdBlock.Footnotes -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PlainMarkdown(block.notes.mapIndexed { i, (_, text) -> "${RichMarkdown.superscript(i + 1)} $text" }.joinToString("  \n"))

@@ -8,6 +8,7 @@ import io.github.professorengineergit.tentako.background.Notifier
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.core.Notification
 import io.github.professorengineergit.tentako.core.Reason
+import io.github.professorengineergit.tentako.core.Importance
 import io.github.professorengineergit.tentako.core.Staleness
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.Demo
@@ -100,9 +101,13 @@ class InboxViewModel : ViewModel() {
             Grouping.NONE -> listOf(Section(null, null, shown))
             Grouping.REPOSITORY -> shown.groupBy { it.repository }.map { (repo, items) -> Section(null, repo, items) }
             Grouping.NEEDS_YOU -> {
-                val (needs, rest) = shown.partition { it.reason.needsYou }
+                val login = graph.session.active.value
+                val tiers = shown.groupBy { Importance.tier(it, login) }
+                // bots last within the rest
+                val rest = tiers[Importance.Tier.REST].orEmpty().sortedBy { Importance.isBot(it) }
                 listOfNotNull(
-                    needs.takeIf { it.isNotEmpty() }?.let { Section(R.string.section_needs_you, null, it) },
+                    tiers[Importance.Tier.NEEDS_YOU]?.let { Section(R.string.section_needs_you, null, it) },
+                    tiers[Importance.Tier.YOURS]?.let { Section(R.string.section_yours, null, it) },
                     rest.takeIf { it.isNotEmpty() }?.let { Section(R.string.section_rest, null, it) },
                 )
             }

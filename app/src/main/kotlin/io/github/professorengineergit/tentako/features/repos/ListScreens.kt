@@ -90,7 +90,7 @@ fun CommitsScreen(repo: String, ref: String, path: String, main: MainViewModel) 
     ) { padding ->
         PagedList(model, stringResource(R.string.repos_none_yet), Modifier.padding(padding), key = { it.sha }, onWeb = { main.webLink = "${Hosts.web}/$repo/commits" }) { c ->
             Row(Modifier.fillMaxWidth().clickable { main.openLink("${Hosts.web}/$repo/commit/${c.sha}") }.rowPadding()) {
-                Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp)
+                Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp, profile = c.authorLogin != null)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(c.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -132,7 +132,7 @@ fun PullsScreen(repo: String, main: MainViewModel) {
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { main.openLink("${Hosts.web}/$repo/compare") },
+                onClick = { main.navigate(Route.Screen("pulls", io.github.professorengineergit.tentako.features.pulls.PullsPath.New(repo, null, null).parts())) },
                 icon = { Icon(TentakoIcons.PullRequest, null) },
                 text = { Text(stringResource(R.string.repos_new_pull)) },
             )

@@ -101,7 +101,25 @@ fun CodeActions(
     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
         extra { menu = false }
         ReposMenuItem(R.string.copy_link) { menu = false; copyText(context, "link", RepoPaths.webUrl(repo, kind, ref, path)) }
+        if (path.isNotEmpty()) ReposMenuItem(R.string.repos_copy_path) { menu = false; copyText(context, "path", path) }
         ReposMenuItem(R.string.share) { menu = false; shareText(context, RepoPaths.webUrl(repo, kind, ref, path)) }
+        if (isFile) {
+            ReposMenuItem(R.string.repos_download_file) {
+                menu = false
+                val name = path.substringAfterLast('/')
+                if (Downloads.enqueue(context, Downloads.rawFile(repo, ref, path), name, Downloads.RAW)) {
+                    io.github.professorengineergit.tentako.ui.Snacks.show(io.github.professorengineergit.tentako.ui.Snack(R.string.repos_snack_downloading, listOf(name)))
+                } else main.webLink = "${Hosts.web}/$repo/raw/$ref/$path"
+            }
+        } else {
+            ReposMenuItem(R.string.repos_download_zip) {
+                menu = false
+                val name = repo.substringAfter('/') + "-" + ref.replace('/', '-') + ".zip"
+                if (Downloads.enqueue(context, Downloads.repoZip(repo, ref), name)) {
+                    io.github.professorengineergit.tentako.ui.Snacks.show(io.github.professorengineergit.tentako.ui.Snack(R.string.repos_snack_downloading, listOf(name)))
+                } else main.webLink = "${Hosts.web}/$repo/archive/$ref.zip"
+            }
+        }
         ReposMenuItem(R.string.open_in_web) { menu = false; main.webLink = RepoPaths.webUrl(repo, kind, ref, path) }
         ReposMenuItem(R.string.repos_settings) { menu = false; main.repos(listOf("settings")) }
     }
@@ -116,7 +134,7 @@ fun FileScreen(repo: String, ref: String, path: String, blob: FileBlob, lines: L
     val modelState by model.state.collectAsStateWithLifecycle()
     val repoModel: LoadModel<Repo> = viewModel(key = "repos:repo:$repo") { LoadModel { ReposSource.repo(repo, it) } }
     val repoState by repoModel.state.collectAsStateWithLifecycle()
-    val canPush = repoState.loaded?.value?.canPush == true || AppGraph.session.demo
+    val canPush = repoState.loaded?.value?.let { it.canPush && !it.archived } == true || AppGraph.session.demo
     val kind = CodeText.kindOf(blob.name, blob.bytes)
     var rendered by rememberSaveable { mutableStateOf(true) }
     var selection by remember { mutableStateOf(lines) }

@@ -129,6 +129,17 @@ object AppGraph {
         session.active.value?.takeIf { othersLeft }?.let { switched.tryEmit(it) }
     }
 
+    /** images in private repos live on raw.githubusercontent.com and need the token, nothing else gets it */
+    val imageHttp: okhttp3.OkHttpClient by lazy {
+        okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val token = session.token
+            if (token != null && request.url.host == "raw.githubusercontent.com" && request.url.isHttps) {
+                chain.proceed(request.newBuilder().header("Authorization", "token $token").build())
+            } else chain.proceed(request)
+        }.build()
+    }
+
     /** For raw.githubusercontent.com and such. Null on 404 so callers can tell missing from broken. */
     suspend fun fetchText(url: String, signedIn: Boolean = true): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         require(url.startsWith("https://raw.githubusercontent.com/")) { "Only GitHub's raw host" }

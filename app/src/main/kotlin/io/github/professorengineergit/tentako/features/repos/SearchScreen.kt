@@ -294,7 +294,7 @@ private fun FiltersSheet(scope: SearchScope, current: SearchFilters, onDismiss: 
 private fun SearchCommitRow(hit: SearchHit.Commit, onClick: () -> Unit) {
     val c = hit.commit
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).rowPadding()) {
-        Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp)
+        Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp, profile = c.authorLogin != null)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(hit.repo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

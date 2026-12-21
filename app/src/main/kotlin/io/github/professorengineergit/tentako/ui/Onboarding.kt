@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.background.BackgroundSync
+import io.github.professorengineergit.tentako.background.checkNow
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.drawWithContent
 import android.Manifest
@@ -230,8 +232,26 @@ fun WelcomeScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
 fun SetupScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     val settings by AppGraph.settings.state.collectAsState()
     val context = LocalContext.current
+    // permission, battery, then one check so it's seeded
+    val finish = {
+        if (AppGraph.settings.value.backgroundMinutes > 0) {
+            BackgroundSync.checkNow(context)
+            if (!io.github.professorengineergit.tentako.background.Battery.free(context)) {
+                io.github.professorengineergit.tentako.background.Battery.ask(context)
+            }
+        }
+        onDone()
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Snacks.show(Snack(R.string.permission_denied))
+        finish()
+    }
+    val done = {
+        val needsAsk = AppGraph.settings.value.backgroundMinutes > 0 &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needsAsk) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else finish()
     }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -270,8 +290,9 @@ fun SetupScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             Choices(ThemeMode.entries, settings.theme, { when (it) {
                 ThemeMode.SYSTEM -> R.string.onb_theme_system; ThemeMode.LIGHT -> R.string.onb_theme_light; ThemeMode.DARK -> R.string.onb_theme_dark
             } }) { v -> AppGraph.settings.update { it.copy(theme = v) } }
-            Choices(Palette.entries, settings.palette, { when (it) {
-                Palette.WALLPAPER -> R.string.onb_palette_wallpaper; Palette.GITHUB -> R.string.onb_palette_github; Palette.TENTAKO -> R.string.onb_palette_tentako
+            Choices(listOf(Palette.WALLPAPER, Palette.GITHUB, Palette.TENTAKO), settings.palette, { when (it) {
+                Palette.WALLPAPER -> R.string.onb_palette_wallpaper; Palette.TENTAKO -> R.string.onb_palette_tentako
+                else -> R.string.onb_palette_github
             } }) { v -> AppGraph.settings.update { it.copy(palette = v) } }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -283,10 +304,9 @@ fun SetupScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
                 when (it) { 0 -> R.string.onb_notify_off; 30 -> R.string.onb_notify_30; else -> R.string.onb_notify_60 }
             }) { v ->
                 AppGraph.settings.update { it.copy(backgroundMinutes = v) }
-                if (v > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             Text(stringResource(R.string.onb_later), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onb_done)) }
+            Button(onClick = { done() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onb_done)) }
         }
     }
 }

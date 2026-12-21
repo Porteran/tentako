@@ -1,6 +1,7 @@
 package io.github.professorengineergit.tentako.widget
 
 import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.core.Importance
 import android.content.Context
 import io.github.professorengineergit.tentako.core.ContributionCalendar
 import io.github.professorengineergit.tentako.core.Notification
@@ -80,9 +81,12 @@ data class InboxItem(
     val updatedAt: Long,
     val url: String,
     val unread: Boolean = true,
+    // Importance.Tier ordinal. old saved rows: by reason
+    val tier: Int = if (reason.needsYou) 0 else 2,
 ) {
     companion object {
-        fun of(n: Notification) = InboxItem(n.repository, n.number, n.title, n.kind, n.reason, n.updatedAt, threadUrl(n), n.unread)
+        fun of(n: Notification, login: String? = null) =
+            InboxItem(n.repository, n.number, n.title, n.kind, n.reason, n.updatedAt, threadUrl(n), n.unread, Importance.tier(n, login).ordinal)
 
         // open natively when it's an issue/PR
         private fun threadUrl(n: Notification): String {
@@ -106,12 +110,12 @@ data class InboxEntry(
     val withRead: Boolean = false,
 ) {
     companion object {
-        /** unread first ("Needs you" on top), then newest. read threads only fill the rest */
-        fun of(all: List<Notification>, more: Boolean, fetchedAt: Long, stale: Boolean): InboxEntry {
-            val order = compareByDescending<Notification> { it.reason.needsYou }.thenByDescending { it.updatedAt }
+        // unread, then tier, then newest
+        fun of(all: List<Notification>, more: Boolean, fetchedAt: Long, stale: Boolean, login: String? = null): InboxEntry {
+            val order = compareBy<Notification> { Importance.tier(it, login) }.thenByDescending { it.updatedAt }
             val (unread, read) = all.partition { it.unread }
             val items = (unread.sortedWith(order) + read.sortedByDescending { it.updatedAt }).take(MAX_ITEMS)
-            return InboxEntry(unread.size, more, items.map(InboxItem::of), fetchedAt, stale)
+            return InboxEntry(unread.size, more, items.map { InboxItem.of(it, login) }, fetchedAt, stale)
         }
 
         const val MAX_ITEMS = 30

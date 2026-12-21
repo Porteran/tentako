@@ -35,22 +35,29 @@ object BackgroundSync {
             Notifier(context).cancelAll()
             state.clear()
         }
-        if (state.scheduleKey == key) return
         val work = WorkManager.getInstance(context)
+        if (state.scheduleKey == key) {
+            // KEEP: same next run, but back if the system dropped it
+            if (key != OFF) work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request(settings, minutes))
+            return
+        }
         if (key == OFF) {
             work.cancelUniqueWork(WORK)
         } else {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(if (settings.onlyUnmetered) NetworkType.UNMETERED else NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
-                .build()
-            val request = PeriodicWorkRequestBuilder<CheckWorker>(minutes.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
-                .setConstraints(constraints)
-                .build()
-            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+            work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request(settings, minutes))
         }
         state.scheduleKey = key
     }
+
+    private fun request(settings: Settings, minutes: Int) =
+        PeriodicWorkRequestBuilder<CheckWorker>(minutes.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(if (settings.onlyUnmetered) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                    .setRequiresBatteryNotLow(true)
+                    .build(),
+            )
+            .build()
 }
 
 // "check now" from settings

@@ -243,4 +243,6 @@
         <item quantity="other">%d Kommentare</item>
     </plurals>
     <string name="people_snack_comment_deleted">Kommentar gelöscht</string>
+    <string name="feed_source_repos">Auf deinen Repos</string>
+    <string name="people_file_locked">Zu groß zum Bearbeiten hier. Der Inhalt bleibt unverändert, nur der Name lässt sich ändern.</string>
 </resources>

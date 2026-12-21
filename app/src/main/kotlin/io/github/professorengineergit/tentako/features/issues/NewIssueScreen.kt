@@ -191,11 +191,12 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
     var draft by remember(key) { mutableStateOf(start) }
     var preview by rememberSaveable { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
-    var sending by remember { mutableStateOf<String?>(null) }
-    var sentDraft by remember { mutableStateOf<NewDraft?>(null) }
+    var sending by rememberSaveable { mutableStateOf<String?>(null) }
+    var sentDraft by rememberSaveable { mutableStateOf<String?>(null) }
     val permission by produceState(IssuesStore.knownPermission(repository)) { value = runCatching { IssuesStore.permission(repository) }.getOrDefault(value) }
     // lowercase, null until loaded
-    val known by produceState<Set<String>?>(null, repository) { value = runCatching { IssuesStore.labels(repository).map { it.name.lowercase() }.toSet() }.getOrNull() }
+    val repoLabels by produceState<List<LabelInfo>?>(null, repository) { value = runCatching { IssuesStore.labels(repository) }.getOrNull() }
+    val known = repoLabels?.map { it.name.lowercase() }?.toSet()
     LaunchedEffect(draft) {
         delay(300)
         if (sending == null) AppGraph.drafts.put(key, if (draft == start && draft.title.isBlank()) "" else draftJson.encodeToString(NewDraft.serializer(), draft))
@@ -207,7 +208,7 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
 
     sending?.let { id ->
         CreateProgress(repository, id, draft.title, main, onDiscard = {
-            sentDraft?.let { AppGraph.drafts.put(key, draftJson.encodeToString(NewDraft.serializer(), it)) }
+            sentDraft?.let { AppGraph.drafts.put(key, it) }
             sending = null
         })
         return
@@ -237,7 +238,7 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Field(stringResource(R.string.issues_labels), { picker = Picker.LABELS }) {
                 if (draft.labels.isEmpty()) Text(stringResource(R.string.issues_none_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { draft.labels.forEach { LabelChip(it, "888888") } }
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { draft.labels.forEach { name -> LabelChip(name, repoLabels?.firstOrNull { it.name.equals(name, true) }?.color ?: "888888") } }
             }
             Field(stringResource(R.string.issues_assignees), { picker = Picker.ASSIGNEES }) {
                 Text(draft.assignees.joinToString(", ").ifEmpty { stringResource(R.string.issues_no_one) })
@@ -268,7 +269,7 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
                         milestone = draft.milestone.takeIf { permission.canTriage },
                         issueType = draft.type.takeIf { permission.canTriage },
                     )
-                    sentDraft = draft
+                    sentDraft = draftJson.encodeToString(NewDraft.serializer(), draft)
                     AppGraph.drafts.put(key, "")
                     val pending = IssuesStore.change(change, R.string.issues_snack_creating, undo = false)
                     if (pending == null) {

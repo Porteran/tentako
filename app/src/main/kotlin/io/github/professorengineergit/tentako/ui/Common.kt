@@ -206,9 +206,9 @@ fun StatePill(state: ItemState, isPullRequest: Boolean) {
 
 /** readable on light and dark */
 @Composable
-fun LabelChip(name: String, hex: String) {
+fun LabelChip(name: String, hex: String, modifier: Modifier = Modifier) {
     val base = runCatching { Color("#$hex".toColorInt()) }.getOrDefault(Color.Gray)
-    Surface(color = base.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.onSurface, shape = CircleShape) {
+    Surface(color = base.copy(alpha = 0.18f), contentColor = MaterialTheme.colorScheme.onSurface, shape = CircleShape, modifier = modifier) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(base, CircleShape))
             Text(name, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp))

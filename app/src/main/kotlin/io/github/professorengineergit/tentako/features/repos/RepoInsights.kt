@@ -270,7 +270,7 @@ fun InsightsScreen(repo: String, main: MainViewModel) {
                         val top = data.contributors.first().second.coerceAtLeast(1)
                         data.contributors.forEach { (login, commits) ->
                             Row(Modifier.fillMaxWidth().clickable { main.openLink("${Hosts.web}/$login") }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(login, "https://avatars.githubusercontent.com/$login?s=64", 28.dp)
+                                Avatar(login, "https://avatars.githubusercontent.com/$login?s=64", 28.dp, profile = true)
                                 Text(login, Modifier.padding(start = 12.dp).width(110.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val primary = MaterialTheme.colorScheme.primary
                                 Canvas(Modifier.weight(1f).height(8.dp)) {

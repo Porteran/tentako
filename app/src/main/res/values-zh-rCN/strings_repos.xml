@@ -397,4 +397,21 @@
     <string name="repos_file_in_folder">将创建 %1$s，并在其中放入 %2$s</string>
     <string name="repos_file_needs_name">请在最后一个 / 后填写文件名，Git 不保存空文件夹</string>
     <string name="repos_file_bad_part">不允许使用此路径</string>
+    <string name="repos_object_format">对象格式</string>
+    <string name="repos_sha1">SHA-1</string>
+    <string name="repos_sha1_text">兼容所有 Git 工具，通常的选择。</string>
+    <string name="repos_sha256">SHA-256（预览）</string>
+    <string name="repos_sha256_text">更强的哈希，但部分工具尚不支持。之后无法更改。</string>
+    <plurals name="repos_behind">
+        <item quantity="other">落后 %2$s %1$d 个提交</item>
+    </plurals>
+    <string name="repos_sync_fork">同步 Fork</string>
+    <string name="repos_syncing">正在同步…</string>
+    <string name="repos_synced">已与 %1$s 同步</string>
+    <string name="repos_sync_failed">同步失败：%1$s</string>
+    <string name="repos_up_to_date">已与 %1$s 同步</string>
+    <string name="repos_copy_path">复制路径</string>
+    <string name="repos_download_file">下载文件</string>
+    <string name="repos_set_section_bar">板块显示为横栏</string>
+    <string name="repos_set_section_bar_summary">代码、Issue、拉取请求等放在仓库顶部一行，可左右滑动，和 github.com 一样</string>
 </resources>

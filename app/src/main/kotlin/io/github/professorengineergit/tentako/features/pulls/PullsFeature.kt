@@ -1,6 +1,9 @@
 package io.github.professorengineergit.tentako.features.pulls
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.professorengineergit.tentako.features.Entry
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Thread
 import io.github.professorengineergit.tentako.features.Action
@@ -31,6 +34,15 @@ object PullsFeature : Feature {
     @Composable
     override fun ThreadSection(thread: Thread, main: MainViewModel) {
         if (thread.isPullRequest) PullHeader(thread, main)
+    }
+
+    @Composable
+    override fun entries(thread: Thread, main: MainViewModel): List<Entry> {
+        if (!thread.isPullRequest) return emptyList()
+        val model = pullModel(thread.repository, thread.number)
+        val state by model.state.collectAsStateWithLifecycle()
+        return state.reviews.filter { it.submittedAt != null && (it.body.isNotBlank() || it.state != ReviewState.COMMENTED) && it.state != ReviewState.PENDING }
+            .map { r -> Entry(r.submittedAt!!, "review:${r.id}") { ReviewEntry(r, thread, main) } }
     }
 
     override fun threadActions(thread: Thread): List<Action> {

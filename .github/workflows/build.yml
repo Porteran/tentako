@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleFdroidDebug :app:assemblePlayDebug
+      - run: ./gradlew :app:assembleFdroidDebug :app:assemblePlayDebug :app:assembleGithubDebug
       # debug APK, download "tentako-debug" from the run
       - uses: actions/upload-artifact@v7
         with:

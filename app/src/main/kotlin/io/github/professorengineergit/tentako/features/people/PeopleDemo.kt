@@ -13,6 +13,11 @@ object PeopleDemo {
         var n = 0
         fun e(kind: FeedKind, actor: String, repo: String, hours: Int, number: Int? = null, title: String? = null, target: String? = null, excerpt: String? = null, count: Int = 0) =
             FeedEvent("demo-${n++}", kind, actor, null, repo, ago(hours), "${Hosts.web}/$repo" + (number?.let { "/issues/$it" } ?: ""), number, title, target, excerpt, count)
+        if (path.startsWith(FeedOwn.PREFIX)) return listOf(
+            e(FeedKind.STARRED, "coral", "you/tidepool", 2),
+            e(FeedKind.FORKED, "kelp-bot", "you/tidepool", 5, target = "kelp-bot/tidepool"),
+            e(FeedKind.STARRED, "urchin", "you/kelp-notes", 30),
+        )
         if (!path.endsWith("received_events")) return listOf(
             e(FeedKind.PUSHED, ME, "you/tidepool", 1, target = "main", excerpt = "Sync lists through plain text files", count = 3),
             e(FeedKind.OPENED_PULL, ME, "example/ink", 3, 42, "Render SVG images in markdown"),

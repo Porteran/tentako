@@ -21,6 +21,8 @@ data class CodeSettings(
     val defaultScope: SearchScope = SearchScope.REPOSITORIES,
     /** recent searches and visited repos, local only */
     val keepHistory: Boolean = true,
+    /** repo sections as a swipeable bar like github.com instead of a list */
+    val sectionBar: Boolean = false,
 ) {
     companion object {
         const val MIN_FONT = 8
@@ -48,6 +50,7 @@ object ReposSettings {
             putString("theme", next.theme.name)
             putString("defaultScope", next.defaultScope.name)
             putBoolean("keepHistory", next.keepHistory)
+            putBoolean("sectionBar", next.sectionBar)
         }
         if (!next.keepHistory) ReposHistory.clearHistory()
     }
@@ -63,6 +66,7 @@ object ReposSettings {
             theme = prefs.getString("theme", null)?.let { n -> SyntaxTheme.entries.firstOrNull { it.name == n } } ?: d.theme,
             defaultScope = prefs.getString("defaultScope", null)?.let { n -> SearchScope.entries.firstOrNull { it.name == n } } ?: d.defaultScope,
             keepHistory = prefs.getBoolean("keepHistory", d.keepHistory),
+            sectionBar = prefs.getBoolean("sectionBar", d.sectionBar),
         )
     }
 }

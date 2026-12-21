@@ -78,9 +78,17 @@ class GitHubApi(
             createdAt = millis(issue.createdAt),
             labels = issue.labels.map { Label(it.name, it.color) },
             comments = comments.map {
-                Comment(it.user?.login ?: "ghost", Images.proxied(it.body.orEmpty(), it.bodyHtml), millis(it.createdAt), it.id)
+                val created = millis(it.createdAt)
+                Comment(
+                    it.user?.login ?: "ghost", Images.proxied(it.body.orEmpty(), it.bodyHtml), created, it.id,
+                    // ignore the small gap of the same save
+                    edited = it.updatedAt?.let { u -> millis(u) - created > 60_000 } == true,
+                    association = it.authorAssociation, url = it.htmlUrl,
+                )
             },
             webUrl = issue.htmlUrl,
+            locked = issue.locked,
+            authorAssociation = issue.authorAssociation,
         )
         return Loaded(thread, all.minOf { it.receivedAt }, all.firstNotNullOfOrNull { it.stale })
     }
@@ -405,6 +413,8 @@ class GitHubApi(
         val comments: Int = 0,
         @SerialName("created_at") val createdAt: String,
         @SerialName("html_url") val htmlUrl: String,
+        val locked: Boolean = false,
+        @SerialName("author_association") val authorAssociation: String = "NONE",
     ) {
         fun itemState() = itemState(state, stateReason, draft, pullRequest != null, pullRequest?.mergedAt)
     }
@@ -433,6 +443,9 @@ class GitHubApi(
         @SerialName("body_html") val bodyHtml: String? = null,
         val user: UserDto? = null,
         @SerialName("created_at") val createdAt: String,
+        @SerialName("updated_at") val updatedAt: String? = null,
+        @SerialName("author_association") val authorAssociation: String = "NONE",
+        @SerialName("html_url") val htmlUrl: String = "",
     )
 
     @Serializable private data class GraphQlError(val message: String, val type: String? = null)

@@ -28,10 +28,12 @@ class TextToolsTest {
     @Test
     fun readmePicturePicksTheTheme() {
         val md = """<picture><source media="(prefers-color-scheme: dark)" srcset="dark.png"><img alt="Logo" src="light.png"></picture>"""
-        val dark = ReadmeLinks.rewrite(md, "o/r", "main", "", dark = true)
-        val light = ReadmeLinks.rewrite(md, "o/r", "main", "", dark = false)
-        assertTrue(dark, dark.contains("dark.png"))
-        assertTrue(light, light.contains("light.png") && !light.contains("dark.png"))
+        val out = ReadmeLinks.rewrite(md, "o/r", "main", "", dark = true)
+        fun src(dark: Boolean) = io.github.professorengineergit.tentako.features.people.markdown.RichMarkdown
+            .parse(out, io.github.professorengineergit.tentako.features.people.markdown.MdOptions(dark = dark))
+            .filterIsInstance<io.github.professorengineergit.tentako.features.people.markdown.MdBlock.Images>().single().items.single().src
+        assertEquals("https://raw.githubusercontent.com/o/r/main/dark.png", src(true))
+        assertEquals("https://raw.githubusercontent.com/o/r/main/light.png", src(false))
     }
 
     @Test

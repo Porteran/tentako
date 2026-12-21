@@ -1,5 +1,11 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+
+import androidx.compose.runtime.snapshotFlow
+
+import androidx.compose.runtime.LaunchedEffect
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
@@ -64,12 +70,15 @@ fun HoldButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     holdMillis: Int = 1100,
+    onProgress: (Float) -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
+    val feel = rememberFeel()
     val motion = LocalSettings.current.motion
     val scope = rememberCoroutineScope()
     val confirmed by rememberUpdatedState(onConfirmed)
     val progress = remember { Animatable(0f) }
+    val reported by rememberUpdatedState(onProgress)
+    LaunchedEffect(progress) { snapshotFlow { progress.value }.collect { reported(it) } }
     val burst = remember { Animatable(0f) }
     val wave = remember { Animatable(0f) }
     var holding by remember { mutableStateOf(false) }
@@ -97,14 +106,13 @@ fun HoldButton(
                     holding = true
                     var ticks: Job? = null
                     val fill = scope.launch {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        feel.begin()
                         ticks = launch {
-                            // ticks speed up as it fills, so the end can be felt coming
-                            var step = 0
+                            // faster and stronger towards the end
                             while (true) {
                                 val p = progress.value
-                                delay((140 - 100 * p).toLong().coerceAtLeast(30))
-                                if (p > 0.05f) haptics.performHapticFeedback(if (step++ % 2 == 0) HapticFeedbackType.SegmentFrequentTick else HapticFeedbackType.SegmentTick)
+                                delay((150 - 110 * p).toLong().coerceAtLeast(35))
+                                if (p > 0.06f) feel.tick(p)
                             }
                         }
                         if (motion != MotionLevel.OFF) launch { wave.animateTo(wave.value + 40f, tween(holdMillis * 4, easing = LinearEasing)) }
@@ -112,8 +120,8 @@ fun HoldButton(
                         ticks?.cancel()
                         done = true
                         holding = false
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        if (motion != MotionLevel.OFF) burst.animateTo(1f, tween(520))
+                        feel.land()
+                        if (motion != MotionLevel.OFF) burst.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
                         confirmed()
                     }
                     do {
@@ -122,7 +130,7 @@ fun HoldButton(
                     if (!done) {
                         fill.cancel(); ticks?.cancel()
                         holding = false
-                        if (progress.value > 0.1f) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                        if (progress.value > 0.1f) feel.drop()
                         scope.launch { progress.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 300f)) }
                     }
                 }

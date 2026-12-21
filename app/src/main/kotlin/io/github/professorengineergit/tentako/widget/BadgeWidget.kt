@@ -40,7 +40,7 @@ internal fun BadgeWidgetContent(state: WidgetState) {
             config.style.title.isNotEmpty() -> config.style.title
             else -> unreadLabel(context, unread)
         }
-        val needsYou = inbox?.items?.count { it.unread && it.reason.needsYou && it.updatedAt > state.readBefore } ?: 0
+        val needsYou = inbox?.items?.count { it.unread && it.tier == 0 && it.updatedAt > state.readBefore } ?: 0
         val note = if (size.height >= 100.dp && size.width >= 160.dp && needsYou > 0) {
             context.resources.getQuantityString(R.plurals.widget_needs_you, needsYou, needsYou)
         } else null

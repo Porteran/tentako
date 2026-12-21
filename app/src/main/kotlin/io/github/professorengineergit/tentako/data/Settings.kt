@@ -8,7 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class Palette { WALLPAPER, GITHUB, TENTAKO }
+enum class Palette {
+    WALLPAPER, GITHUB, TENTAKO,
+    /** github's other themes. dimmed is dark only, light falls back to the default */
+    GITHUB_DIMMED, GITHUB_CONTRAST, GITHUB_COLORBLIND, GITHUB_TRITANOPIA,
+}
 enum class DateStyle { RELATIVE, EXACT, BOTH }
 enum class RowDensity { COMFORTABLE, COMPACT }
 enum class Grouping { NEEDS_YOU, REPOSITORY, NONE }
@@ -49,7 +53,9 @@ data class Settings(
     val web: WebMode = WebMode.IN_APP_TAB,
     // Notifications on this device
     val backgroundMinutes: Int = 30,
-    val notifyReasons: Set<Reason> = setOf(Reason.REVIEW_REQUESTED, Reason.MENTION, Reason.ASSIGN, Reason.CI),
+    val notifyReasons: Set<Reason> = setOf(Reason.REVIEW_REQUESTED, Reason.MENTION, Reason.ASSIGN, Reason.CI, Reason.AUTHOR),
+    val notifyOwnRepos: Boolean = true,
+    val quietBots: Boolean = true,
     val onlyUnmetered: Boolean = false,
     /** 0-23, equal = no quiet hours */
     val quietFrom: Int = 22,
@@ -118,7 +124,12 @@ class SettingsStore(context: Context) {
             web = enum("web", d.web),
             backgroundMinutes = prefs.getInt("backgroundMinutes", d.backgroundMinutes),
             notifyReasons = prefs.getStringSet("notifyReasons", null)
-                ?.mapNotNull { name -> Reason.entries.firstOrNull { it.name == name } }?.toSet() ?: d.notifyReasons,
+                ?.mapNotNull { name -> Reason.entries.firstOrNull { it.name == name } }?.toSet()
+                // before 1.4 author wasn't on by default
+                ?.let { if (prefs.getBoolean("reasonsV2", false)) it else it + Reason.AUTHOR }
+                ?: d.notifyReasons,
+            notifyOwnRepos = prefs.getBoolean("notifyOwnRepos", d.notifyOwnRepos),
+            quietBots = prefs.getBoolean("quietBots", d.quietBots),
             onlyUnmetered = prefs.getBoolean("onlyUnmetered", d.onlyUnmetered),
             quietFrom = prefs.getInt("quietFrom", d.quietFrom),
             quietUntil = prefs.getInt("quietUntil", d.quietUntil),
@@ -160,6 +171,9 @@ class SettingsStore(context: Context) {
         putString("web", s.web.name)
         putInt("backgroundMinutes", s.backgroundMinutes)
         putStringSet("notifyReasons", s.notifyReasons.map { it.name }.toSet())
+        putBoolean("reasonsV2", true)
+        putBoolean("notifyOwnRepos", s.notifyOwnRepos)
+        putBoolean("quietBots", s.quietBots)
         putBoolean("onlyUnmetered", s.onlyUnmetered)
         putInt("quietFrom", s.quietFrom)
         putInt("quietUntil", s.quietUntil)

@@ -12,7 +12,7 @@ fun LabelPicker(repository: String, selected: Set<String>, onDone: (List<LabelIn
     title = stringResource(R.string.issues_labels),
     load = { IssuesStore.labels(repository) },
     key = { it.name }, text = { it.name }, selected = selected, multi = true,
-    onDone = onDone, onDismiss = onDismiss,
+    onDone = onDone, onDismiss = onDismiss, missing = { LabelInfo(it, "888888") },
     leading = { Dot(labelColor(it.color)) }, supporting = { it.description },
 )
 
@@ -25,7 +25,7 @@ fun AssigneePicker(repository: String, selected: Set<String>, onDone: (List<Pers
         IssuesStore.assignable(repository).sortedBy { if (it.login == me) 0 else 1 }
     },
     key = { it.login }, text = { it.login }, selected = selected, multi = true,
-    onDone = onDone, onDismiss = onDismiss,
+    onDone = onDone, onDismiss = onDismiss, missing = { Person(it) },
     leading = { Avatar(it, 28.dp) },
 )
 

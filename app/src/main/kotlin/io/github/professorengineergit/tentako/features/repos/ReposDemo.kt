@@ -68,8 +68,24 @@ object ReposDemo {
         ## Getting started
 
         ```kotlin
-        Markdown(content = "# Hello")
+        // one call, the rest is defaults
+        Markdown(content = "# Hello", modifier = Modifier.fillMaxWidth())
         ```
+
+        | Block | Status | Notes |
+        | :-- | :-: | --- |
+        | Tables | ✅ | columns as wide as their text |
+        | Images | ✅ | SVG, GIF and sizes from HTML |
+        | Math | 🚧 | inline and display |
+
+        <details>
+        <summary>Supported platforms</summary>
+
+        <ul><li>Android 7 and up</li><li>Desktop</li></ul>
+
+        </details>
+
+        Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to search.
 
         See the [guide](docs/guide.md) and the [changelog](CHANGELOG.md).
     """.trimIndent()

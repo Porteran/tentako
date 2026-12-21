@@ -3,6 +3,10 @@ package io.github.professorengineergit.tentako.features.repos
 import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.ui.PopIcon
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +59,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,8 +71,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
+import kotlinx.coroutines.delay
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.ui.burstWhenOn
+import io.github.professorengineergit.tentako.ui.particleBurst
 import io.github.professorengineergit.tentako.data.Freshness
 import io.github.professorengineergit.tentako.ui.GroupCard
 import io.github.professorengineergit.tentako.ui.ProvideAnchors
@@ -107,7 +118,11 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     KeepFresh(watch, scopes)
 
     LaunchedEffect(loaded?.fullName) { loaded?.let(ReposHistory::visited) }
-    io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(loaded?.fullName) { owner -> if (loaded?.hasIssues == true) io.github.professorengineergit.tentako.ui.Prefetch.issues(owner, repo) }
+    io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(loaded?.fullName) { owner ->
+        val r = loaded ?: return@PrefetchWhenIdle
+        if (r.hasIssues) io.github.professorengineergit.tentako.ui.Prefetch.issues(owner, repo)
+        io.github.professorengineergit.tentako.ui.Prefetch.repoDepth(owner, repo, r.defaultBranch)
+    }
 
     fun toggleStar() {
         val next = starred != true
@@ -211,6 +226,7 @@ private fun PulledWith(pulls: Int, model: LoadModel<*>) {
 }
 
 val StarColor = androidx.compose.ui.graphics.Color(0xFFE3B341)
+private val StarBurst = listOf(androidx.compose.ui.graphics.Color(0xFFF2CC60), StarColor, androidx.compose.ui.graphics.Color(0xFFDB8B3A), androidx.compose.ui.graphics.Color(0xFFE3B341))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -227,7 +243,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink("${Hosts.web}/${r.owner}") }) {
-            Avatar(r.owner, r.ownerAvatar, 24.dp)
+            Avatar(r.owner, r.ownerAvatar, 24.dp, profile = true)
             Text(r.owner, style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -241,6 +257,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
                 stringResource(R.string.repos_forked_from, parent), style = MaterialTheme.typography.bodySmall, color = colors.primary,
                 modifier = Modifier.clickable { main.repos(RepoPaths.repo(parent)) },
             )
+            if (r.canPush && !r.archived) ForkSync(r, parent)
         }
         r.description?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         r.homepage?.let { site ->
@@ -268,7 +285,8 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
             r.license?.let { StatLink(RepoIcons.Law, it) { main.repos(RepoPaths.code(r.fullName, CodeKind.TREE, r.defaultBranch)) } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = onStar, enabled = starred != null) {
+            // gold dust when a star lands, the icon already gives the tap
+            FilledTonalButton(onClick = onStar, enabled = starred != null, modifier = Modifier.burstWhenOn(starred, StarBurst, haptic = false, symbol = io.github.professorengineergit.tentako.ui.Symbols.STAR, within = true)) {
                 PopIcon(starred == true, RepoIcons.StarFilled, RepoIcons.Star, StarColor, colors.onSecondaryContainer, null, 18.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(if (starred == true) R.string.repos_starred_button else R.string.repos_star))
@@ -335,23 +353,38 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
     val (issues, pulls) = countState.loaded?.value ?: (null to null)
     val repo = r.fullName
     val web = "${Hosts.web}/$repo"
-    GroupCard {
-        Entry(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) }
-        if (r.hasIssues) Entry(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.toString()) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) }
-        Entry(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.toString()) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) }
-        Entry(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) }
-        Entry(TentakoIcons.Release, stringResource(R.string.repos_releases)) { main.repos(RepoPaths.section(repo, RepoSection.RELEASES)) }
-        if (r.hasDiscussions) Entry(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") }
-        if (r.hasWiki) Entry(RepoIcons.Wiki, stringResource(R.string.repos_wiki)) { main.repos(listOf(repo, "wiki")) }
-        Entry(TentakoIcons.Commit, stringResource(R.string.repos_commits)) { main.repos(RepoPaths.code(repo, CodeKind.COMMITS, r.defaultBranch)) }
-        Entry(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) }
-        Entry(RepoIcons.Tag, stringResource(R.string.repos_tags)) { main.repos(RepoPaths.section(repo, RepoSection.TAGS)) }
-        Entry(RepoIcons.People, stringResource(R.string.repos_contributors)) { main.repos(RepoPaths.section(repo, RepoSection.CONTRIBUTORS)) }
-        Entry(RepoIcons.Shield, stringResource(R.string.repos_security)) { main.repos(listOf(repo, "security")) }
-        Entry(RepoIcons.Graph, stringResource(R.string.repos_insights)) { main.repos(listOf(repo, "insights")) }
-        if (r.isAdmin) Entry(Icons.Outlined.Settings, stringResource(R.string.repos_settings_repo)) { main.repos(listOf(repo, "settings")) }
+    val items = buildList {
+        add(Section(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) })
+        if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.toString()) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
+        add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.toString()) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
+        add(Section(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) })
+        add(Section(TentakoIcons.Release, stringResource(R.string.repos_releases)) { main.repos(RepoPaths.section(repo, RepoSection.RELEASES)) })
+        if (r.hasDiscussions) add(Section(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") })
+        if (r.hasWiki) add(Section(RepoIcons.Wiki, stringResource(R.string.repos_wiki)) { main.repos(listOf(repo, "wiki")) })
+        add(Section(TentakoIcons.Commit, stringResource(R.string.repos_commits)) { main.repos(RepoPaths.code(repo, CodeKind.COMMITS, r.defaultBranch)) })
+        add(Section(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) })
+        add(Section(RepoIcons.Tag, stringResource(R.string.repos_tags)) { main.repos(RepoPaths.section(repo, RepoSection.TAGS)) })
+        add(Section(RepoIcons.People, stringResource(R.string.repos_contributors)) { main.repos(RepoPaths.section(repo, RepoSection.CONTRIBUTORS)) })
+        add(Section(RepoIcons.Shield, stringResource(R.string.repos_security)) { main.repos(listOf(repo, "security")) })
+        add(Section(RepoIcons.Graph, stringResource(R.string.repos_insights)) { main.repos(listOf(repo, "insights")) })
+        if (r.isAdmin) add(Section(Icons.Outlined.Settings, stringResource(R.string.repos_settings_repo)) { main.repos(listOf(repo, "settings")) })
     }
+    val bar = ReposSettings.state.collectAsStateWithLifecycle().value.sectionBar
+    if (bar) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(items, key = { it.title }) { item ->
+                AssistChip(
+                    onClick = item.onClick,
+                    label = { Text(if (item.detail != null && item.icon != RepoIcons.Code) "${item.title} ${item.detail}" else item.title) },
+                    leadingIcon = { Icon(item.icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) },
+                    shape = RoundedCornerShape(50),
+                )
+            }
+        }
+    } else GroupCard { items.forEach { Entry(it.icon, it.title, it.detail, onClick = it.onClick) } }
 }
+
+private class Section(val icon: ImageVector, val title: String, val detail: String? = null, val onClick: () -> Unit)
 
 @Composable
 private fun Entry(icon: ImageVector, title: String, detail: String? = null, web: Boolean = false, onClick: () -> Unit) {
@@ -429,10 +462,13 @@ private fun ForkDialog(repo: String, main: MainViewModel, onDismiss: () -> Unit)
         val item = pending.firstOrNull { it.id == id }
         when {
             item == null -> {
-                val me = ReposSource.viewer() ?: return@LaunchedEffect
+                val me = ReposSource.viewer()
                 onDismiss()
-                Snacks.show(Snack(R.string.repos_forked, listOf("$me/${repo.substringAfter('/')}")))
-                main.repos(RepoPaths.repo("$me/${repo.substringAfter('/')}"))
+                if (me == null) Snacks.show(Snack(R.string.repos_forked, listOf(repo.substringAfter('/'))))
+                else {
+                    Snacks.show(Snack(R.string.repos_forked, listOf("$me/${repo.substringAfter('/')}")))
+                    main.repos(RepoPaths.repo("$me/${repo.substringAfter('/')}"))
+                }
             }
             item.error != null -> {
                 onDismiss()
@@ -458,3 +494,58 @@ private fun ForkDialog(repo: String, main: MainViewModel, onDismiss: () -> Unit)
     )
 }
 
+
+/** "3 commits behind" with a sync button, like the banner on github.com */
+@Composable
+private fun ForkSync(r: Repo, parent: String) {
+    val colors = MaterialTheme.colorScheme
+    var behind by remember(r.fullName) { mutableStateOf<Int?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var synced by remember { mutableIntStateOf(0) }
+    var sending by rememberSaveable(r.fullName) { mutableStateOf<String?>(null) }
+    val pending by AppGraph.outbox.state.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(r.fullName, reload) { behind = ReposSource.behindParent(r.fullName, parent, r.defaultBranch, refresh = reload > 0) }
+    LaunchedEffect(sending, pending) {
+        val id = sending ?: return@LaunchedEffect
+        val item = pending.firstOrNull { it.id == id }
+        when {
+            item == null -> {
+                sending = null
+                synced++
+                Snacks.show(Snack(R.string.repos_synced, listOf(parent)))
+                delay(950)
+                behind = 0
+                reload++
+            }
+            item.error != null -> {
+                sending = null
+                haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                Snacks.show(Snack(R.string.repos_sync_failed, listOf(item.error)))
+            }
+        }
+    }
+    val count = behind ?: return
+    if (count == 0 && sending == null) {
+        Text(stringResource(R.string.repos_up_to_date, parent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.secondaryContainer).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(RepoIcons.Fork, null, Modifier.size(18.dp), tint = colors.onSecondaryContainer)
+        Text(
+            pluralStringResource(R.plurals.repos_behind, count, count, parent),
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+        )
+        Button(modifier = Modifier.particleBurst(synced, symbol = 1), onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+            sending = ReposActions.syncFork(r.fullName, r.defaultBranch)?.id
+            if (sending == null) { behind = 0; Snacks.show(Snack(R.string.repos_synced, listOf(parent))) }
+        }, enabled = sending == null) {
+            Text(stringResource(if (sending != null) R.string.repos_syncing else R.string.repos_sync_fork))
+        }
+    }
+}

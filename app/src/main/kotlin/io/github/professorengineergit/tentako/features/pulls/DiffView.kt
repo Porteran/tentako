@@ -6,6 +6,8 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.features.repos.profileTap
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -686,10 +688,10 @@ fun Pill(text: String, color: Color) {
 
 /** initials, not avatars: avatars cost requests on long threads */
 @Composable
-fun Avatar(login: String) {
+fun Avatar(login: String, profile: Boolean = true) {
     val hue = (login.hashCode() and 0xffff) % 360
     val color = Color.hsv(hue.toFloat(), 0.45f, 0.75f)
-    Box(Modifier.size(22.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(22.dp).clip(CircleShape).profileTap(login, profile).background(color, CircleShape), contentAlignment = Alignment.Center) {
         Text(login.take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
     }
 }

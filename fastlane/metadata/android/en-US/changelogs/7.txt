@@ -1,0 +1,6 @@
+• Notifications: new issues and PRs in your own repos and activity on your threads now come right away. Dependabot and Renovate stay quiet
+• The app asks for notification permission when you finish setup, and offers the battery exemption
+• Inbox: needs you, then yours, then the rest. Bots go last
+• Opening a tab no longer plays the pull to refresh animation
+• Cancel and Follow live sit side by side again
+• GitHub builds can update themselves

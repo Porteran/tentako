@@ -62,7 +62,7 @@ See the [roadmap](docs/ROADMAP.md) for what is missing compared to github.com.
 
 ## Install
 
-- **GitHub:** download the APK from [Releases](https://github.com/ProfessorEngineergit/tentako/releases)
+- **GitHub:** download the APK from [Releases](https://github.com/ProfessorEngineergit/tentako/releases). It tells you when a new version is out and updates itself
 - **F-Droid:** search for "Tentako" once it is listed
 
 F-Droid signs its builds with its own key, so the two cannot update each other. Uninstall one

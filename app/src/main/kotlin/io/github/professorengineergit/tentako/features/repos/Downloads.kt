@@ -13,7 +13,7 @@ import io.github.professorengineergit.tentako.data.AppGraph
  * to Downloads), caller falls back to the browser
  */
 object Downloads {
-    fun enqueue(context: Context, url: String, fileName: String): Boolean {
+    fun enqueue(context: Context, url: String, fileName: String, accept: String = "application/octet-stream"): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val manager = context.getSystemService(DownloadManager::class.java) ?: return false
         val safe = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -23,10 +23,16 @@ object Downloads {
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safe)
         if (url.startsWith("https://api.github.com/")) {
             AppGraph.session.token?.let { request.addRequestHeader("Authorization", "token $it") }
-            request.addRequestHeader("Accept", "application/octet-stream")
+            request.addRequestHeader("Accept", accept)
         }
         return runCatching { manager.enqueue(request) }.isSuccess
     }
 
-    fun repoZip(repo: String, ref: String) = "https://api.github.com/repos/$repo/zipball/$ref"
+    fun repoZip(repo: String, ref: String) = "https://api.github.com/repos/$repo/zipball/${android.net.Uri.encode(ref, "/")}"
+
+    /** one file as it is on the branch, private repos too */
+    fun rawFile(repo: String, ref: String, path: String) =
+        "https://api.github.com/repos/$repo/contents/${android.net.Uri.encode(path, "/")}?ref=${android.net.Uri.encode(ref)}"
+
+    const val RAW = "application/vnd.github.raw"
 }

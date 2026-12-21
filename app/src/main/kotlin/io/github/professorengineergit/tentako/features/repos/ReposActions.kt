@@ -74,6 +74,18 @@ object ReposActions {
         return graph.outbox.add(Outbox.Kind.REQUEST, 0, method = "POST", path = "/repos/$repo/forks", body = "{}", tag = forkTag(repo))
     }
 
+    fun syncTag(repo: String) = "repos:sync:$repo"
+
+    /** merges the parent's branch into the fork, like the sync fork button */
+    fun syncFork(repo: String, branch: String): Outbox.Pending? {
+        if (graph.session.demo) return null
+        return graph.outbox.add(
+            Outbox.Kind.REQUEST, 0, method = "POST", path = "/repos/$repo/merge-upstream",
+            body = kotlinx.serialization.json.buildJsonObject { put("branch", kotlinx.serialization.json.JsonPrimitive(branch)) }.toString(),
+            tag = syncTag(repo),
+        )
+    }
+
     fun createBranch(repo: String, name: String, sha: String) {
         if (graph.session.demo) {
             ReposDemo.extraBranches.getOrPut(repo) { mutableListOf() } += Branch(name, sha, false)

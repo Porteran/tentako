@@ -267,7 +267,8 @@ fun SwipeRow(
     }
     // two soft detents on the way, so the distance can be felt
     val detent by remember { derivedStateOf { (progress * 3f).toInt().coerceAtMost(3) } }
-    LaunchedEffect(detent) { if (detent in 1..2) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
+    val feel = rememberFeel()
+    LaunchedEffect(detent) { if (detent in 1..2) feel.tick(detent * 0.3f) }
     SwipeToDismissBox(
         state = state,
         modifier = modifier.onSizeChanged { width = it.width },
@@ -401,7 +402,7 @@ private fun NotificationRow(item: Notification, highlighted: Boolean, onOpen: ()
             if (!compact) {
                 Text(
                     stringResource(reasonText(item.reason)), style = MaterialTheme.typography.labelSmall,
-                    color = if (item.reason.needsYou) colors.tertiary else colors.onSurfaceVariant,
+                    color = if (item.reason.needsYou && !io.github.professorengineergit.tentako.core.Importance.isBot(item)) colors.tertiary else colors.onSurfaceVariant,
                 )
             }
         }

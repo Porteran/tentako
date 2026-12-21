@@ -84,6 +84,9 @@ object PeopleBodies {
                 val old = before.firstOrNull { it.filename == file.original }
                 if (old == null) {
                     if (file.content.isNotBlank()) putJsonObject(name) { put("content", file.content) }
+                } else if (old.truncated) {
+                    // only the first part was loaded, so sending it back would cut the file
+                    if (old.filename != name) putJsonObject(old.filename) { put("filename", name) }
                 } else if (old.filename != name || old.content != file.content) {
                     putJsonObject(old.filename) {
                         if (old.filename != name) put("filename", name)

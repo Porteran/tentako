@@ -59,6 +59,8 @@ private fun spots(page: Page): List<Spot> = when (page) {
         Spot("quietFrom", R.string.set_quiet_from, R.string.settings_header_quiet),
         Spot("quietUntil", R.string.set_quiet_until, R.string.settings_header_quiet),
         Spot("systemNotifications", R.string.set_system_notifications, R.string.set_system_notifications_summary),
+        Spot("notifyOwnRepos", R.string.set_own_repos, R.string.set_own_repos_summary),
+        Spot("quietBots", R.string.set_quiet_bots, R.string.set_quiet_bots_summary),
     ) + Reason.entries.map { Spot("reason_${it.name}", reasonText(it), R.string.header_notify_about) } +
         ReasonGroup.entries.map { Spot("channel_${it.name}", channelText(it), R.string.settings_header_channels) }
     Page.DATA -> listOf(
