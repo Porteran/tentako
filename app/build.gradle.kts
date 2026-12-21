@@ -14,16 +14,18 @@ android {
         applicationId = "io.github.professorengineergit.tentako"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.4.0"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${providers.gradleProperty("tentako.githubClientId").getOrElse("")}\"")
     }
 
     flavorDimensions += "store"
     productFlavors {
         // fdroid stays free of proprietary libs; Play-only stuff goes in the play flavor
-        create("fdroid") { dimension = "store" }
-        create("play") { dimension = "store" }
+        create("fdroid") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "false") }
+        create("play") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "false") }
+        // the apk on github releases: same as fdroid, plus it can update itself
+        create("github") { dimension = "store"; buildConfigField("boolean", "SELF_UPDATE", "true") }
     }
 
     buildTypes {

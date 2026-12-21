@@ -67,6 +67,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.professorengineergit.tentako.ui.HoldButton
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableFloatStateOf
 
 fun methodText(method: MergeMethod) = when (method) {
     MergeMethod.MERGE -> R.string.pulls_method_merge
@@ -92,11 +95,21 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
     val ready = status == PullLogic.Status.READY || status == PullLogic.Status.CHECKING
     val canAuto = state.repo?.allowAutoMerge == true && !pull.autoMerge && !ready
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // rest sinks back while holding
+    var hold by remember { mutableFloatStateOf(0f) }
+    val sink = { androidx.compose.ui.Modifier.graphicsLayer { alpha = 1f - 0.65f * hold; val s = 1f - 0.015f * hold; scaleX = s; scaleY = s } }
+    val sheetColor = androidx.compose.ui.graphics.lerp(BottomSheetDefaults.ContainerColor, Color.Black, 0.45f * hold)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = sheetColor,
+        scrimColor = Color.Black.copy(alpha = 0.32f + 0.5f * hold),
+        dragHandle = { Box(sink()) { BottomSheetDefaults.DragHandle() } },
+    ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+          Column(sink(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.pulls_merge_title, pull.number), style = MaterialTheme.typography.titleLarge)
             Hint(stringResource(R.string.pulls_merge_into, pull.headLabel, pull.baseRef))
             if (methods.size > 1) {
@@ -127,6 +140,7 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
                 pull.headRepo != null -> CheckRow(stringResource(R.string.pulls_delete_branch_after, pull.headRef), deleteBranch) { deleteBranch = it }
             }
             if (!ready) Text(stringResource(R.string.pulls_merge_not_ready), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+          }
             val queue = state.queue
             if (queue != null) {
                 // merge queue: GitHub merges once the queue's checks pass
@@ -137,7 +151,7 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
                 ) { Text(stringResource(if (queue.inQueue) R.string.pulls_dequeue else R.string.pulls_enqueue)) }
             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 if (canAuto) {
-                    OutlinedButton(onClick = { model.autoMerge(method, title, message); onDismiss() }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { model.autoMerge(method, title, message); onDismiss() }, modifier = Modifier.weight(1f).then(sink())) {
                         Text(stringResource(R.string.pulls_auto_merge_on), maxLines = 2)
                     }
                 }
@@ -154,9 +168,10 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
                     },
                     onAccessibleClick = { confirm = true },
                     modifier = Modifier.weight(1f),
+                    onProgress = { hold = it },
                 )
             }
-            if (queue == null) Hint(stringResource(R.string.pulls_hold_hint))
+            if (queue == null) Box(sink()) { Hint(stringResource(R.string.pulls_hold_hint)) }
         }
     }
     if (confirm) {

@@ -1,0 +1,6 @@
+• Benachrichtigungen: Neue Issues und PRs in deinen eigenen Repos und Aktivität in deinen Threads kommen sofort. Dependabot und Renovate bleiben still
+• Die App fragt am Ende der Einrichtung nach der Erlaubnis und bietet die Akku-Ausnahme an
+• Inbox: Braucht dich, dann Deins, dann der Rest. Bots ganz unten
+• Ein Tab öffnen spielt nicht mehr die Aktualisieren-Animation
+• Abbrechen und Live verfolgen stehen wieder nebeneinander
+• GitHub-Builds aktualisieren sich selbst

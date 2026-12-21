@@ -314,11 +314,15 @@ private fun RunActions(run: WorkflowRun, state: RunDetailState, attempt: Int?, o
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (run.state.isActive) {
-                OutlinedButton(onClick = { onConfirm(Confirm.Cancel(force = false)) }) {
+                // one line each, wrapped text squeezed them on narrow phones
+                OutlinedButton(onClick = { onConfirm(Confirm.Cancel(force = false)) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Close, null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.actions_cancel_run), modifier = Modifier.padding(start = 6.dp))
+                    Text(
+                        stringResource(R.string.actions_cancel_run), modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
-                if (!io.github.professorengineergit.tentako.data.AppGraph.session.demo) FollowButton(run)
+                if (!io.github.professorengineergit.tentako.data.AppGraph.session.demo) FollowButton(run, Modifier.weight(1f))
             } else if (attempt == null && run.state != RunState.ACTION_REQUIRED) {
                 Box {
                     Button(onClick = { rerunMenu = true }) {
@@ -338,7 +342,7 @@ private fun RunActions(run: WorkflowRun, state: RunDetailState, attempt: Int?, o
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            if (!run.state.isActive) Spacer(Modifier.weight(1f))
             Box {
                 IconButton(onClick = { more = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
@@ -514,7 +518,7 @@ private fun ArtifactRow(artifact: Artifact, onOpen: () -> Unit) {
 
 /** a live notification that follows the run until it ends, so you can leave the app */
 @Composable
-private fun FollowButton(run: WorkflowRun) {
+private fun FollowButton(run: WorkflowRun, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val following by remember(run.id) { io.github.professorengineergit.tentako.background.RunFollower.following(context, run.id) }
@@ -531,9 +535,12 @@ private fun FollowButton(run: WorkflowRun) {
         } else if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         } else start()
-    }) {
+    }, modifier = modifier) {
         androidx.compose.animation.AnimatedContent(following, label = "follow") { on ->
-            Text(stringResource(if (on) R.string.live_run_following else R.string.live_run_follow))
+            Text(
+                stringResource(if (on) R.string.live_run_following else R.string.live_run_follow),
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
     }
 }

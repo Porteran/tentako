@@ -12,7 +12,7 @@ object WidgetDemo {
     const val LOGIN = "coral"
 
     fun inbox(now: Long = System.currentTimeMillis()): InboxEntry =
-        InboxEntry.of(Demo.notifications(), more = false, fetchedAt = now, stale = false)
+        InboxEntry.of(Demo.notifications(), more = false, fetchedAt = now, stale = false, login = "you")
 
     private val bug = RowLabel("bug", "d73a4a")
     private val ui = RowLabel("ui", "a2eeef")

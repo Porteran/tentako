@@ -83,7 +83,7 @@ object WidgetLayout {
             .map { if (it.unread && it.updatedAt <= readBefore) it.copy(unread = false) else it }
             .filter { !config.unreadOnly || it.unread }
             .filter { reasons.isEmpty() || it.reason in reasons }
-            .sortedWith(compareByDescending<InboxItem> { it.unread }.thenByDescending { it.reason.needsYou }.thenByDescending { it.updatedAt })
+            .sortedWith(compareByDescending<InboxItem> { it.unread }.thenBy { it.tier }.thenByDescending { it.updatedAt })
     }
 
     /** unread left after "mark all as read" */

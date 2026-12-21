@@ -27,6 +27,7 @@
     <string name="filter_snoozed">Snoozed</string>
     <string name="filter_more">More</string>
     <string name="section_needs_you">Needs you</string>
+    <string name="section_yours">Yours</string>
     <string name="section_rest">Everything else</string>
     <string name="empty_inbox">All caught up</string>
     <string name="empty_inbox_text">New notifications from GitHub show up here.</string>
@@ -300,4 +301,20 @@
     <string name="signin_failed_expired">The code expired before you confirmed it. Try again.</string>
     <string name="signin_code_copied">Code copied. Paste it on GitHub.</string>
     <string name="image_close">Close picture</string>
+    <string name="set_own_repos">New in your own repos</string>
+    <string name="set_own_repos_summary">Issues, pull requests and discussions in repositories you own</string>
+    <string name="set_quiet_bots">Quiet dependency bots</string>
+    <string name="set_quiet_bots_summary">No notifications for Dependabot and Renovate pull requests. They stay in the inbox</string>
+    <string name="update_title">Tentako %1$s is out</string>
+    <string name="update_from">You have %1$s</string>
+    <string name="update_install">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_failed">Download failed. Check your connection and try again</string>
+    <string name="update_auto">Check for updates</string>
+    <string name="update_auto_summary">Looks for a new release on GitHub twice a day</string>
+    <string name="update_check">Check now</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">You\'re on the newest version</string>
 </resources>

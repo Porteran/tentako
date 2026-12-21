@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.background
 
+import io.github.professorengineergit.tentako.data.AppGraph
+
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
@@ -114,7 +116,7 @@ internal class Notifier(private val context: Context) {
     }
 
     private fun build(item: Notification, silent: Boolean, preview: CommentPreview?): android.app.Notification {
-        val group = NotificationRules.group(item.reason)
+        val group = NotificationRules.group(item, item.account ?: AppGraph.session.active.value)
         val where = if (item.number != null) "${item.repository} #${item.number}" else item.repository
         val text = context.getString(R.string.bg_text, where, context.getString(reasonLabel(item.reason)))
         val open = Intent(Intent.ACTION_VIEW, NotificationRules.link(item).toUri())

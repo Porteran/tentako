@@ -301,8 +301,12 @@ internal fun AccountPage(main: MainViewModel) {
 
 @Composable
 internal fun AboutPage(main: MainViewModel) {
+    val updates = io.github.professorengineergit.tentako.data.Updates.supported(androidx.compose.ui.platform.LocalContext.current)
     SettingsGroup {
         row("version") { InfoRow(stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) }
+        if (updates) {
+            row("updates") { UpdateRows() }
+        }
         row("source") { NavRow(stringResource(R.string.about_source), REPO, trailing = null) { main.webLink = REPO } }
         row("report") { NavRow(stringResource(R.string.about_report), stringResource(R.string.about_report_summary), trailing = null) { main.webLink = "$REPO/issues/new/choose" } }
         row("license") { NavRow(stringResource(R.string.about_license), stringResource(R.string.about_license_summary), trailing = null) { main.webLink = "$REPO/blob/main/LICENSE" } }
@@ -386,4 +390,25 @@ private const val REPO = "https://github.com/ProfessorEngineergit/tentako"
     ReasonGroup.CHECKS -> R.string.bg_channel_checks
     ReasonGroup.YOURS -> R.string.bg_channel_yours
     ReasonGroup.WATCHING -> R.string.bg_channel_watching
+}
+
+@Composable
+private fun UpdateRows() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var auto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(io.github.professorengineergit.tentako.data.Updates.auto(context)) }
+    var checking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    ToggleRow(stringResource(R.string.update_auto), stringResource(R.string.update_auto_summary), auto) { v ->
+        auto = v
+        io.github.professorengineergit.tentako.data.Updates.setAuto(context, v)
+    }
+    NavRow(stringResource(R.string.update_check), if (checking) stringResource(R.string.update_checking) else null, trailing = null) {
+        if (checking) return@NavRow
+        checking = true
+        scope.launch {
+            val found = io.github.professorengineergit.tentako.data.Updates.check(context, force = true)
+            checking = false
+            if (!found) Snacks.show(Snack(R.string.update_none))
+        }
+    }
 }

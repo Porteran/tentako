@@ -34,7 +34,7 @@ jobs:
             echo "::error::The SIGNING_KEYSTORE secret is missing. See the comment at the top of this workflow."
             exit 1
           fi
-      - run: ./gradlew :app:assembleFdroidRelease -Ptentako.githubClientId="${{ vars.OAUTH_CLIENT_ID }}"
+      - run: ./gradlew :app:assembleGithubRelease -Ptentako.githubClientId="${{ vars.OAUTH_CLIENT_ID }}"
       - name: Sign
         env:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
@@ -44,7 +44,7 @@ jobs:
         run: |
           echo "$KEYSTORE" | base64 -d > release.jks
           tools=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          $tools/zipalign -f 4 app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk aligned.apk
+          $tools/zipalign -f 4 app/build/outputs/apk/github/release/app-github-release-unsigned.apk aligned.apk
           $tools/apksigner sign --ks release.jks --ks-pass env:STORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
             --out "tentako-$TAG.apk" aligned.apk
           $tools/apksigner verify --print-certs "tentako-$TAG.apk"

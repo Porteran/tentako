@@ -1,0 +1,88 @@
+package io.github.professorengineergit.tentako.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.professorengineergit.tentako.BuildConfig
+import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.data.Updates
+import kotlinx.coroutines.launch
+
+// checks on start/resume, at most every 12 h
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun UpdateSheet() {
+    if (!BuildConfig.SELF_UPDATE) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) { if (Updates.auto(context)) Updates.check(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        Updates.resume(context)
+        if (Updates.auto(context)) scope.launch { Updates.check(context) }
+    }
+    val offer by Updates.offer.collectAsStateWithLifecycle()
+    val download by Updates.download.collectAsStateWithLifecycle()
+    val available = offer ?: return
+    ModalBottomSheet(onDismissRequest = { if (download !is Updates.Download.Running) Updates.later() }) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.update_title, available.version), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.update_from, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (available.release.body.isNotBlank()) {
+                Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                    MarkdownText(available.release.body, repository = Updates.REPO)
+                }
+            }
+            when (val d = download) {
+                is Updates.Download.Running -> {
+                    val p = d.progress
+                    if (p == null) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                    else LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.update_downloading), style = MaterialTheme.typography.labelLarge)
+                }
+                else -> {
+                    if (d is Updates.Download.Failed) {
+                        Text(stringResource(R.string.update_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Button(onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        scope.launch { Updates.install(context, available) }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_install)) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { Updates.skip(context) }) { Text(stringResource(R.string.update_skip)) }
+                        TextButton(onClick = { Updates.later() }) { Text(stringResource(R.string.update_later)) }
+                    }
+                }
+            }
+        }
+    }
+}

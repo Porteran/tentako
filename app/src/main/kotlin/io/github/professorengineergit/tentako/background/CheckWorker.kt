@@ -61,6 +61,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             items = items,
             notified = state.notified(),
             reasons = settings.notifyReasons,
+            wanted = { NotificationRules.wanted(it, settings.notifyReasons, login, settings.notifyOwnRepos, settings.quietBots) },
             // no permission: only record, so granting it later doesn't flood
             firstCheck = state.firstCheck || !notifier.canPost(),
             skip = { it.id in handled || AppGraph.snoozes.isSnoozed(it) },

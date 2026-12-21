@@ -147,4 +147,22 @@ class NotificationRulesTest {
         assertEquals("Thanks! See the docs and val x = 1", NotificationRules.plain(md))
         assertEquals(10, NotificationRules.plain("a".repeat(50), max = 10).length)
     }
+
+    @Test
+    fun newIssueInOwnRepoIsWanted() {
+        val issue = item("1", reason = Reason.SUBSCRIBED, kind = SubjectKind.ISSUE)
+        val base = setOf(Reason.MENTION)
+        assertTrue(NotificationRules.wanted(issue, base, "octo", ownRepos = true, quietBots = true))
+        assertFalse(NotificationRules.wanted(issue, base, "someone", ownRepos = true, quietBots = true))
+        assertFalse(NotificationRules.wanted(issue, base, "octo", ownRepos = false, quietBots = true))
+        assertEquals(ReasonGroup.YOURS, NotificationRules.group(issue, "octo"))
+        assertEquals(ReasonGroup.WATCHING, NotificationRules.group(issue, "someone"))
+    }
+
+    @Test
+    fun botsAreQuietEvenWhenTheyAskForReview() {
+        val bump = item("1").copy(title = "Bump okhttp from 4.12.0 to 5.0.0")
+        assertFalse(NotificationRules.wanted(bump, all, "octo", ownRepos = true, quietBots = true))
+        assertTrue(NotificationRules.wanted(bump, all, "octo", ownRepos = true, quietBots = false))
+    }
 }

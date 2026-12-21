@@ -187,7 +187,7 @@ object WidgetSync {
     }
 
     fun inboxOf(all: List<Notification>, fetchedAt: Long, stale: Boolean): InboxEntry =
-        InboxEntry.of(all, more = all.size >= PAGE, fetchedAt = fetchedAt, stale = stale)
+        InboxEntry.of(all, more = all.size >= PAGE, fetchedAt = fetchedAt, stale = stale, login = AppGraph.session.active.value)
 
     private suspend fun loadList(key: String, saved: ListEntry?, wait: Long, force: Boolean, now: Long): ListEntry {
         if (saved != null) {

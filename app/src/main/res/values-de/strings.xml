@@ -26,6 +26,7 @@
     <string name="filter_snoozed">Zurückgestellt</string>
     <string name="filter_more">Mehr</string>
     <string name="section_needs_you">Wartet auf dich</string>
+    <string name="section_yours">Deins</string>
     <string name="section_rest">Alles andere</string>
     <string name="empty_inbox">Alles erledigt</string>
     <string name="empty_inbox_text">Neue Benachrichtigungen von GitHub erscheinen hier.</string>
@@ -299,4 +300,20 @@
     <string name="signin_failed_expired">Der Code ist abgelaufen, bevor du ihn bestätigt hast. Versuch es noch einmal.</string>
     <string name="signin_code_copied">Code kopiert. Füge ihn auf GitHub ein.</string>
     <string name="image_close">Bild schließen</string>
+    <string name="set_own_repos">Neues in deinen eigenen Repos</string>
+    <string name="set_own_repos_summary">Issues, Pull Requests und Discussions in Repos, die dir gehören</string>
+    <string name="set_quiet_bots">Abhängigkeits-Bots stumm</string>
+    <string name="set_quiet_bots_summary">Keine Benachrichtigungen für Pull Requests von Dependabot und Renovate. Sie bleiben in der Inbox</string>
+    <string name="update_title">Tentako %1$s ist da</string>
+    <string name="update_from">Du hast %1$s</string>
+    <string name="update_install">Aktualisieren</string>
+    <string name="update_later">Später</string>
+    <string name="update_skip">Diese Version überspringen</string>
+    <string name="update_downloading">Wird heruntergeladen…</string>
+    <string name="update_failed">Download fehlgeschlagen. Prüfe deine Verbindung und versuch es noch einmal</string>
+    <string name="update_auto">Nach Updates suchen</string>
+    <string name="update_auto_summary">Schaut zweimal am Tag auf GitHub nach einer neuen Version</string>
+    <string name="update_check">Jetzt prüfen</string>
+    <string name="update_checking">Wird geprüft…</string>
+    <string name="update_none">Du hast die neueste Version</string>
 </resources>

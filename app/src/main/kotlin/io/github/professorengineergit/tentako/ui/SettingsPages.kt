@@ -337,7 +337,7 @@ internal fun NotificationsPage() {
         }
         if (!batteryFree && s.backgroundMinutes > 0) row("status_battery") {
             NavRow(stringResource(R.string.set_status_battery), stringResource(R.string.set_status_battery_text)) {
-                runCatching { context.startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                io.github.professorengineergit.tentako.background.Battery.ask(context)
             }
         }
         row("status_check") {
@@ -373,6 +373,12 @@ internal fun NotificationsPage() {
                     set { it.copy(notifyReasons = if (on) it.notifyReasons + reason else it.notifyReasons - reason) }
                 }
             }
+        }
+        row("notifyOwnRepos") {
+            ToggleRow(stringResource(R.string.set_own_repos), stringResource(R.string.set_own_repos_summary), s.notifyOwnRepos) { v -> set { it.copy(notifyOwnRepos = v) } }
+        }
+        row("quietBots") {
+            ToggleRow(stringResource(R.string.set_quiet_bots), stringResource(R.string.set_quiet_bots_summary), s.quietBots) { v -> set { it.copy(quietBots = v) } }
         }
     }
     SettingsGroup(title = stringResource(R.string.settings_header_quiet)) {

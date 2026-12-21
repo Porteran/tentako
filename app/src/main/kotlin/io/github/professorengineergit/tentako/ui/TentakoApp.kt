@@ -132,6 +132,7 @@ fun TentakoApp(main: MainViewModel) {
             ImageViewerOverlay()
             AccountSheet(main)
             AddAccountScreen(main)
+            UpdateSheet()
         }
     }
 }

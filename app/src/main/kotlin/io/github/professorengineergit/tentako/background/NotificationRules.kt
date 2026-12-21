@@ -1,6 +1,7 @@
 package io.github.professorengineergit.tentako.background
 
 import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.core.Importance
 import io.github.professorengineergit.tentako.core.Notification
 import io.github.professorengineergit.tentako.core.Reason
 import io.github.professorengineergit.tentako.core.SubjectKind
@@ -50,6 +51,7 @@ object NotificationRules {
         reasons: Set<Reason>,
         firstCheck: Boolean,
         skip: (Notification) -> Boolean = { false },
+        wanted: (Notification) -> Boolean = { it.reason in reasons },
     ): Decision {
         val unread = items.filter { it.unread }
         val ids = unread.mapTo(HashSet()) { it.id }
@@ -57,7 +59,7 @@ object NotificationRules {
         val post = if (firstCheck) {
             emptyList()
         } else {
-            fresh.filter { it.reason in reasons && !skip(it) }.sortedByDescending { it.updatedAt }.take(MAX_PER_CHECK)
+            fresh.filter { wanted(it) && !skip(it) }.sortedByDescending { it.updatedAt }.take(MAX_PER_CHECK)
         }
         // filtered-out threads count as handled too, so changing reasons later doesn't resurface old stuff
         val next = notified.filterKeys { it in ids } + fresh.associate { it.id to it.updatedAt }
@@ -70,6 +72,17 @@ object NotificationRules {
         from < until -> hour in from until until
         else -> hour >= from || hour < until
     }
+
+    // subscribed + own repo = new issues/prs there
+    fun wanted(item: Notification, reasons: Set<Reason>, login: String?, ownRepos: Boolean, quietBots: Boolean): Boolean {
+        val bot = Importance.isBot(item)
+        if (bot && quietBots) return false
+        if (item.reason in reasons) return true
+        return ownRepos && !bot && item.reason == Reason.SUBSCRIBED && Importance.ownRepo(item, login)
+    }
+
+    fun group(item: Notification, login: String?): ReasonGroup =
+        if (item.reason == Reason.SUBSCRIBED && Importance.ownRepo(item, login)) ReasonGroup.YOURS else group(item.reason)
 
     fun group(reason: Reason): ReasonGroup = when (reason) {
         Reason.REVIEW_REQUESTED -> ReasonGroup.REVIEWS
