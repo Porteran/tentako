@@ -20,6 +20,16 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.coroutines.executeAsync
 
+// reads shortly after a write skip the 60 s http cache
+object Writes {
+    @Volatile var lastAt: Long = 0L
+        private set
+
+    const val WINDOW_MS = 120_000L
+
+    fun note(at: Long = System.currentTimeMillis()) { lastAt = maxOf(lastAt, at) }
+}
+
 /** REST + GraphQL. Every read carries its freshness */
 class GitHubApi(
     private val token: () -> String?,
@@ -118,6 +128,7 @@ class GitHubApi(
         return client.newCall(request).executeAsync().use { response ->
             val text = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, text)
+            Writes.note()
             val dto = json.decodeFromString<CommentDto>(text)
             Comment(dto.user?.login ?: "ghost", dto.body.orEmpty(), millis(dto.createdAt), dto.id)
         }
@@ -174,6 +185,7 @@ class GitHubApi(
                 val errors = runCatching { json.decodeFromString<GraphQlErrors>(text).errors }.getOrNull()
                 if (!errors.isNullOrEmpty()) throw GitHubException(422, errors.first().message)
             }
+            Writes.note()
             text
         }
     }
@@ -236,7 +248,7 @@ class GitHubApi(
     private suspend fun get(url: String, refresh: Boolean, accept: String): Page {
         val builder = request(url).header("Accept", accept)
         // still sends the ETag, an unchanged answer costs no rate limit
-        if (refresh) builder.cacheControl(REVALIDATE)
+        if (refresh || clock() - Writes.lastAt < Writes.WINDOW_MS) builder.cacheControl(REVALIDATE)
         return client.newCall(builder.build()).executeAsync().use { response ->
             val body = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, body)
@@ -259,6 +271,7 @@ class GitHubApi(
     private suspend fun send(builder: Request.Builder) {
         client.newCall(builder.header("Accept", JSON).build()).executeAsync().use { response ->
             if (!response.isSuccessful) throw failure(response, withContext(Dispatchers.IO) { response.body.string() })
+            Writes.note()
         }
     }
 

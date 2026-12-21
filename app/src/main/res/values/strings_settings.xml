@@ -141,4 +141,7 @@
     <string name="set_app_lock">App lock</string>
     <string name="set_app_lock_summary">Ask for your fingerprint, face or PIN when Tentako opens</string>
     <string name="set_app_lock_unavailable">Set up a screen lock on this device first</string>
+    <string name="set_language">Language</string>
+    <string name="set_language_system">Phone language</string>
+    <string name="search_terms_language">language translation english german chinese sprache 语言 中文</string>
 </resources>

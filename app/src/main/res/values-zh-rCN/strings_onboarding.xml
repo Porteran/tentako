@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_1_title">这才是 GitHub 应用该有的样子。</string>
+    <string name="onb_1_text">免费且开源。我们翻遍了多年来对官方应用的吐槽，并逐一解决。</string>
+    <string name="onb_2_title">快速流畅，绝不强迫。</string>
+    <string name="onb_next">下一步</string>
+    <string name="onb_start">开始使用</string>
+    <string name="onb_setup_title">打造专属于你的应用</string>
+    <string name="onb_setup_text">三个简单选择，之后都可以在设置中更改。</string>
+    <string name="onb_layout_hint">随时长按标签栏即可切换。</string>
+    <string name="onb_look">外观</string>
+    <string name="onb_theme_system">跟随系统</string>
+    <string name="onb_theme_light">浅色</string>
+    <string name="onb_theme_dark">深色</string>
+    <string name="onb_palette_wallpaper">壁纸</string>
+    <string name="onb_palette_github">GitHub</string>
+    <string name="onb_palette_tentako">Tentako</string>
+    <string name="onb_notify">通知</string>
+    <string name="onb_notify_text">Tentako 可以在后台检查 GitHub，并在有新动态时通知你。Android 只会询问一次。</string>
+    <string name="onb_notify_off">关闭</string>
+    <string name="onb_notify_30">30 分钟</string>
+    <string name="onb_notify_60">每小时</string>
+    <string name="onb_later">小部件：长按主屏幕，即可添加 Tentako 的小部件。</string>
+    <string name="onb_done">打开 Tentako</string>
+    <string name="signin_how_title">登录方式</string>
+    <string name="signin_how_1">在 GitHub 上创建令牌，所需权限已为你预先填好。</string>
+    <string name="signin_how_2">复制令牌并粘贴到下方。</string>
+    <string name="signin_how_3">令牌会加密保存在此设备上，且只会发送给 GitHub。</string>
+    <string name="sign_out_unsent">有 %1$d 项更改尚未发送，将会丢失。</string>
+    <string name="sign_out_drafts">已保存的草稿将被删除。</string>
+    <string name="sign_out_token">在 GitHub 上删除之前，该令牌会一直有效。</string>
+    <string name="sign_out_revoke">在 GitHub 上删除令牌</string>
+    <string name="sign_out_button_note">从此设备中移除你的账号、草稿和已保存的数据。</string>
+    <string name="onb_touch">来，搅一搅它们</string>
+    <string name="onb_2_text">没有卡顿，没有甩不掉的 Copilot 标签页，没有跟踪。只有你开启后才会出现 Copilot。</string>
+    <string name="onb_3_title">打造专属于你的应用。</string>
+    <string name="onb_3_text">长按标签栏可重新排列，长按某一行可多选。布局、小部件、真正的收件箱，应有尽有。</string>
+</resources>

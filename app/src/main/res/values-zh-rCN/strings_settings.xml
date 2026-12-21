@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overview -->
+    <string name="settings_search">搜索设置</string>
+    <string name="settings_search_clear">清除搜索</string>
+    <string name="settings_search_results">搜索结果</string>
+    <string name="settings_search_none">未找到结果</string>
+    <string name="settings_search_none_text">换个词试试，例如“深色”或“字体”。</string>
+    <string name="settings_group_look">外观与感受</string>
+    <string name="settings_group_use">使用 Tentako</string>
+    <string name="settings_group_areas">功能区</string>
+    <string name="settings_group_app">应用</string>
+    <string name="settings_text">文字与动效</string>
+    <string name="settings_text_summary">文字大小、动画、振动</string>
+    <string name="settings_general">启动与确认</string>
+    <string name="settings_general_summary">首屏、操作前询问、撤销</string>
+    <string name="settings_area_issues">Issue</string>
+    <string name="settings_area_issues_summary">默认列表、分类处理、片段</string>
+    <string name="settings_area_pulls">拉取请求</string>
+    <string name="settings_area_pulls_summary">差异、审查、合并</string>
+    <string name="settings_area_actions">GitHub Actions</string>
+    <string name="settings_area_actions_summary">日志、运行</string>
+    <string name="settings_area_repos">仓库与代码</string>
+    <string name="settings_area_repos_summary">代码字体、Tab 宽度、语法高亮、搜索</string>
+    <string name="settings_area_people">个人资料与 Markdown</string>
+    <string name="settings_area_people_summary">图表、数学公式、README</string>
+
+    <!-- Appearance -->
+    <string name="settings_header_theme">主题</string>
+    <string name="settings_header_layout">形状与布局</string>
+    <string name="theme_system_short">系统</string>
+    <string name="palette_wallpaper_short">壁纸</string>
+    <string name="set_accent">强调色</string>
+    <string name="set_accent_summary">替换调色板的主色</string>
+    <string name="accent_palette">调色板</string>
+    <string name="accent_blue">蓝色</string>
+    <string name="accent_green">绿色</string>
+    <string name="accent_purple">紫色</string>
+    <string name="accent_orange">橙色</string>
+    <string name="accent_pink">粉色</string>
+    <string name="accent_teal">青色</string>
+    <string name="set_corners">圆角</string>
+    <string name="corners_sharp">直角</string>
+    <string name="corners_medium">适中</string>
+    <string name="corners_round">圆润</string>
+    <string name="set_density_summary">紧凑模式可在屏幕上显示更多行</string>
+    <string name="dates_relative_short">相对</string>
+    <string name="dates_exact_short">精确</string>
+    <string name="preview_label">预览</string>
+    <string name="preview_repo">octo-org/tentako #128</string>
+    <string name="preview_title">修复文件无名称时的崩溃</string>
+    <string name="preview_body">我觉得没问题。第二个文件里还有一处小问题，改完就可以合并了。</string>
+    <string name="preview_button">合并</string>
+    <string name="preview_label_chip">bug</string>
+
+    <!-- Text and motion -->
+    <string name="settings_header_text">文字</string>
+    <string name="set_text_scale">文字大小</string>
+    <string name="percent">%1$d %%</string>
+    <string name="set_text_scale_reset" formatted="false">恢复为 100 %</string>
+    <string name="set_text_scale_note">在 Android 设置的字体大小基础上调整。</string>
+    <string name="settings_header_motion">动效</string>
+    <string name="set_motion">动画</string>
+    <string name="set_motion_summary">减弱模式动作更少，且没有弹跳效果</string>
+    <string name="set_motion_system_off">Android 已关闭动画，因此 Tentako 也保持静止。</string>
+    <string name="motion_full">完整</string>
+    <string name="motion_reduced">减弱</string>
+    <string name="motion_off">关闭</string>
+    <string name="set_haptics">触摸振动</string>
+    <string name="set_haptics_summary">开关、滑动和滑块的短促振动反馈</string>
+
+    <!-- Start and confirmations -->
+    <string name="settings_header_start">启动</string>
+    <string name="settings_header_confirm">操作前询问</string>
+    <string name="set_confirm_bulk">批量更改</string>
+    <string name="set_confirm_bulk_summary">将多条通知标记为完成或已读</string>
+    <string name="set_confirm_send">发送</string>
+    <string name="set_confirm_send_summary">评论、审查和新 Issue</string>
+    <string name="set_confirm_note">合并、关闭和删除操作始终会先询问。</string>
+    <string name="set_undo_summary">完成和发送后“撤销”按钮的显示时长</string>
+    <string name="undo_off_short">关闭</string>
+    <string name="seconds_short">%1$d 秒</string>
+
+    <!-- Inbox, reading, notifications -->
+    <string name="settings_header_list">列表</string>
+    <string name="settings_header_images">图片</string>
+    <string name="settings_header_checking">检查</string>
+    <string name="settings_header_quiet">免打扰时段</string>
+    <string name="settings_header_channels">按类别设置声音和振动</string>
+    <string name="set_channel_summary">打开此类别的 Android 设置</string>
+    <string name="set_channel_missing">此类别尚未发出过通知，因此 Android 会显示 Tentako 的所有通知设置。</string>
+
+    <!-- Data -->
+    <string name="settings_header_storage">存储</string>
+    <string name="set_cache_measuring">正在计算…</string>
+    <string name="settings_header_backup">备份设置</string>
+    <string name="backup_export">保存到文件</string>
+    <string name="backup_export_summary">所有设置，包括各功能区的设置</string>
+    <string name="backup_import">从文件加载</string>
+    <string name="backup_import_summary">用文件中的设置进行替换</string>
+    <string name="backup_note">文件中不包含令牌、草稿或历史记录，可以放心保存或分享。</string>
+    <string name="backup_exported">已保存设置：%1$d 项</string>
+    <string name="backup_export_failed">无法写入文件。</string>
+    <string name="backup_import_failed">无法读取文件。</string>
+    <string name="backup_not_ours">这不是 Tentako 的设置文件。</string>
+    <string name="backup_empty">文件中没有任何设置。</string>
+    <string name="backup_import_title">加载设置？</string>
+    <plurals name="backup_import_text">
+        <item quantity="other">%1$d 项设置将替换你当前的设置。各功能区的设置在 Tentako 重启后生效。</item>
+    </plurals>
+    <string name="backup_import_confirm">加载</string>
+    <string name="backup_imported">设置已加载</string>
+
+    <!-- More words for search -->
+    <string name="search_terms_theme">深色 浅色 夜间 模式 系统 dark light night mode system</string>
+    <string name="search_terms_palette">颜色 配色 壁纸 动态取色 material you github</string>
+    <string name="search_terms_corners">圆角 圆形 形状 直角 round shape sharp</string>
+    <string name="search_terms_dates">时间 相对 精确 之前 格式 time format</string>
+    <string name="search_terms_text">字体 大小 大 小 缩放 无障碍 font size zoom</string>
+    <string name="search_terms_motion">动画 减弱 动效 无障碍 弹跳 animation motion</string>
+    <string name="search_terms_start">首屏 标签页 收件箱 工作 默认 tab inbox</string>
+    <string name="search_terms_cache">缓存 离线 已保存 副本 存储 空间 清除 cache offline</string>
+    <string name="search_version">版本</string>
+    <string name="set_layout_summary">标签页布局、顺序和名称；可在标准、顶部标签、维护者和极简之间切换</string>
+    <string name="settings_header_status">状态</string>
+    <string name="set_status_allowed">通知已允许</string>
+    <string name="set_status_allowed_text">Tentako 可以在通知栏中显示新动态。</string>
+    <string name="set_status_blocked">通知已关闭</string>
+    <string name="set_status_blocked_text">点按以允许通知</string>
+    <string name="set_status_last">上次检查</string>
+    <string name="set_status_off">后台检查已关闭</string>
+    <string name="set_status_never">尚未检查</string>
+    <string name="set_status_battery">省电模式可能会推迟检查</string>
+    <string name="set_status_battery_text">允许 Tentako 在后台运行，以便按时检查</string>
+    <string name="set_status_check">立即检查</string>
+    <string name="set_status_check_text">联网后立即检查一次新动态</string>
+    <string name="set_status_checking">正在检查…</string>
+    <string name="set_status_test">发送测试通知</string>
+    <string name="settings_header_privacy">隐私</string>
+    <string name="set_app_lock">应用锁</string>
+    <string name="set_app_lock_summary">打开 Tentako 时要求验证指纹、面容或 PIN 码</string>
+    <string name="set_app_lock_unavailable">请先在本设备上设置屏幕锁定</string>
+    <string name="set_language">语言</string>
+    <string name="set_language_system">跟随系统</string>
+    <string name="search_terms_language">语言 翻译 中文 英文 德文 language</string>
+</resources>

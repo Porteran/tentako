@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package io.github.professorengineergit.tentako.ui
 
 import androidx.activity.compose.BackHandler
@@ -20,6 +22,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -51,6 +55,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.collectLatest
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.MotionLevel
@@ -79,14 +84,21 @@ fun TentakoApp(main: MainViewModel) {
         val snackbar = remember { SnackbarHostState() }
         val resources = LocalResources.current
         LaunchedEffect(resources) {
-            Snacks.flow.collect { snack ->
+            // replace, don't queue
+            Snacks.flow.collectLatest { snack ->
+                snackbar.currentSnackbarData?.dismiss()
                 val text = snack.quantity?.let { resources.getQuantityString(snack.text, it, it, *snack.args.toTypedArray()) }
                     ?: resources.getString(snack.text, *snack.args.toTypedArray())
-                val result = snackbar.showSnackbar(
-                    message = text,
-                    actionLabel = snack.action?.let(resources::getString),
-                    duration = if (snack.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
-                )
+                val result = if (snack.action != null) {
+                    // as long as undo works
+                    val window = AppGraph.settings.value.undoSeconds * 1000L
+                    val reading = Snacks.slowReader(context)
+                    kotlinx.coroutines.withTimeoutOrNull(if (reading) maxOf(window, 10_000L) else window.coerceIn(3_000L, 8_000L)) {
+                        snackbar.showSnackbar(message = text, actionLabel = resources.getString(snack.action), duration = SnackbarDuration.Indefinite)
+                    } ?: SnackbarResult.Dismissed
+                } else {
+                    snackbar.showSnackbar(message = text, duration = SnackbarDuration.Short)
+                }
                 if (result == SnackbarResult.ActionPerformed) snack.onAction?.invoke()
             }
         }
@@ -117,6 +129,7 @@ fun TentakoApp(main: MainViewModel) {
             if (main.arranging) TabArranger(main)
             if (main.layoutSheet) LayoutSheet(main)
             LinkMenuSheet(main)
+            ImageViewerOverlay()
             AccountSheet(main)
             AddAccountScreen(main)
         }
@@ -133,6 +146,21 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val models = TabModels(viewModel { InboxViewModel() }, viewModel { WorkViewModel() }, viewModel { PullsViewModel() })
     val inboxState by models.inbox.state.collectAsStateWithLifecycle()
     val top = main.stack.last()
+    // preload all tabs
+    val kind by AppGraph.session.state.collectAsStateWithLifecycle()
+    val owner = androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
+    LaunchedEffect(kind) {
+        if (kind != Session.Kind.ACCOUNT) return@LaunchedEffect
+        kotlinx.coroutines.delay(2_000)
+        if (!Background.allowed()) return@LaunchedEffect
+        val shown = Tabs.visible(settings.layout, settings.tabs)
+        if (TabId.WORK in shown) models.work.revalidate(false, all = true)
+        if (TabId.PULLS in shown) models.pulls.revalidate(false, all = true)
+        if (TabId.EXPLORE in shown && owner != null) {
+            Prefetch.model(owner, "repos:mine:$kind") { io.github.professorengineergit.tentako.features.repos.LoadModel { io.github.professorengineergit.tentako.features.repos.ReposSource.myRepos(it) } }
+            Prefetch.model(owner, "repos:starred:$kind") { io.github.professorengineergit.tentako.features.repos.LoadModel { io.github.professorengineergit.tentako.features.repos.ReposSource.starredRepos(it) } }
+        }
+    }
     BackHandler(enabled = main.stack.size > 1) { main.back() }
     BackHandler(enabled = main.drawerOpen) { main.drawerOpen = false }
 
@@ -150,9 +178,11 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val openSheet = { main.arranging = true }
     LaunchedEffect(guest) { if (guest && selected != TabId.EXPLORE) main.selectTab(tabs.first().route) }
 
+    // on top while typing or in a thread, the comment field is at the bottom
+    val snackOnTop = @Composable { WindowInsets.isImeVisible || main.stack.last() is Route.Thread }
     val frame = @Composable {
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { if (!snackOnTop()) SwipeSnackbarHost(snackbar) },
             contentWindowInsets = WindowInsets(0),
             topBar = {
                 if (guest) GuestBar(main)
@@ -170,7 +200,12 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
             Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
                 if (!guest && nav == NavKind.RAIL) TabRail(tabs, selected, settings.tabLabels, select, openSheet)
                 val content = if (nav == NavKind.RAIL) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier
-                Box(Modifier.weight(1f).then(content)) { Screens(main, models, twoPane, tabs.map { it.id }) }
+                Box(Modifier.weight(1f).then(content)) {
+                    Screens(main, models, twoPane, tabs.map { it.id })
+                    if (snackOnTop()) {
+                        Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.TopCenter) { SwipeSnackbarHost(snackbar) }
+                    }
+                }
             }
         }
     }
@@ -214,19 +249,33 @@ private fun BarVisibility(visible: Boolean, fromTop: Boolean, content: @Composab
 @Composable
 private fun Screens(main: MainViewModel, models: TabModels, twoPane: Boolean, tabOrder: List<io.github.professorengineergit.tentako.data.TabId>) {
     val level = LocalSettings.current.motion
+    // saved state per back stack entry, dropped when popped
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val used = remember { mutableSetOf<String>() }
+    fun keyOf(stack: List<Route>, route: Route): String = "${stack.indexOf(route)}:$route"
+    LaunchedEffect(main.stack) {
+        val live = main.stack.map { keyOf(main.stack, it) }.toSet()
+        // except tab roots
+        used.filter { it !in live && !it.startsWith("0:") }.forEach { holder.removeState(it); used -= it }
+    }
+    @Composable fun Saved(stack: List<Route>, route: Route, content: @Composable () -> Unit) {
+        val key = keyOf(stack, route)
+        used += key
+        holder.SaveableStateProvider(key, content)
+    }
     val panes = panesOf(main.stack, twoPane)
     if (panes != null) {
         val (list, detail) = panes
         Row(Modifier.fillMaxSize()) {
             AnimatedContent(list, transitionSpec = { Motion.swap(level) }, label = "listPane", modifier = Modifier.weight(0.42f)) { route ->
-                RouteContent(route, main, models)
+                Saved(main.stack, route) { RouteContent(route, main, models) }
             }
             VerticalDivider()
             AnimatedContent(detail, transitionSpec = { Motion.swap(level) }, label = "detailPane", modifier = Modifier.weight(0.58f)) { route ->
                 if (route == null) {
                     EmptyState(TentakoIcons.Inbox, stringResource(R.string.pane_empty), stringResource(R.string.pane_empty_text))
                 } else {
-                    RouteContent(route, main, models)
+                    Saved(main.stack, route) { RouteContent(route, main, models) }
                 }
             }
         }
@@ -244,7 +293,7 @@ private fun Screens(main: MainViewModel, models: TabModels, twoPane: Boolean, ta
             CompositionLocalProvider(LocalSharedScopes provides scopes) {
                 val thread = route as? Route.Thread
                 Box(Modifier.fillMaxSize().containerTransform(thread?.let { Motion.threadKey(it.repository, it.number) })) {
-                    RouteContent(route, main, models)
+                    Saved(stack, route) { RouteContent(route, main, models) }
                 }
             }
         }
@@ -282,12 +331,17 @@ private fun RouteContent(route: Route, main: MainViewModel, models: TabModels) {
         Route.ActionsHub -> ActionsHubScreen(models.inbox, main)
         Route.Settings -> SettingsScreen(main)
         is Route.SettingsPage -> SettingsPageScreen(main, route.page)
-        is Route.Screen -> Features.byId(route.feature)?.Screen(route.path, main) ?: ComingSoon(main)
+        is Route.Screen -> {
+            val repo = route.path.firstOrNull()?.takeIf { io.github.professorengineergit.tentako.core.GitHubLinks.isRepository(it) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownRepository provides repo) {
+                Features.byId(route.feature)?.Screen(route.path, main) ?: ComingSoon(main)
+            }
+        }
         is Route.Thread -> {
             val detail: DetailViewModel = viewModel(key = "thread:${route.repository}#${route.number}") {
                 DetailViewModel(route.repository, route.number, route.title)
             }
-            DetailScreen(detail, main)
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownRepository provides route.repository) { DetailScreen(detail, main) }
         }
     }
 }

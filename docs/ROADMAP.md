@@ -31,7 +31,7 @@ As of December 2026. ✅ native in the app · 🟡 partly · 🌐 opens the web 
 | Profiles and organisations | ✅ | Profile with README, pinned and popular repositories, contribution graph, followers, following, organisations and members, follow, edit your profile, status | Achievements, sponsoring |
 | Wiki | 🟡 | Read pages with links between them and the sidebar ([146 votes](https://github.com/orgs/community/discussions/9566)) | Editing (no API; opens the web page) |
 | Projects | ✅ | Your projects as boards by status, long press a card to move it; project and status on issues and pull requests | Table and roadmap views, custom fields |
-| Explore, Trending, Topics | 🟡 | Explore tab with search, your repositories, your stars and star lists, new and rising repositories by language | GitHub's own trending list (no API), collections |
+| Explore, Trending, Topics | 🟡 | Explore tab with search, your repositories, your stars with search, star lists you can create and fill, new and rising repositories by language | GitHub's own trending list (no API), collections |
 | Security (Dependabot, code scanning, advisories) | ✅ | Dependabot, code scanning and secret scanning alerts per repository | Dismissing alerts, advisories |
 | Insights (traffic, contributors over time) | ✅ | Commit activity, views and clones, top contributors | Dependency graph, network |
 | Copilot | 🟡 | Off by default. When on: assign an issue to the Copilot agent, request a Copilot review, open Copilot chat, list the agent's pull requests; never a tab | Following the agent's session live (no API) |
@@ -52,7 +52,7 @@ As of December 2026. ✅ native in the app · 🟡 partly · 🌐 opens the web 
   ([140 votes](https://github.com/orgs/community/discussions/189689))
 - ✅ Every change goes through an outbox: undo, survives closing the app, never sent twice
 - ✅ App lock with fingerprint, face or screen lock
-- ✅ Demo mode without an account, German translation
+- ✅ Demo mode without an account, German and Simplified Chinese translations, language picker
 
 ## Known gaps in what is there
 

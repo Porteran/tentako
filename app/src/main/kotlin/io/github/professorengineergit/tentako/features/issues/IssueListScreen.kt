@@ -102,6 +102,9 @@ fun IssueListScreen(repository: String, query: String?, main: MainViewModel) {
     LaunchedEffect(Unit) { IssuesSettings.remember(repository) }
     val permission by produceState(IssuesStore.knownPermission(repository)) { value = runCatching { IssuesStore.permission(repository) }.getOrDefault(value) }
     val state by model.state.collectAsStateWithLifecycle()
+    io.github.professorengineergit.tentako.ui.KeepFresh(
+        state.fetchedAt, busy = state.loading, scopes = remember(repository) { setOf(io.github.professorengineergit.tentako.data.Freshness.repo(repository)) },
+    ) { model.revalidate(it) }
     var sheet by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<Picker?>(null) }
     var preview by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -388,7 +391,7 @@ private fun IssuePreview(row: IssueRow, main: MainViewModel) {
             row.labels.forEach { LabelChip(it.name, it.color) }
         }
         Button(onClick = { main.navigate(Route.Thread(row.repository, row.number, row.title)) }) { Text(stringResource(R.string.issues_open_issue)) }
-        if (row.body.isNotBlank()) MarkdownText(row.body) else Text(stringResource(R.string.no_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (row.body.isNotBlank()) MarkdownText(row.body, repository = row.repository) else Text(stringResource(R.string.no_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -99,6 +99,20 @@ class Loader<T>(private val fetch: suspend (refresh: Boolean) -> Loaded<T>) : Vi
             }
         }
     }
+
+    // no spinner, old data stays on failure
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            try {
+                val loaded = fetch(refresh)
+                current.update { s -> if (loaded.stale != null && s.loaded != null && s.loaded.stale == null) s else s.copy(loaded = loaded, failure = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
 }
 
 @Composable
@@ -113,9 +127,11 @@ fun <T> LoadedContent(
     main: MainViewModel,
     webUrl: String?,
     modifier: Modifier = Modifier,
+    onRevalidate: (Boolean) -> Unit = { onRefresh() },
     content: @Composable (T) -> Unit,
 ) {
     val loaded = state.loaded
+    io.github.professorengineergit.tentako.ui.KeepFresh(loaded?.fetchedAt, failed = loaded == null && state.failure != null, busy = state.loading) { onRevalidate(it) }
     Column(modifier.fillMaxSize()) {
         StaleBanner(loaded?.stale, loaded?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         RefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {

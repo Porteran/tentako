@@ -69,6 +69,10 @@ import kotlinx.serialization.json.Json
 
 // preview at the top is the real Glance widget, redrawn on every change
 class WidgetBuilderActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(io.github.professorengineergit.tentako.data.AppLanguage.wrap(newBase))
+    }
+
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var bound = false
 

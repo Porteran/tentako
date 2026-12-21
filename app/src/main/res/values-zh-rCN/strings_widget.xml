@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker -->
+    <string name="widget_graph_name">贡献图</string>
+    <string name="widget_graph_picker">一目了然地查看你或任何人的 GitHub 贡献</string>
+    <string name="widget_inbox_name">GitHub 收件箱</string>
+    <string name="widget_inbox_picker">未读通知，需要你处理的排在前面</string>
+    <string name="widget_reviews_name">审查</string>
+    <string name="widget_reviews_picker">等待你审查的拉取请求</string>
+
+    <!-- Shared -->
+    <string name="widget_updated_minutes">%1$d 分钟前更新</string>
+    <string name="widget_updated_hours">%1$d 小时前更新</string>
+    <string name="widget_updated_days">%1$d 天前更新</string>
+    <string name="widget_sign_in">登录 Tentako</string>
+    <string name="widget_sign_in_text">之后你的 GitHub 内容就会显示在这里。</string>
+    <string name="widget_loading">正在加载…</string>
+    <string name="widget_waiting">联网后显示</string>
+
+    <!-- Contribution graph -->
+    <string name="widget_you">你</string>
+    <string name="widget_user_not_found">没有名为 %1$s 的 GitHub 用户</string>
+    <string name="widget_graph_description">%1$s 的贡献图</string>
+    <plurals name="widget_total_year">
+        <item quantity="other">过去一年共 %1$s 次贡献</item>
+    </plurals>
+    <plurals name="widget_total_weeks">
+        <item quantity="other">%2$d 周内共 %1$s 次贡献</item>
+    </plurals>
+
+    <!-- Inbox -->
+    <string name="widget_inbox_title">收件箱</string>
+    <string name="widget_inbox_empty">全部处理完毕</string>
+    <string name="widget_inbox_empty_text">没有未读通知</string>
+    <string name="widget_reason_review">审查</string>
+    <string name="widget_reason_mention">提及</string>
+    <string name="widget_reason_assign">已分配</string>
+
+    <!-- Configuration -->
+    <string name="widget_config_add">添加小部件</string>
+    <string name="widget_config_save">保存</string>
+    <string name="widget_config_people">显示谁的贡献</string>
+    <string name="widget_config_signed_out">登录 Tentako 后才能显示贡献。GitHub 只向已登录的应用提供这些数据。</string>
+    <string name="widget_config_me">你（%1$s）</string>
+    <string name="widget_config_remove">移除 %1$s</string>
+    <string name="widget_config_add_person">添加 GitHub 用户</string>
+    <string name="widget_config_login_hint">octocat</string>
+    <string name="widget_config_add_me">添加你自己的帐号</string>
+    <string name="widget_config_invalid">这不是有效的 GitHub 用户名</string>
+    <string name="widget_config_duplicate">已在列表中</string>
+    <string name="widget_config_period">时间范围</string>
+    <string name="widget_period_year">1 年</string>
+    <plurals name="widget_period_weeks">
+        <item quantity="other">%1$d 周</item>
+    </plurals>
+    <string name="widget_config_period_note">较窄的小部件只显示能容纳的最近几周。</string>
+    <string name="widget_config_colors">颜色</string>
+    <string name="widget_colors_github">GitHub 绿</string>
+    <string name="widget_colors_dynamic">壁纸</string>
+    <string name="widget_colors_mono">单色</string>
+    <string name="widget_config_show">显示</string>
+    <string name="widget_config_show_total">贡献次数</string>
+    <string name="widget_config_show_login">用户名</string>
+    <!-- More widgets -->
+    <string name="widget_badge_name">未读数</string>
+    <string name="widget_badge_picker">用一个格子显示有多少通知在等你</string>
+    <string name="widget_pulls_name">拉取请求</string>
+    <string name="widget_pulls_picker">你的拉取请求，或等待你审查的拉取请求</string>
+    <string name="widget_ci_name">CI 状态</string>
+    <string name="widget_ci_picker">所选仓库最新的工作流运行</string>
+    <string name="widget_search_name">已保存的搜索</string>
+    <string name="widget_search_picker">按你保存的搜索显示 Issue、拉取请求或仓库</string>
+    <string name="widget_actions_name">快捷操作</string>
+    <string name="widget_actions_picker">新建 Issue、新建仓库、搜索和收件箱，一键直达</string>
+
+    <string name="widget_refresh">刷新</string>
+    <string name="widget_mark_all">全部标为已读</string>
+    <string name="widget_mark_all_confirm">再点一次</string>
+    <string name="widget_list_empty">这里空空如也</string>
+    <string name="widget_problem_invalid">GitHub 无法执行此搜索。请在小部件设置中检查。</string>
+    <string name="widget_problem_not_found">未找到，或你没有访问权限</string>
+    <string name="widget_reason_author">你的</string>
+    <string name="widget_reason_ci">CI</string>
+    <plurals name="widget_unread">
+        <item quantity="other">未读</item>
+    </plurals>
+    <plurals name="widget_needs_you">
+        <item quantity="other">%1$d 项需要你处理</item>
+    </plurals>
+
+    <string name="widget_age_now">刚刚</string>
+    <string name="widget_age_minutes">%1$d 分钟</string>
+    <string name="widget_age_hours">%1$d 小时</string>
+    <string name="widget_age_days">%1$d 天</string>
+    <string name="widget_age_weeks">%1$d 周</string>
+    <string name="widget_age_years">%1$d 年</string>
+
+    <string name="widget_reviews_title">审查请求</string>
+    <string name="widget_pulls_created">你的拉取请求</string>
+    <string name="widget_pulls_assigned">分配给你的</string>
+    <string name="widget_state_draft">草稿</string>
+    <string name="widget_state_merged">已合并</string>
+    <string name="widget_state_closed">已关闭</string>
+    <string name="widget_state_done">已关闭</string>
+    <string name="widget_state_not_planned">不计划</string>
+    <string name="widget_search_setup">选择搜索</string>
+    <string name="widget_search_setup_text">长按小部件并选择“设置”。</string>
+
+    <string name="widget_ci_title">CI</string>
+    <string name="widget_ci_setup">选择仓库</string>
+    <string name="widget_ci_setup_text">点按此处，选择要显示哪些仓库的工作流运行。</string>
+    <string name="widget_ci_none">还没有工作流运行</string>
+    <string name="widget_ci_success">通过</string>
+    <string name="widget_ci_failure">失败</string>
+    <string name="widget_ci_running">运行中</string>
+    <string name="widget_ci_queued">排队中</string>
+    <string name="widget_ci_cancelled">已取消</string>
+    <string name="widget_ci_skipped">已跳过</string>
+    <string name="widget_ci_neutral">完成</string>
+
+    <string name="widget_action_new_issue">新建 Issue</string>
+    <string name="widget_action_new_repo">新建仓库</string>
+    <string name="widget_action_search">搜索</string>
+    <string name="widget_action_inbox">收件箱</string>
+    <string name="widget_action_pulls">我的工作</string>
+    <string name="widget_action_explore">探索</string>
+    <string name="widget_action_profile">个人资料</string>
+
+    <!-- Widget builder -->
+    <string name="widget_builder_title">小部件编辑器</string>
+    <string name="widget_builder_missing">请先选择要显示的内容。</string>
+    <string name="widget_builder_size">%1$d × %2$d</string>
+    <string name="widget_builder_size_placed">当前尺寸</string>
+    <string name="widget_builder_content">内容</string>
+    <string name="widget_builder_unread_only">仅未读</string>
+    <string name="widget_builder_filters">仅限以下原因</string>
+    <string name="widget_builder_filters_note">都不选则显示全部。</string>
+    <string name="widget_builder_repos">仓库</string>
+    <string name="widget_builder_add_repo">添加仓库</string>
+    <string name="widget_builder_repo_invalid">请使用 owner/name 格式</string>
+    <string name="widget_builder_actions">按钮</string>
+    <string name="widget_builder_actions_note">按钮按你选择的顺序显示。</string>
+    <string name="widget_builder_issue_repo">新建 Issue 的仓库</string>
+    <string name="widget_builder_issue_repo_note">留空则改为在应用中打开你的工作。</string>
+    <string name="widget_builder_search_issues">Issue 和 PR</string>
+    <string name="widget_builder_search_repos">仓库</string>
+    <string name="widget_builder_query">搜索</string>
+    <string name="widget_builder_examples">示例</string>
+    <string name="widget_builder_query_note">使用 GitHub 搜索语法。@me 代表你自己。</string>
+    <string name="widget_builder_rows">行</string>
+    <string name="widget_builder_rows_count">最多</string>
+    <string name="widget_builder_rows_auto">全部</string>
+    <string name="widget_builder_fields">每行显示的详情</string>
+    <string name="widget_builder_text">文字和间距</string>
+    <string name="widget_builder_text_size">文字大小</string>
+    <string name="widget_builder_text_scale">精确大小</string>
+    <string name="widget_builder_density">密度</string>
+    <string name="widget_builder_look">外观</string>
+    <string name="widget_builder_theme">主题</string>
+    <string name="widget_builder_accent">强调色</string>
+    <string name="widget_builder_background">背景</string>
+    <string name="widget_builder_opacity">不透明度</string>
+    <string name="widget_builder_corners_system">圆角与主屏幕一致</string>
+    <string name="widget_builder_corners">圆角半径</string>
+    <string name="widget_builder_header">标题栏</string>
+    <string name="widget_builder_show_header">显示标题栏</string>
+    <string name="widget_builder_title_text">标题</string>
+    <string name="widget_builder_title_hint">留空则使用默认标题</string>
+    <string name="widget_builder_show_refresh">刷新按钮</string>
+    <string name="widget_builder_show_mark_all">“全部标为已读”按钮</string>
+    <string name="widget_builder_mark_all_note">需要再点一次确认，误触不会更改 GitHub 上的任何内容。</string>
+    <string name="widget_builder_taps">点按</string>
+    <string name="widget_builder_tap_header">点按标题</string>
+    <string name="widget_builder_tap_body">点按背景</string>
+    <string name="widget_builder_tap_badge">点按小部件</string>
+    <string name="widget_builder_taps_note">行和按钮始终打开其显示的内容。</string>
+    <string name="widget_builder_graph_taps">点按图表的某一部分，即可在个人资料中查看那几周。</string>
+    <string name="widget_builder_refresh">更新</string>
+    <string name="widget_builder_refresh_note">显示相同内容的小部件共用一次请求。未变化的响应不计入 GitHub 的限额。</string>
+    <string name="widget_builder_refresh_graph">贡献图每小时最多请求一次。</string>
+
+    <string name="widget_field_repo">仓库</string>
+    <string name="widget_field_number">编号</string>
+    <string name="widget_field_author">作者</string>
+    <string name="widget_field_time">时间</string>
+    <string name="widget_field_labels">标签</string>
+    <string name="widget_field_reason">原因</string>
+    <string name="widget_field_state">状态</string>
+    <string name="widget_filter_reviews">审查请求</string>
+    <string name="widget_filter_mentions">提及</string>
+    <string name="widget_filter_assigned">已分配</string>
+    <string name="widget_filter_own">你自己的</string>
+    <string name="widget_size_small">小</string>
+    <string name="widget_size_medium">中</string>
+    <string name="widget_size_large">大</string>
+    <string name="widget_density_compact">紧凑</string>
+    <string name="widget_density_comfortable">标准</string>
+    <string name="widget_density_spacious">宽松</string>
+    <string name="widget_theme_system">跟随系统</string>
+    <string name="widget_theme_light">浅色</string>
+    <string name="widget_theme_dark">深色</string>
+    <string name="widget_backdrop_surface">表面</string>
+    <string name="widget_backdrop_tonal">色调</string>
+    <string name="widget_backdrop_accent">强调色</string>
+    <string name="widget_backdrop_transparent">透明</string>
+    <string name="widget_accent_wallpaper">壁纸</string>
+    <string name="widget_accent_github">GitHub 蓝</string>
+    <string name="widget_accent_green">绿色</string>
+    <string name="widget_accent_purple">紫色</string>
+    <string name="widget_accent_orange">橙色</string>
+    <string name="widget_accent_pink">粉色</string>
+    <string name="widget_accent_mono">单色</string>
+    <string name="widget_tap_inbox">打开收件箱</string>
+    <string name="widget_tap_profile">打开个人资料</string>
+    <string name="widget_tap_actions">打开 Actions</string>
+    <string name="widget_tap_search">打开列表</string>
+    <string name="widget_tap_app">打开应用</string>
+    <string name="widget_tap_refresh">刷新</string>
+    <string name="widget_tap_configure">小部件设置</string>
+    <string name="widget_tap_nothing">无操作</string>
+    <plurals name="widget_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="widget_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+</resources>

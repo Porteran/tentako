@@ -194,6 +194,8 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
     var sending by remember { mutableStateOf<String?>(null) }
     var sentDraft by remember { mutableStateOf<NewDraft?>(null) }
     val permission by produceState(IssuesStore.knownPermission(repository)) { value = runCatching { IssuesStore.permission(repository) }.getOrDefault(value) }
+    // lowercase, null until loaded
+    val known by produceState<Set<String>?>(null, repository) { value = runCatching { IssuesStore.labels(repository).map { it.name.lowercase() }.toSet() }.getOrNull() }
     LaunchedEffect(draft) {
         delay(300)
         if (sending == null) AppGraph.drafts.put(key, if (draft == start && draft.title.isBlank()) "" else draftJson.encodeToString(NewDraft.serializer(), draft))
@@ -260,8 +262,9 @@ private fun IssueEditor(repository: String, template: IssueTemplate?, params: Ma
                 onClick = {
                     val change = Change.Create(
                         repository, draft.title.trim(), body,
-                        labels = if (permission.canTriage || template != null) draft.labels else emptyList(),
-                        assignees = if (permission.canTriage || template != null) draft.assignees else emptyList(),
+                        // labels the repo lacks make github refuse the whole issue
+                        labels = if (!permission.canTriage) emptyList() else known?.let { have -> draft.labels.filter { it.lowercase() in have } } ?: draft.labels,
+                        assignees = if (permission.canTriage) draft.assignees else emptyList(),
                         milestone = draft.milestone.takeIf { permission.canTriage },
                         issueType = draft.type.takeIf { permission.canTriage },
                     )

@@ -56,7 +56,7 @@ fun CommitsScreen(repository: String, number: Int, main: MainViewModel) {
     val state by loader.state.collectAsStateWithLifecycle()
     val web = "${Hosts.web}/$repository/pull/$number/commits"
     ScreenScaffold(stringResource(R.string.pulls_commits_title), main, subtitle = "$repository #$number", actions = { WebButton(main, web) }) { padding ->
-        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { commits ->
+        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding), onRevalidate = loader::revalidate) { commits ->
             if (commits.isEmpty()) {
                 EmptyState(TentakoIcons.Commit, stringResource(R.string.pulls_no_commits))
                 return@LoadedContent
@@ -110,7 +110,7 @@ fun CommitScreen(repository: String, sha: String, main: MainViewModel) {
     val web = "${Hosts.web}/$repository/commit/$sha"
     val context = LocalContext.current
     ScreenScaffold(stringResource(R.string.pulls_commit_screen_title, sha.take(7)), main, subtitle = repository, actions = { WebButton(main, web) }) { padding ->
-        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { (detail, views) ->
+        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding), onRevalidate = loader::revalidate) { (detail, views) ->
             val images = detail.parent?.let { ImageSource(repository, it, repository, detail.commit.sha) }
             ReadOnlyDiff(views, images, main, detail.htmlUrl.ifEmpty { web }) {
                 val states = LocalStateColors.current
@@ -146,7 +146,7 @@ fun CompareScreen(repository: String, base: String, head: String, main: MainView
     val state by loader.state.collectAsStateWithLifecycle()
     val web = "${Hosts.web}/$repository/compare/$base...$head"
     ScreenScaffold(stringResource(R.string.pulls_compare_title), main, subtitle = "$base ← $head", actions = { WebButton(main, web) }) { padding ->
-        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { (comparison, views) ->
+        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding), onRevalidate = loader::revalidate) { (comparison, views) ->
             ReadOnlyDiff(views, null, main, web) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.pulls_compare_summary, comparison.aheadBy, comparison.behindBy), style = MaterialTheme.typography.bodyMedium)

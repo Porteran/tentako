@@ -8,6 +8,10 @@ import kotlinx.coroutines.launch
 
 /** open so tests can set up WorkManager first */
 open class TentakoApplication : Application() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.professorengineergit.tentako.data.AppLanguage.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)

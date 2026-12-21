@@ -54,7 +54,7 @@ fun ChecksScreen(repository: String, number: Int, main: MainViewModel) {
         stringResource(R.string.pulls_checks), main, subtitle = "$repository #$number",
         actions = { WebButton(main, web) },
     ) { padding ->
-        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding)) { (pull, checks) ->
+        LoadedContent(state, { loader.load(true) }, main, web, Modifier.padding(padding), onRevalidate = loader::revalidate) { (pull, checks) ->
             if (checks.isEmpty()) {
                 EmptyState(TentakoIcons.Checks, stringResource(R.string.pulls_no_checks))
                 return@LoadedContent

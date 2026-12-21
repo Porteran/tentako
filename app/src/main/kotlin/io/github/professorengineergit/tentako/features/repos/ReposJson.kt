@@ -219,6 +219,28 @@ object ReposJson {
         issues to pulls
     }.getOrNull()
 
+    // aliased repository() results, nulls skipped
+    fun summaries(body: String): List<RepoSummary> = runCatching {
+        val data = json.parseToJsonElement(body).jsonObject["data"] as? JsonObject ?: return emptyList()
+        data.values.mapNotNull { node ->
+            val r = node as? JsonObject ?: return@mapNotNull null
+            fun str(k: String) = r[k]?.jsonPrimitive?.contentOrNull
+            fun flag(k: String) = str(k) == "true"
+            RepoSummary(
+                fullName = str("nameWithOwner") ?: return@mapNotNull null,
+                description = str("description"),
+                language = (r["primaryLanguage"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull,
+                stars = r["stargazerCount"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null,
+                forks = r["forkCount"]?.jsonPrimitive?.intOrNull ?: 0,
+                updatedAt = time(str("pushedAt")) ?: 0,
+                isPrivate = flag("isPrivate"),
+                isFork = flag("isFork"),
+                archived = flag("isArchived"),
+                ownerAvatar = (r["owner"] as? JsonObject)?.get("avatarUrl")?.jsonPrimitive?.contentOrNull,
+            )
+        }
+    }.getOrDefault(emptyList())
+
     @Serializable private data class OwnerDto(val login: String, @SerialName("avatar_url") val avatarUrl: String? = null)
     @Serializable private data class LicenseDto(val name: String? = null, @SerialName("spdx_id") val spdxId: String? = null)
     @Serializable private data class LicenseKeyDto(val key: String, val name: String)

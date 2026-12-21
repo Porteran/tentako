@@ -183,15 +183,33 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
 
     /** native screen if some feature has one, otherwise web */
     fun openLink(url: String) {
+        // in-page anchor, nothing to open
+        if (url.startsWith("#")) return
         if (url.trimEnd('/').let { it == "${Hosts.web}/notifications" || it == "https://www.github.com/notifications" }) {
             selectTab(Route.Inbox)
             return
+        }
+        // release assets and archives: download directly
+        downloadName(url)?.let { name ->
+            if (io.github.professorengineergit.tentako.features.repos.Downloads.enqueue(graph.context, url, name)) {
+                Snacks.show(Snack(R.string.repos_snack_downloading, listOf(name)))
+                return
+            }
         }
         val target = if (graph.settings.value.linksInApp) GitHubLinks.route(url) else Destination.Web(url)
         when (target) {
             is Destination.Thread -> navigate(Route.Thread(target.repository, target.number))
             is Destination.Web -> featureRoute(url)?.let(::navigate) ?: run { webLink = target.url }
         }
+    }
+
+    private fun downloadName(url: String): String? {
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return null
+        if (uri.scheme != "https" || uri.host?.lowercase() != java.net.URI(Hosts.web).host) return null
+        val parts = uri.path.orEmpty().split('/').filter { it.isNotEmpty() }
+        val download = parts.size >= 6 && parts[2] == "releases" && parts[3] == "download"
+        val archive = parts.size >= 4 && parts[2] == "archive" && (parts.last().endsWith(".zip") || parts.last().endsWith(".tar.gz"))
+        return if (download || archive) parts.last() else null
     }
 
     /** widget taps that name a section instead of a link */
@@ -208,7 +226,9 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
         if (!graph.settings.value.linksInApp) return null
         val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return null
         val host = uri.host?.lowercase()
-        if (uri.scheme != "https" || host !in setOf("github.com", "www.github.com", "gist.github.com")) return null
+        // ghes host too
+        val own = runCatching { java.net.URI(Hosts.web).host?.lowercase() }.getOrNull()
+        if (uri.scheme != "https" || host !in setOfNotNull("github.com", "www.github.com", "gist.github.com", own)) return null
         // gists have their own host, features get ["gist", user, id]
         val parts = (if (host == "gist.github.com") listOf("gist") else emptyList()) +
             uri.path.orEmpty().split('/').filter { it.isNotEmpty() }

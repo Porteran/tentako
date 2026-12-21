@@ -101,6 +101,9 @@ fun InboxScreen(model: InboxViewModel, main: MainViewModel) {
     val selection = rememberSelection()
     var snoozingMany by remember { mutableStateOf<List<Notification>?>(null) }
     LaunchedEffect(Unit) { model.load(refresh = false) }
+    val next = remember(state.sections) { state.sections.flatMap { it.items }.filter { it.unread && it.number != null && it.account == null }.take(4) }
+    PrefetchWhenIdle(next.map { it.id }) { owner -> next.forEach { Prefetch.thread(owner, it.repository, it.number!!, it.title) } }
+    KeepFresh(state.fetchedAt, busy = state.loading, scopes = remember { setOf(io.github.professorengineergit.tentako.data.Freshness.INBOX) }) { model.load(it) }
     val shown = state.sections.flatMap { it.items }
     LaunchedEffect(shown) { selection.retain(shown.map { it.id }.toSet()) }
     LaunchedEffect(state.filter) { selection.clear() }

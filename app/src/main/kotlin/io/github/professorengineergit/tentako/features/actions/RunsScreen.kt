@@ -86,6 +86,7 @@ fun RunsScreen(repository: String, initialFilter: String?, workflowFile: String?
         RunsViewModel(repository, initialFilter, workflowFile)
     }
     val state by model.state.collectAsStateWithLifecycle()
+    io.github.professorengineergit.tentako.ui.KeepFresh(state.fetchedAt, busy = state.loading) { model.load(it, quiet = true) }
     val settings by ActionsSettingsStore.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     var menu by remember { mutableStateOf(false) }

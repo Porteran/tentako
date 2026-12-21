@@ -103,6 +103,21 @@ class Loader<T>(private val fetch: suspend (Boolean) -> Loaded<T>) : ViewModel()
         }
     }
 
+
+    // no spinner, old data stays on failure
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            try {
+                val loaded = fetch(refresh)
+                current.update { s -> if (loaded.stale != null && s.loaded != null && s.loaded.stale == null) s else s.copy(loaded = loaded, problem = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     /** local only (optimistic updates, demo) */
     fun edit(change: (T) -> T) = current.update { s -> s.copy(loaded = s.loaded?.let { it.copy(value = change(it.value)) }) }
 }
@@ -116,6 +131,7 @@ fun <T> rememberLoader(key: String, fetch: suspend (Boolean) -> Loaded<T>): Load
 fun <T> LoadedBody(loader: Loader<T>, main: MainViewModel, webUrl: String?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     val state by loader.state.collectAsStateWithLifecycle()
     val value = state.loaded
+    io.github.professorengineergit.tentako.ui.KeepFresh(value?.fetchedAt, failed = value == null && state.problem != null, busy = state.loading) { loader.revalidate(it) }
     RefreshBox(isRefreshing = state.loading && value != null, onRefresh = { loader.load(true) }, modifier = modifier.fillMaxSize()) {
         when {
             value == null && state.problem != null -> Failure(state.problem!!, state.forbidden, webUrl, main) { loader.load(true) }

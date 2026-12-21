@@ -22,6 +22,13 @@ object ReposActions {
     fun pendingStar(items: List<Outbox.Pending>, repo: String): Boolean? =
         items.lastOrNull { it.tag == starTag(repo) && it.error == null }?.let { it.method == "PUT" }
 
+    // pending, then sent but not loaded yet, else null
+    fun shownStar(items: List<Outbox.Pending>, sent: List<io.github.professorengineergit.tentako.data.Freshness.Delivered>, repo: String, loadedAt: Long?): Boolean? =
+        pendingStar(items, repo) ?: sent.lastOrNull { it.item.tag == starTag(repo) && it.at > (loadedAt ?: 0) }?.let { it.item.method == "PUT" }
+
+    fun shownWatch(items: List<Outbox.Pending>, sent: List<io.github.professorengineergit.tentako.data.Freshness.Delivered>, repo: String, loadedAt: Long?): WatchState? =
+        pendingWatch(items, repo) ?: sent.lastOrNull { it.item.tag == watchTag(repo) && it.at > (loadedAt ?: 0) }?.let { pendingWatch(listOf(it.item), repo) }
+
     fun pendingWatch(items: List<Outbox.Pending>, repo: String): WatchState? =
         items.lastOrNull { it.tag == watchTag(repo) && it.error == null }?.let {
             when {

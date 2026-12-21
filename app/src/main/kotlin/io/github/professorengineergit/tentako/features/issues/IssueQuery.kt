@@ -125,6 +125,10 @@ data class IssueFilter(
 
 object IssueLinks {
     fun route(parts: List<String>, query: Map<String, String>): List<String>? {
+        if (parts.size == 4 && parts[2] == "labels" && GitHubLinks.isRepository("${parts[0]}/${parts[1]}") && parts[3].isNotBlank()) {
+            val name = parts[3].replace("\"", "")
+            return listOf("${parts[0]}/${parts[1]}", "issues", "is:open label:\"$name\"")
+        }
         if (parts.size < 3 || parts[2] != "issues") return null
         val repository = "${parts[0]}/${parts[1]}"
         if (!GitHubLinks.isRepository(repository)) return null

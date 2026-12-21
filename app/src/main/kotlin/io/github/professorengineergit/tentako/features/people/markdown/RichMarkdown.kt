@@ -4,7 +4,8 @@ import io.github.professorengineergit.tentako.core.Hosts
 enum class AlertKind { NOTE, TIP, IMPORTANT, WARNING, CAUTION }
 
 sealed interface MdBlock {
-    data class Text(val markdown: String) : MdBlock
+    // anchor = id of the heading the block starts with
+    data class Text(val markdown: String, val anchor: String? = null) : MdBlock
     data class Mermaid(val source: String) : MdBlock
     data class Math(val tex: String) : MdBlock
     data class Alert(val kind: AlertKind, val blocks: List<MdBlock>) : MdBlock
@@ -48,15 +49,59 @@ object RichMarkdown {
     }
 
     // fast path for short comments
+    private const val TITLE = """(?:\s+"[^"]*")?"""
+    private const val URL = """<?([^)\s>]+)>?"""
+    private val linkedImage = Regex("""\[!\[([^\]]*)]\(\s*$URL$TITLE\s*\)]\(\s*$URL$TITLE\s*\)""")
+    private val bareImage = Regex("""!\[([^\]]*)]\(\s*$URL$TITLE\s*\)""")
+    private val imageToken = Regex("""${linkedImage.pattern}|${bareImage.pattern}""")
+
+    // image-only line with at least one link
+    internal fun imageLine(line: String): MdBlock.Images? {
+        if (!line.contains("![")) return null
+        val items = mutableListOf<MdImage>()
+        var rest = line
+        for (m in imageToken.findAll(line)) {
+            items += if (m.groupValues[1].isNotEmpty() || m.groupValues[2].isNotEmpty()) {
+                MdImage(m.groupValues[2], m.groupValues[1], m.groupValues[3], null, null, null)
+            } else {
+                MdImage(m.groupValues[5], m.groupValues[4], null, null, null, null)
+            }
+            rest = rest.replaceFirst(m.value, " ")
+        }
+        if (items.none { it.link != null } || items.any { it.src.isEmpty() }) return null
+        val leftover = rest.replace("&nbsp;", " ").trim()
+        return if (leftover.isEmpty()) MdBlock.Images(items, center = false) else null
+    }
+
+    private val atxHeading = Regex("""^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$""")
+    private val mdLink = Regex("""!?\[([^\]]*)]\([^)]*\)""")
+
+    // same ids github.com gives headings
+    fun slug(title: String): String = title
+        .replace(mdLink) { it.groupValues[1] }
+        .replace(Regex("<[^>]+>"), "")
+        .replace("`", "").replace("*", "")
+        .lowercase()
+        .filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' }
+        .trim()
+        .replace(' ', '-')
+
+    // src -> href
+    fun imageLinks(markdown: String): Map<String, String> =
+        if (!markdown.contains("[![")) emptyMap() else linkedImage.findAll(markdown).associate { it.groupValues[2] to it.groupValues[3] }
+
     fun isPlain(markdown: String): Boolean =
         markdown.none { it == '$' || it == '<' || it == '@' || it == '#' || it == ':' || it == '[' || it == '`' || it == '~' }
 
     private fun blocks(lines: List<String>, options: MdOptions, notes: MutableList<Pair<String, String>>): List<MdBlock> {
         val out = mutableListOf<MdBlock>()
         val text = StringBuilder()
+        val slugs = HashMap<String, Int>()
+        var anchor: String? = null
         fun flush() {
-            if (text.isNotBlank()) out += MdBlock.Text(text.toString().trim('\n'))
+            if (text.isNotBlank()) out += MdBlock.Text(text.toString().trim('\n'), anchor)
             text.clear()
+            anchor = null
         }
         var i = 0
         while (i < lines.size) {
@@ -78,6 +123,15 @@ object RichMarkdown {
             }
             if (line.startsWith(IMAGES)) {
                 flush(); decodeImages(line)?.let { out += it }; i++; continue
+            }
+            // badge lines get their own row so every link is tappable
+            imageLine(line)?.let { flush(); out += it; i++; continue }
+            // split at headings for #anchor links
+            atxHeading.find(line)?.let { m ->
+                flush()
+                val base = slug(m.groupValues[1])
+                val n = slugs.merge(base, 1, Int::plus)!! - 1
+                anchor = if (n == 0) base else "$base-$n"
             }
             val trimmed = line.trim()
             if (options.math && trimmed.startsWith("$$")) {

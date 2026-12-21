@@ -22,6 +22,10 @@ import io.github.professorengineergit.tentako.ui.isDark
 import kotlinx.coroutines.launch
 
 class MainActivity : androidx.fragment.app.FragmentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(io.github.professorengineergit.tentako.data.AppLanguage.wrap(newBase))
+    }
+
     private val model: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

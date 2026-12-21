@@ -73,6 +73,22 @@ data class RecentSearch(val scope: SearchScope, val query: String)
 @Serializable
 data class VisitedRepo(val fullName: String, val description: String? = null, val language: String? = null, val at: Long = 0)
 
+// last seen numbers, stars = -1 when unknown
+@Serializable
+data class RepoStats(
+    val description: String? = null,
+    val language: String? = null,
+    val stars: Int = -1,
+    val forks: Int = 0,
+    val updatedAt: Long = 0,
+    val isPrivate: Boolean = false,
+    val archived: Boolean = false,
+    val ownerAvatar: String? = null,
+    val seenAt: Long = 0,
+) {
+    fun summary(fullName: String) = RepoSummary(fullName, description, language, stars, forks, updatedAt, isPrivate, false, archived, ownerAvatar)
+}
+
 // local only, GitHub has nowhere to keep these
 object ReposHistory {
     private const val MAX_SEARCHES = 12
@@ -82,6 +98,7 @@ object ReposHistory {
         val searches: List<RecentSearch> = emptyList(),
         val visited: List<VisitedRepo> = emptyList(),
         val pinned: List<String> = emptyList(),
+        val stats: Map<String, RepoStats> = emptyMap(),
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -101,6 +118,18 @@ object ReposHistory {
         if (!ReposSettings.value.keepHistory) return
         val item = VisitedRepo(repo.fullName, repo.description, repo.language, System.currentTimeMillis())
         save(current.value.let { it.copy(visited = (listOf(item) + it.visited.filterNot { v -> v.fullName == repo.fullName }).take(MAX_VISITED)) })
+        seen(listOf(RepoSummary(repo.fullName, repo.description, repo.language, repo.stars, repo.forks, repo.pushedAt ?: 0, repo.isPrivate, repo.isFork, repo.archived, repo.ownerAvatar)))
+    }
+
+    fun seen(repos: List<RepoSummary>) {
+        val state = current.value
+        val wanted = (state.pinned + state.visited.map { it.fullName }).toSet()
+        val now = System.currentTimeMillis()
+        val updates = repos.filter { it.fullName in wanted && it.stars >= 0 }.associate {
+            it.fullName to RepoStats(it.description, it.language, it.stars, it.forks, it.updatedAt, it.isPrivate, it.archived, it.ownerAvatar, now)
+        }
+        if (updates.isEmpty() || updates.all { (k, v) -> state.stats[k]?.copy(seenAt = 0) == v.copy(seenAt = 0) }) return
+        save(state.copy(stats = state.stats + updates))
     }
 
     fun togglePin(fullName: String) = save(
@@ -113,11 +142,14 @@ object ReposHistory {
 
     fun clearSearches() = save(current.value.copy(searches = emptyList()))
 
-    private fun save(next: State) {
+    private fun save(state: State) {
+        val keep = (state.pinned + state.visited.map { it.fullName }).toSet()
+        val next = state.copy(stats = state.stats.filterKeys { it in keep })
         current.value = next
         prefs.edit {
             putString("searches", json.encodeToString(next.searches))
             putString("visited", json.encodeToString(next.visited))
+            putString("stats", json.encodeToString(next.stats))
             putString("pinned", json.encodeToString(next.pinned))
         }
     }
@@ -126,5 +158,6 @@ object ReposHistory {
         searches = prefs.getString("searches", null)?.let { runCatching { json.decodeFromString<List<RecentSearch>>(it) }.getOrNull() }.orEmpty(),
         visited = prefs.getString("visited", null)?.let { runCatching { json.decodeFromString<List<VisitedRepo>>(it) }.getOrNull() }.orEmpty(),
         pinned = prefs.getString("pinned", null)?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty(),
+        stats = prefs.getString("stats", null)?.let { runCatching { json.decodeFromString<Map<String, RepoStats>>(it) }.getOrNull() }.orEmpty(),
     )
 }

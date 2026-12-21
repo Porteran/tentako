@@ -62,6 +62,7 @@ sealed interface RepoPage {
     data object Rising : RepoPage
     data object Projects : RepoPage
     data class Project(val id: String) : RepoPage
+    data class ProjectLink(val owner: String, val number: Int, val org: Boolean) : RepoPage
     data object Settings : RepoPage
     data class Search(val scope: SearchScope, val query: String) : RepoPage
     data class Repository(val repo: String) : RepoPage
@@ -105,6 +106,9 @@ object RepoPaths {
         if (head == "rising" && path.size == 1) return RepoPage.Rising
         if (head == "projects" && path.size == 1) return RepoPage.Projects
         if (head == "project" && path.size == 2 && path[1].matches(Regex("[A-Za-z0-9_=-]+"))) return RepoPage.Project(path[1])
+        if (head == "project" && path.size == 4 && path[1] in setOf("org", "user") && GitHubLinks.isLogin(path[2])) {
+            path[3].toIntOrNull()?.takeIf { it > 0 }?.let { return RepoPage.ProjectLink(path[2], it, path[1] == "org") }
+        }
         if (head == NEW) return RepoPage.CreateRepo(path.getOrNull(1)?.takeIf(GitHubLinks::isLogin))
         if (head == "search") {
             val scope = SearchScope.of(path.getOrNull(1)) ?: SearchScope.REPOSITORIES
@@ -161,6 +165,12 @@ object RepoPaths {
         if (parts == listOf("new")) return listOf(NEW)
         if (parts == listOf("stars")) return listOf("stars")
         if (parts.firstOrNull() == "trending" && parts.size <= 2) return listOf("rising")
+        // /orgs/x/projects/3, /users/x/projects/3
+        if (parts.size >= 4 && parts[0] in setOf("orgs", "users") && parts[2] == "projects" && GitHubLinks.isLogin(parts[1])) {
+            val n = parts[3].toIntOrNull()?.takeIf { it > 0 } ?: return null
+            return listOf("project", if (parts[0] == "orgs") "org" else "user", parts[1], n.toString())
+        }
+        if (parts.size == 2 && parts[0] == "topics" && parts[1].matches(Regex("[a-z0-9][a-z0-9-]{0,49}"))) return search(SearchScope.REPOSITORIES, "topic:${parts[1]}")
         if (parts.size == 4 && parts[0] == "organizations" && parts[2] == "repositories" && parts[3] == "new" && GitHubLinks.isLogin(parts[1])) return listOf(NEW, parts[1])
         if (parts.size < 2 || parts[0].lowercase() in reserved) return null
         val repo = "${parts[0]}/${parts[1].removeSuffix(".git")}"

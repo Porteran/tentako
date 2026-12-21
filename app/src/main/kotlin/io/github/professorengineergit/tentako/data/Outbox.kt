@@ -122,6 +122,7 @@ class Outbox(
             if (current.value.none { it.id == item.id }) continue // undone meanwhile
             try {
                 send(item)
+                Freshness.delivered(item, clock())
                 save(current.value.filterNot { it.id == item.id })
             } catch (e: CancellationException) {
                 throw e

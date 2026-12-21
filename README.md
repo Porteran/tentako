@@ -46,7 +46,8 @@ far, so please report what breaks.
   on them, edit your profile, follow people
 - **Wiki, projects, security, insights:** read wikis, move cards on project boards, see
   Dependabot, code scanning and secret alerts, commit activity and traffic
-- **Stars:** your stars and star lists, new and rising repositories by language
+- **Stars:** search your stars, make star lists and sort repos into them, new and rising repositories by language
+- **Languages:** English, German and Simplified Chinese, chosen in settings or per app on Android 13+. Translations live in `app/src/main/res/values-*/` and corrections are very welcome
 - **App lock** with fingerprint, face or screen lock
 - **Copilot, only if you want it:** off by default; when on, hand an issue to the Copilot agent,
   ask Copilot for a review, open Copilot chat, see its pull requests. It never gets a tab
@@ -89,7 +90,7 @@ You need Android Studio (or JDK 21 and the Android SDK).
 ./gradlew :core:test :app:assembleFdroidDebug
 ```
 
-Screenshots of every screen in demo mode, dark, light, German, tablet and large text, without a
+Screenshots of every screen in demo mode, dark, light, German, Chinese, tablet and large text, without a
 device: `./gradlew :app:testFdroidDebugUnitTest -Pscreenshots` (they land in
 `app/build/outputs/roborazzi`). CI also runs the minified release build on an emulator.
 

@@ -87,7 +87,20 @@ internal fun AppearancePage() {
         row("dates") {
             SegmentRow(stringResource(R.string.set_dates), stringResource(dateLong(s.dates)), s.dates, DateStyle.entries, { stringResource(dateShort(it)) }) { v -> set { it.copy(dates = v) } }
         }
+        row("language") { LanguageRow() }
     }
+}
+
+@Composable
+private fun LanguageRow() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? android.app.Activity ?: return
+    val current = remember { io.github.professorengineergit.tentako.data.AppLanguage.current(context) }
+    val system = stringResource(R.string.set_language_system)
+    ChoiceRow(
+        stringResource(R.string.set_language), current, io.github.professorengineergit.tentako.data.AppLanguage.options.map { it.first },
+        { tag -> io.github.professorengineergit.tentako.data.AppLanguage.options.first { it.first == tag }.second.ifEmpty { system } },
+    ) { tag -> if (tag != current) io.github.professorengineergit.tentako.data.AppLanguage.set(activity, tag) }
 }
 
 @Composable

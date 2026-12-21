@@ -87,6 +87,19 @@ class DetailViewModel(val repository: String, val number: Int, val title: String
         }
     }
 
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true || graph.session.demo) return
+        job = viewModelScope.launch {
+            try {
+                val loaded = graph.api.thread(repository, number, refresh)
+                local.update { l -> if (loaded.stale != null && l.loaded != null && l.loaded.stale == null) l else l.copy(loaded = loaded, problem = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private val undoMillis get() = graph.settings.value.undoSeconds * 1000L
 
     fun send(text: String) {

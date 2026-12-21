@@ -46,6 +46,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,7 +65,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.Freshness
 import io.github.professorengineergit.tentako.ui.GroupCard
+import io.github.professorengineergit.tentako.ui.ProvideAnchors
 import io.github.professorengineergit.tentako.ui.LocalSettings
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.MarkdownText
@@ -82,7 +85,7 @@ private fun <T> now(value: T) = Loaded(value, System.currentTimeMillis(), null)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoScreen(repo: String, main: MainViewModel) {
-    val model: LoadModel<Repo> = viewModel(key = "repos:repo:$repo") { LoadModel { ReposSource.repo(repo, it) } }
+    val model: LoadModel<Repo> = viewModel(key = RepoModels.repoKey(repo)) { RepoModels.repo(repo) }
     val state by model.state.collectAsStateWithLifecycle()
     val loaded = state.loaded?.value
     val context = LocalContext.current
@@ -90,15 +93,21 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     var menu by remember { mutableStateOf(false) }
     var watchSheet by rememberSaveable { mutableStateOf(false) }
     var forkDialog by rememberSaveable { mutableStateOf(false) }
+    var pulls by remember { mutableIntStateOf(0) }
     val star: LoadModel<Boolean> = viewModel(key = "repos:star:$repo") { LoadModel { now(ReposSource.isStarred(repo)) } }
     val watch: LoadModel<WatchState> = viewModel(key = "repos:watch:$repo") { LoadModel { now(ReposSource.watchState(repo)) } }
     val pending by AppGraph.outbox.state.collectAsStateWithLifecycle()
     val starState by star.state.collectAsStateWithLifecycle()
     val watchState by watch.state.collectAsStateWithLifecycle()
-    val starred = ReposActions.pendingStar(pending, repo) ?: starState.loaded?.value
-    val watching = ReposActions.pendingWatch(pending, repo) ?: watchState.loaded?.value
+    val sent by Freshness.recent.collectAsStateWithLifecycle()
+    val starred = ReposActions.shownStar(pending, sent, repo, starState.loaded?.fetchedAt) ?: starState.loaded?.value
+    val watching = ReposActions.shownWatch(pending, sent, repo, watchState.loaded?.fetchedAt) ?: watchState.loaded?.value
+    val scopes = remember(repo) { setOf(Freshness.repo(repo)) }
+    KeepFresh(star, scopes)
+    KeepFresh(watch, scopes)
 
     LaunchedEffect(loaded?.fullName) { loaded?.let(ReposHistory::visited) }
+    io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(loaded?.fullName) { owner -> if (loaded?.hasIssues == true) io.github.professorengineergit.tentako.ui.Prefetch.issues(owner, repo) }
 
     fun toggleStar() {
         val next = starred != true
@@ -153,22 +162,32 @@ fun RepoScreen(repo: String, main: MainViewModel) {
             }
         },
     ) { padding ->
-        Loadable(model, Modifier.padding(padding), onWeb = { main.webLink = "${Hosts.web}/$repo" }) { r ->
+        // also reloads counts and readme
+        Loadable(
+            model, Modifier.padding(padding), onWeb = { main.webLink = "${Hosts.web}/$repo" }, scopes = scopes,
+            onRefresh = { model.load(true); star.load(true); watch.load(true); pulls++ },
+        ) { r ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 720.dp
                 val header: @Composable () -> Unit = {
-                    RepoHeader(r, starred, watching, main, onStar = ::toggleStar, onWatch = { watchSheet = true }, onFork = { forkDialog = true })
-                    Entries(r, main)
+                    RepoHeader(r, starred, watching, main, pulls, onStar = ::toggleStar, onWatch = { watchSheet = true }, onFork = { forkDialog = true })
+                    Entries(r, main, pulls)
                 }
                 if (wide) {
                     Row(Modifier.fillMaxSize()) {
                         Column(Modifier.weight(0.42f).fillMaxSize().verticalScroll(rememberScrollState())) { header() }
-                        Column(Modifier.weight(0.58f).fillMaxSize().verticalScroll(rememberScrollState()).padding(end = 8.dp)) { Readme(r) }
+                        val readmeScroll = rememberScrollState()
+                        ProvideAnchors(readmeScroll, Modifier.weight(0.58f)) {
+                            Column(Modifier.fillMaxSize().verticalScroll(readmeScroll).padding(end = 8.dp)) { Readme(r, pulls) }
+                        }
                     }
                 } else {
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        header()
-                        Readme(r)
+                    val scroll = rememberScrollState()
+                    ProvideAnchors(scroll) {
+                        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                            header()
+                            Readme(r, pulls)
+                        }
                     }
                 }
             }
@@ -185,13 +204,20 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     if (forkDialog) ForkDialog(repo, main) { forkDialog = false }
 }
 
+@Composable
+private fun PulledWith(pulls: Int, model: LoadModel<*>) {
+    val first = remember { pulls }
+    LaunchedEffect(pulls) { if (pulls != first) model.load(true) }
+}
+
 val StarColor = androidx.compose.ui.graphics.Color(0xFFE3B341)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: MainViewModel, onStar: () -> Unit, onWatch: () -> Unit, onFork: () -> Unit) {
+private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: MainViewModel, pulls: Int, onStar: () -> Unit, onWatch: () -> Unit, onFork: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val loadedStar = remember(r.fullName) { mutableStateOf<Boolean?>(null) }
+    // count from this load already includes our star
+    val loadedStar = remember(r) { mutableStateOf<Boolean?>(null) }
     if (loadedStar.value == null && starred != null) loadedStar.value = starred
     // reflect a star toggled here right away
     val stars = r.stars + when {
@@ -258,7 +284,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
                 Text(stringResource(R.string.repos_fork))
             }
         }
-        LanguageBar(r.fullName)
+        LanguageBar(r.fullName, pulls)
         r.pushedAt?.let { Text(stringResource(R.string.repos_pushed, timeText(it)), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) }
     }
 }
@@ -274,8 +300,9 @@ private fun StatLink(icon: ImageVector, text: String, onClick: () -> Unit) {
 // one bar like github.com
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LanguageBar(repo: String) {
+private fun LanguageBar(repo: String, pulls: Int) {
     val model: LoadModel<List<Pair<String, Long>>> = viewModel(key = "repos:languages:$repo") { LoadModel { ReposSource.languages(repo, it) } }
+    PulledWith(pulls, model)
     val state by model.state.collectAsStateWithLifecycle()
     val languages = state.loaded?.value.orEmpty()
     val total = languages.sumOf { it.second }.toDouble()
@@ -300,9 +327,11 @@ private fun LanguageBar(repo: String) {
 }
 
 @Composable
-private fun Entries(r: Repo, main: MainViewModel) {
-    val counts: LoadModel<Pair<Int, Int>?> = viewModel(key = "repos:counts:${r.fullName}") { LoadModel { now(ReposSource.counts(r.fullName)) } }
+private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
+    val counts: LoadModel<Pair<Int, Int>?> = viewModel(key = RepoModels.countsKey(r.fullName)) { RepoModels.counts(r.fullName) }
     val countState by counts.state.collectAsStateWithLifecycle()
+    KeepFresh(counts, remember(r.fullName) { setOf(Freshness.repo(r.fullName)) })
+    PulledWith(pulls, counts)
     val (issues, pulls) = countState.loaded?.value ?: (null to null)
     val repo = r.fullName
     val web = "${Hosts.web}/$repo"
@@ -335,9 +364,11 @@ private fun Entry(icon: ImageVector, title: String, detail: String? = null, web:
 }
 
 @Composable
-private fun Readme(r: Repo) {
-    val model: LoadModel<Pair<String, String>?> = viewModel(key = "repos:readme:${r.fullName}") { LoadModel { ReposSource.readme(r.fullName, it) } }
+private fun Readme(r: Repo, pulls: Int) {
+    val model: LoadModel<Pair<String, String>?> = viewModel(key = RepoModels.readmeKey(r.fullName)) { RepoModels.readme(r.fullName) }
     val state by model.state.collectAsStateWithLifecycle()
+    KeepFresh(model, remember(r.fullName) { setOf(Freshness.repo(r.fullName)) })
+    PulledWith(pulls, model)
     val readme = state.loaded?.value ?: return
     val dark = isDark(LocalSettings.current, isSystemInDarkTheme())
     val text = remember(readme, dark) {
@@ -348,7 +379,7 @@ private fun Readme(r: Repo) {
         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).padding(bottom = 24.dp),
     ) {
-        MarkdownText(text, Modifier.padding(16.dp))
+        MarkdownText(text, Modifier.padding(16.dp), repository = null)
     }
 }
 

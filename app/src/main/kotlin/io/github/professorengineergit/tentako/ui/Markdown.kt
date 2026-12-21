@@ -54,6 +54,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -86,9 +89,12 @@ import io.github.professorengineergit.tentako.features.people.markdown.MermaidVi
 import io.github.professorengineergit.tentako.features.people.markdown.RichMarkdown
 import kotlinx.coroutines.withTimeoutOrNull
 
+// for #123 links
+val LocalMarkdownRepository = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
 /** GFM plus GitHub's extras (alerts, details, Mermaid, math, footnotes, ...). With [repository], `#123` links to its issues/PRs */
 @Composable
-fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: String? = null) {
+fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: String? = LocalMarkdownRepository.current) {
     val settings = LocalSettings.current
     val network by AppGraph.connectivity.state.collectAsStateWithLifecycle()
     val options by PeopleSettings.state.collectAsStateWithLifecycle()
@@ -103,24 +109,66 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: St
         val content = if (loadImages) markdown else Images.asLinks(markdown)
         if (RichMarkdown.isPlain(content)) listOf(MdBlock.Text(content)) else RichMarkdown.parse(content, md)
     }
-    SelectionContainer {
+    val anchors = LocalAnchors.current
+    val outer = androidx.compose.ui.platform.LocalUriHandler.current
+    val handler = remember(anchors, outer) {
+        object : androidx.compose.ui.platform.UriHandler {
+            // #anchor scrolls within the page
+            override fun openUri(uri: String) {
+                if (uri.startsWith("#") && (anchors?.jump(uri) == true || anchors != null)) return
+                outer.openUri(uri)
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides handler) { SelectionContainer {
         if (blocks.size == 1 && blocks[0] is MdBlock.Text) PlainMarkdown((blocks[0] as MdBlock.Text).markdown, modifier)
         else Blocks(blocks, options.diagramsOnTap, modifier)
-    }
+    } }
 }
 
 @Composable
 private fun PlainMarkdown(content: String, modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
-    Markdown(
+    val links = remember(content) { io.github.professorengineergit.tentako.features.people.markdown.RichMarkdown.imageLinks(content) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalImageLinks provides links) { Markdown(
         content = content,
         imageTransformer = CssPixelImages,
         typography = markdownTypography(h1 = type.titleLarge, h2 = type.titleMedium, h3 = type.titleSmall),
         // narrower than the library default so 3-4 columns fit a phone; wider tables scroll
         dimens = markdownDimens(tableCellWidth = 104.dp, tableCellPadding = 12.dp),
         modifier = modifier.fillMaxWidth(),
-    )
+    ) }
 }
+
+// heading positions for #anchor links
+class Anchors(private val scroll: androidx.compose.foundation.ScrollState, private val scope: kotlinx.coroutines.CoroutineScope) {
+    private val tops = HashMap<String, Float>()
+    var viewportTop = 0f
+
+    fun place(id: String, rootY: Float) { tops[id] = rootY }
+
+    fun jump(fragment: String): Boolean {
+        val id = java.net.URLDecoder.decode(fragment.removePrefix("#").removePrefix("user-content-"), "UTF-8").lowercase()
+        val y = tops[id] ?: return false
+        val target = (scroll.value + y - viewportTop - 8f).toInt().coerceIn(0, scroll.maxValue)
+        scope.launch { scroll.animateScrollTo(target, androidx.compose.animation.core.spring(0.9f, 300f)) }
+        return true
+    }
+}
+
+val LocalAnchors = androidx.compose.runtime.compositionLocalOf<Anchors?> { null }
+
+@Composable
+fun ProvideAnchors(scroll: androidx.compose.foundation.ScrollState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val anchors = remember(scroll) { Anchors(scroll, scope) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAnchors provides anchors) {
+        Box(modifier.onGloballyPositioned { anchors.viewportTop = it.positionInRoot().y }) { content() }
+    }
+}
+
+// src -> href
+private val LocalImageLinks = androidx.compose.runtime.staticCompositionLocalOf<Map<String, String>> { emptyMap() }
 
 @Composable
 private fun Blocks(blocks: List<MdBlock>, diagramsOnTap: Boolean, modifier: Modifier = Modifier) {
@@ -132,7 +180,14 @@ private fun Blocks(blocks: List<MdBlock>, diagramsOnTap: Boolean, modifier: Modi
 @Composable
 private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
     when (block) {
-        is MdBlock.Text -> PlainMarkdown(block.markdown)
+        is MdBlock.Text -> {
+            val anchors = LocalAnchors.current
+            PlainMarkdown(
+                block.markdown,
+                if (block.anchor == null || anchors == null) Modifier
+                else Modifier.onGloballyPositioned { anchors.place(block.anchor, it.positionInRoot().y) },
+            )
+        }
         is MdBlock.Math -> MathBlock(block.tex, fallback = { PlainMarkdown("```tex\n${block.tex}\n```") })
         is MdBlock.Mermaid -> MermaidBlock(block.source, diagramsOnTap)
         is MdBlock.Alert -> Alert(block, diagramsOnTap)
@@ -241,37 +296,18 @@ private object CssPixelImages : ImageTransformer by Coil3ImageTransformerImpl {
     override fun transform(link: String): ImageData? {
         val data = Coil3ImageTransformerImpl.transform(link) ?: return null
         val haptics = LocalHapticFeedback.current
-        return data.copy(modifier = data.modifier.longPressOnly {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            LinkMenu.show(link)
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+        // the image covers the link, so handle the tap here
+        val target = LocalImageLinks.current[link]
+        return data.copy(modifier = data.modifier.pointerInput(link, target) {
+            detectTapGestures(
+                onTap = { if (target != null) runCatching { uri.openUri(target) } else ImageViewer.show(link) },
+                onLongPress = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); LinkMenu.show(target ?: link) },
+            )
         })
     }
 }
 
-/**
- * Long press without touching taps, so a link around the image still opens. A finger that moves
- * past the touch slop or gets taken by a scroll is not a long press (issue #5)
- */
-internal fun Modifier.longPressOnly(onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            while (true) {
-                // final pass, so a parent scroll has already consumed the move
-                val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-            }
-            true
-        }
-        if (ended == null) {
-            onLongPress()
-            do {
-                val event = awaitPointerEvent()
-                event.changes.forEach { it.consume() }
-            } while (event.changes.any { it.pressed })
-        }
-    }
-}
 
 /** one at a time, shown by the app frame */
 object LinkMenu {
@@ -345,7 +381,7 @@ private fun MarkdownImages(block: io.github.professorengineergit.tentako.feature
                         .then(if (state is coil3.compose.AsyncImagePainter.State.Success) Modifier else Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh))
                         .pointerInput(image) {
                             detectTapGestures(
-                                onTap = { image.link?.let { runCatching { uri.openUri(it) } } },
+                                onTap = { image.link?.let { runCatching { uri.openUri(it) } } ?: ImageViewer.show(image.src, image.alt) },
                                 onLongPress = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); LinkMenu.show(image.link ?: image.src) },
                             )
                         }

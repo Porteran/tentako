@@ -389,4 +389,19 @@
     <string name="repos_apk_for_device">Passt zu deinem Handy (%1$s)</string>
     <string name="repos_apk_get">Laden</string>
     <string name="repos_apk_other_abi">Für %1$s, nicht für dieses Handy</string>
+    <string name="repos_stars_search">In deinen Sternen suchen</string>
+    <string name="repos_stars_none_match">Keine Sterne gefunden</string>
+    <string name="repos_list_new">Neue Liste</string>
+    <string name="repos_list_name">Name</string>
+    <string name="repos_list_create">Anlegen</string>
+    <string name="repos_list_created">Liste „%1$s“ angelegt</string>
+    <string name="repos_lists_for">Listen für %1$s</string>
+    <string name="repos_lists_none">Du hast noch keine Listen. Leg eine an, um deine Sterne zu sortieren.</string>
+    <string name="repos_lists_save">Speichern</string>
+    <string name="repos_lists_saved">Listen aktualisiert</string>
+    <string name="repos_lists_failed">Listen konnten nicht geändert werden</string>
+    <string name="repos_file_folder_hint">Mit / legst du einen neuen Ordner an</string>
+    <string name="repos_file_in_folder">Legt %1$s mit %2$s darin an</string>
+    <string name="repos_file_needs_name">Nach dem letzten / fehlt ein Dateiname. Git speichert keine leeren Ordner</string>
+    <string name="repos_file_bad_part">Dieser Pfad ist nicht erlaubt</string>
 </resources>

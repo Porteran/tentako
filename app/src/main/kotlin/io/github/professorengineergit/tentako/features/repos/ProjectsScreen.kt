@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -137,6 +138,17 @@ object ProjectsSource {
         return Loaded(parseList(answer.value), answer.fetchedAt, answer.stale)
     }
 
+    // project link -> node id
+    suspend fun resolve(owner: String, number: Int, org: Boolean): String? {
+        val kind = if (org) "organization" else "user"
+        val answer = AppGraph.api.query(
+            "query(\$o: String!, \$n: Int!) { $kind(login: \$o) { projectV2(number: \$n) { id } } }",
+            buildJsonObject { put("o", owner); put("n", number) }, "projects:resolve:$kind:$owner:$number",
+        )
+        val root = kotlinx.serialization.json.Json.parseToJsonElement(answer.value) as? JsonObject
+        return root.at("data", kind, "projectV2", "id").s()
+    }
+
     suspend fun board(id: String, refresh: Boolean): Loaded<ProjectBoard?> {
         val now = System.currentTimeMillis()
         if (AppGraph.session.demo) {
@@ -200,6 +212,19 @@ fun ProjectsScreen(main: MainViewModel) {
 
 /** one column per status, swipe sideways; long press a card to move it */
 @OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ProjectLinkScreen(owner: String, number: Int, org: Boolean, main: MainViewModel) {
+    val id by androidx.compose.runtime.produceState<String?>(null, owner, number) { value = runCatching { ProjectsSource.resolve(owner, number, org) }.getOrNull() ?: "" }
+    when (val found = id) {
+        null -> androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
+        "" -> androidx.compose.runtime.LaunchedEffect(Unit) {
+            main.webLink = "${io.github.professorengineergit.tentako.core.Hosts.web}/${if (org) "orgs" else "users"}/$owner/projects/$number"
+            main.back()
+        }
+        else -> ProjectBoardScreen(found, main)
+    }
+}
+
 @Composable
 fun ProjectBoardScreen(id: String, main: MainViewModel) {
     val model: LoadModel<ProjectBoard?> = viewModel(key = "repos:project:$id") { LoadModel { ProjectsSource.board(id, it) } }
