@@ -1,0 +1,8 @@
+• Issues und Pull Requests: Reviews in der Zeitleiste, Rollen-Abzeichen, „bearbeitet“-Marke, Sprung zu einem Kommentar, versteckte und gesperrte Kommentare, antippbare Labels
+• Markdown: echte Codeblöcke mit Kopieren-Knopf, Tabellen, mehr HTML, Bilder in privaten Repos
+• Repos: Fork abgleichen, neuen Pull Request in der App öffnen, Datei oder ZIP eines Branches laden, wischbare Bereiche (optional)
+• Feed: neue Quelle mit Sternen und Forks auf deinen Repos, und eine Fehleranzeige statt endlosem Spinner
+• GitHub-Themes: gedimmt, hoher Kontrast, farbenblind
+• Unsere Pixel formen beim Sternen, Folgen, Abgleichen und Anlegen einen Stern, ein Symbol oder das Logo
+• Schneller: tieferes Vorladen
+• Gists: große Dateien werden beim Bearbeiten nicht mehr abgeschnitten

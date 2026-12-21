@@ -189,7 +189,7 @@ private fun FollowButton(p: Profile, loader: Loader<Profile>) {
             if (next) R.string.people_snack_following else R.string.people_snack_unfollowed,
         )
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.burstWhenOn(following)) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.burstWhenOn(following, symbol = 3)) {
         if (following) OutlinedButton(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.people_unfollow)) }
         else Button(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.people_follow)) }
     }

@@ -244,4 +244,5 @@
     </plurals>
     <string name="people_snack_comment_deleted">Comment deleted</string>
     <string name="feed_source_repos">On your repos</string>
+    <string name="people_file_locked">Too large to edit here. Its content stays as it is; only the name can change.</string>
 </resources>

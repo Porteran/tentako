@@ -286,7 +286,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // gold dust when a star lands, the icon already gives the tap
-            FilledTonalButton(onClick = onStar, enabled = starred != null, modifier = Modifier.burstWhenOn(starred, StarBurst, haptic = false)) {
+            FilledTonalButton(onClick = onStar, enabled = starred != null, modifier = Modifier.burstWhenOn(starred, StarBurst, haptic = false, symbol = io.github.professorengineergit.tentako.ui.Symbols.STAR)) {
                 PopIcon(starred == true, RepoIcons.StarFilled, RepoIcons.Star, StarColor, colors.onSecondaryContainer, null, 18.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(if (starred == true) R.string.repos_starred_button else R.string.repos_star))
@@ -540,7 +540,7 @@ private fun ForkSync(r: Repo, parent: String) {
             style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer,
             modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
         )
-        Button(modifier = Modifier.particleBurst(synced), onClick = {
+        Button(modifier = Modifier.particleBurst(synced, symbol = 1), onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             sending = ReposActions.syncFork(r.fullName, r.defaultBranch)?.id
             if (sending == null) { behind = 0; Snacks.show(Snack(R.string.repos_synced, listOf(parent))) }

@@ -1,0 +1,8 @@
+• Issues and pull requests: reviews in the timeline, role badges, edited marks, jumps to a comment, hidden and locked comments, tappable labels
+• Markdown: real code blocks with a copy button, tables, more HTML, images in private repos
+• Repos: sync a fork, open a new pull request in the app, download a file or a ZIP of a branch, optional swipeable sections
+• Feed: a new source with stars and forks on your repos, and an error instead of an endless spinner
+• GitHub themes: dimmed, high contrast, colour blind
+• Our pixels gather into a star, a symbol or the logo when you star, follow, sync or create
+• Faster: deeper prefetching
+• Gists: large files can no longer be cut short by an edit

@@ -200,10 +200,15 @@ private fun GistForm(gist: Gist?, loader: Loader<Gist>?, main: MainViewModel) {
                                 else -> CodeView(file.content, wrap = true, maxLines = 400)
                             }
                         } else {
+                            val locked = gist?.files?.firstOrNull { it.filename == file.original }?.truncated == true
                             OutlinedTextField(
-                                file.content, { files[index] = file.copy(content = it) }, minLines = 6, maxLines = 24,
+                                file.content, { if (!locked) files[index] = file.copy(content = it) }, minLines = 6, maxLines = 24, readOnly = locked,
                                 textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                 placeholder = { Text(stringResource(R.string.people_file_content_hint)) }, modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (locked) Text(
+                                stringResource(R.string.people_file_locked),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (file.content.isEmpty()) {
                                 TextButton(onClick = {

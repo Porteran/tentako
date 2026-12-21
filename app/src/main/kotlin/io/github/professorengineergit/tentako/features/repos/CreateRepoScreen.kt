@@ -260,7 +260,7 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
                 Button(
                     onClick = ::create,
                     enabled = valid && templateValid && sending == null && availability != Availability.TAKEN && availability != Availability.CHECKING,
-                    modifier = Modifier.align(Alignment.End).particleBurst(born),
+                    modifier = Modifier.align(Alignment.End).particleBurst(born, symbol = io.github.professorengineergit.tentako.ui.Symbols.LOGO),
                 ) {
                     // the mark streams while github builds it
                     if (sending != null && failed == null) {
