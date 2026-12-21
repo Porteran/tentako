@@ -1,6 +1,12 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,10 +66,7 @@ fun ScreenScaffold(
                     Column {
                         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (subtitle != null) {
-                            Text(
-                                subtitle, style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
+                            Crumb(subtitle, main, MaterialTheme.typography.labelMedium, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
@@ -117,3 +120,22 @@ fun ComingSoon(main: MainViewModel) {
     }
 }
 
+
+private val crumbPattern = Regex("^([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9._-]+)(.*)$")
+
+/** "owner/repo rest": the owner opens the profile, the repo opens the repository, the rest stays text */
+@Composable
+fun Crumb(text: String, main: MainViewModel, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified) {
+    val match = crumbPattern.matchEntire(text)
+    if (match == null) {
+        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
+    val (owner, repo, rest) = match.destructured
+    Row {
+        Text(owner, style = style, color = color, maxLines = 1, modifier = Modifier.clickable { main.openLink("${Hosts.web}/$owner") })
+        Text("/", style = style, color = color, maxLines = 1)
+        Text(repo, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { main.openLink("${Hosts.web}/$owner/$repo") })
+        if (rest.isNotEmpty()) Text(rest, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

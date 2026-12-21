@@ -106,7 +106,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel, focusComment: Long
             TopAppBar(
                 navigationIcon = { IconButton(onClick = { main.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 title = {
-                    Text("${model.repository} #${model.number}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Crumb("${model.repository} #${model.number}", main, MaterialTheme.typography.titleMedium)
                 },
                 actions = {
                     IconButton(onClick = { main.webLink = webUrl }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }

@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import io.github.professorengineergit.tentako.data.MotionLevel
@@ -40,7 +41,7 @@ private class Pixel(
  * show or with motion off; the haptic still plays.
  */
 @Composable
-fun Modifier.particleBurst(key: Any?, palette: List<Color> = BrandBurst, symbol: Int? = null, haptic: Boolean = true): Modifier {
+fun Modifier.particleBurst(key: Any?, palette: List<Color> = BrandBurst, symbol: Int? = null, haptic: Boolean = true, within: Boolean = false): Modifier {
     val motion = LocalSettings.current.motion
     val feel = rememberFeel()
     val density = LocalDensity.current.density
@@ -53,17 +54,69 @@ fun Modifier.particleBurst(key: Any?, palette: List<Color> = BrandBurst, symbol:
         if (motion == MotionLevel.OFF) return@LaunchedEffect
         seed[0]++
         progress.snapTo(0f)
-        val full = if (symbol != null) 1500 else 900
+        val full = if (within) 1500 else if (symbol != null) 1500 else 900
         progress.animateTo(1f, tween(if (motion == MotionLevel.REDUCED) full * 6 / 10 else full, easing = LinearEasing))
     }
     return drawWithContent {
         drawContent()
         val p = progress.value
         if (p >= 1f) return@drawWithContent
+        if (within) {
+            drawSweep(p, palette, density)
+            return@drawWithContent
+        }
         val pixels = pixels(size.width, size.height, palette, symbol, seed[0], density)
         val cell = round(4.4f * density)
         val corner = CornerRadius(1.2f * density)
         pixels.forEach { s -> if (symbol != null) drawFormed(s, p, cell, corner, density) else drawDrift(s, p, cell, corner, density) }
+    }
+}
+
+private fun hash(a: Int, b: Int): Float {
+    var h = a * 374761393 + b * 668265263
+    h = (h xor (h ushr 13)) * 1274126177
+    return ((h xor (h ushr 16)) and 0xffff) / 65535f
+}
+
+// inside the button: a wave of pixels rolls across it, burns out, and leaves a pixel star at the icon
+private fun DrawScope.drawSweep(p: Float, palette: List<Color>, density: Float) {
+    val w = size.width
+    // the button is 40dp tall inside its 48dp touch area, the pixels stay in the visible part
+    val h = minOf(size.height, 40f * density)
+    val top = (size.height - h) / 2f
+    val pitch = 4f * density
+    val cell = 3f * density
+    val corner = CornerRadius(1f * density)
+    val cols = (w / pitch).toInt() + 1
+    val rows = (h / pitch).toInt() + 1
+    val cx = 25f * density
+    val cy = top + h / 2f
+    val half = 13f * density
+    val star = Symbols.lines(Symbols.STAR).first().map { Offset(cx + it.x * half, cy + it.y * half) }
+    val front = (p / 0.55f).coerceIn(0f, 1f) * (w + 80f * density) - 20f * density
+    val out = androidx.compose.ui.graphics.Path().apply {
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, top, w, top + h, CornerRadius(h / 2f)))
+    }
+    clipPath(out) {
+        val gap = 12f * density
+        for (c in 0 until cols) for (r in 0 until rows) {
+            val x = c * pitch + pitch / 2f
+            val y = top + r * pitch + pitch / 2f
+            val color = sample(palette, (x / w).coerceIn(0f, 1f))
+            val isStar = inside(star, x, y)
+            if (isStar) {
+                val a = ((p - 0.5f) / 0.18f - hash(c, r) * 0.6f).coerceIn(0f, 1f) * (if (p > 0.88f) ((1f - p) / 0.12f).coerceIn(0f, 1f) else 1f)
+                square(color, a, x, y, cell * (0.5f + 0.5f * a), corner)
+            } else {
+                val d = front - x
+                if (d <= 0f) continue
+                val appear = (d / gap).coerceIn(0f, 1f)
+                val burn = ((d - 30f * density) / (60f * density)).coerceIn(0f, 1f)
+                val a = appear * (1f - burn) * (0.45f + 0.55f * hash(r, c))
+                val jitter = (1f - appear) * pitch * (hash(c, r + 9) - 0.5f)
+                square(color, a, x + jitter, y, cell * (0.55f + 0.45f * appear) * (1f - 0.4f * burn), corner)
+            }
+        }
     }
 }
 
@@ -218,12 +271,12 @@ private fun sample(palette: List<Color>, at: Float): Color {
 
 /** bursts only when [on] turns true after the first show, not when it turns off */
 @Composable
-fun Modifier.burstWhenOn(on: Boolean?, palette: List<Color> = BrandBurst, haptic: Boolean = true, symbol: Int? = null): Modifier {
+fun Modifier.burstWhenOn(on: Boolean?, palette: List<Color> = BrandBurst, haptic: Boolean = true, symbol: Int? = null, within: Boolean = false): Modifier {
     val last = remember { arrayOfNulls<Boolean>(1) }
     val count = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(on) {
         if (on == true && last[0] == false) count.intValue++
         if (on != null) last[0] = on
     }
-    return particleBurst(count.intValue, palette, symbol, haptic = haptic)
+    return particleBurst(count.intValue, palette, symbol, haptic = haptic, within = within)
 }

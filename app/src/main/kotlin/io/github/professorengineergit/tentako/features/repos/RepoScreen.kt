@@ -286,7 +286,7 @@ private fun RepoHeader(r: Repo, starred: Boolean?, watching: WatchState?, main: 
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // gold dust when a star lands, the icon already gives the tap
-            FilledTonalButton(onClick = onStar, enabled = starred != null, modifier = Modifier.burstWhenOn(starred, StarBurst, haptic = false, symbol = io.github.professorengineergit.tentako.ui.Symbols.STAR)) {
+            FilledTonalButton(onClick = onStar, enabled = starred != null, modifier = Modifier.burstWhenOn(starred, StarBurst, haptic = false, symbol = io.github.professorengineergit.tentako.ui.Symbols.STAR, within = true)) {
                 PopIcon(starred == true, RepoIcons.StarFilled, RepoIcons.Star, StarColor, colors.onSecondaryContainer, null, 18.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(if (starred == true) R.string.repos_starred_button else R.string.repos_star))
