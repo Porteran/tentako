@@ -54,6 +54,21 @@ class Snack(
 object Snacks {
     val flow = MutableSharedFlow<Snack>(extraBufferCapacity = 8)
     fun show(snack: Snack) = flow.tryEmit(snack)
+
+    // screen reader on
+    fun slowReader(context: Context): Boolean =
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
+}
+
+@androidx.compose.runtime.Composable
+fun SwipeSnackbarHost(state: androidx.compose.material3.SnackbarHostState, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    androidx.compose.material3.SnackbarHost(state, modifier) { data ->
+        val swipe = androidx.compose.material3.rememberSwipeToDismissBoxState()
+        androidx.compose.runtime.LaunchedEffect(swipe.currentValue) {
+            if (swipe.currentValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled) data.dismiss()
+        }
+        androidx.compose.material3.SwipeToDismissBox(swipe, backgroundContent = {}) { androidx.compose.material3.Snackbar(data) }
+    }
 }
 
 /** shown in the user's language */

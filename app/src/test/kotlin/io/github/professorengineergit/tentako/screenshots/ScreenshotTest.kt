@@ -119,6 +119,8 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "+de") fun german() = shoot("de")
 
+    @Test @Config(qualifiers = "+zh-rCN") fun chinese() = shoot("zh", only = setOf("inbox", "explore", "stars", "thread", "repo", "pull-files", "settings", "work"))
+
     @Test @Config(qualifiers = "w840dp-h1200dp-night-xhdpi") fun tablet() = shoot("tablet", only = setOf("inbox", "thread", "repo", "pull-files"))
 
     @Test fun maintainer() = shoot("maintainer", layout = LayoutMode.MAINTAINER, only = setOf("inbox"))

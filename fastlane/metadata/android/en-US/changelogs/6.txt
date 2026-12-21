@@ -1,0 +1,8 @@
+• Simplified Chinese, and a language choice in settings
+• Stars stay on top in Explore, search history shrinks to one row
+• Search your stars, make lists and sort repos into them
+• Stars and counts no longer jump back or show 0 after changes
+• Filters and scroll position stay when you go back
+• Tap pictures to zoom, linked badges open their link
+• Labels you can't set no longer block new issues
+• Type / in a new file's name to make folders

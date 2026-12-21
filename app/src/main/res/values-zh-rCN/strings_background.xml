@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bg_channel_reviews">审查请求</string>
+    <string name="bg_channel_mentions">提及</string>
+    <string name="bg_channel_assigned">已分配</string>
+    <string name="bg_channel_checks">检查</string>
+    <string name="bg_channel_yours">你的 Issue 和 PR</string>
+    <string name="bg_channel_watching">关注中</string>
+    <!-- Notification text: "owner/repo #12 · Review requested" -->
+    <string name="bg_text">%1$s · %2$s</string>
+    <string name="bg_action_done">完成</string>
+    <string name="bg_action_read">标记为已读</string>
+    <plurals name="bg_summary">
+        <item quantity="other">%d 条新通知</item>
+    </plurals>
+    <string name="bg_action_reply">回复</string>
+    <string name="bg_reply_hint">评论</string>
+    <string name="bg_replied">回复已发送</string>
+    <string name="bg_replied_text">你：%1$s</string>
+    <string name="bg_test_title">Tentako 通知工作正常</string>
+    <string name="bg_test_text">提及通知看起来就是这样。</string>
+</resources>

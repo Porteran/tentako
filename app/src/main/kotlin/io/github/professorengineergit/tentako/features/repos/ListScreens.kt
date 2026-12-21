@@ -236,7 +236,7 @@ fun ReleaseScreen(repo: String, tag: String?, main: MainViewModel) {
                             listOfNotNull(r.author, r.publishedAt?.let { timeText(it) }).joinToString(" · "),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (r.body.isNotBlank()) MarkdownText(ReadmeLinks.rewrite(r.body, repo, r.tag, "", false), Modifier.padding(top = 8.dp))
+                        if (r.body.isNotBlank()) MarkdownText(ReadmeLinks.rewrite(r.body, repo, r.tag, "", false), Modifier.padding(top = 8.dp), repository = repo)
                     }
                 }
                 item { Box(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) { io.github.professorengineergit.tentako.ui.SectionHeader(stringResource(R.string.repos_assets)) } }

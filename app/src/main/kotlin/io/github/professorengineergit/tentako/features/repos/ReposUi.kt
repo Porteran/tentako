@@ -58,6 +58,8 @@ import coil3.compose.AsyncImage
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.GitHubException
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.Freshness
+import io.github.professorengineergit.tentako.ui.KeepFresh
 import io.github.professorengineergit.tentako.data.ImageMode
 import io.github.professorengineergit.tentako.data.RowDensity
 import io.github.professorengineergit.tentako.ui.EmptyState
@@ -77,10 +79,18 @@ val ReadableWidth: Dp = 840.dp
 /** loading, saved copy + banner, or empty state with Try again */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T> Loadable(model: LoadModel<T>, modifier: Modifier = Modifier, onWeb: (() -> Unit)? = null, content: @Composable (T) -> Unit) {
+fun <T> Loadable(
+    model: LoadModel<T>,
+    modifier: Modifier = Modifier,
+    onWeb: (() -> Unit)? = null,
+    scopes: Set<String> = setOf(Freshness.ANY),
+    onRefresh: () -> Unit = { model.load(true) },
+    content: @Composable (T) -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val loaded = state.loaded
-    RefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = { model.load(true) }, modifier = modifier.fillMaxSize()) {
+    KeepFresh(model, scopes)
+    RefreshBox(isRefreshing = state.loading && loaded != null, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         when {
             loaded == null && state.problem != null -> ProblemState(state.problem!!, onWeb) { model.load(true) }
             loaded == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
@@ -90,6 +100,12 @@ fun <T> Loadable(model: LoadModel<T>, modifier: Modifier = Modifier, onWeb: (() 
             }
         }
     }
+}
+
+@Composable
+fun KeepFresh(model: LoadModel<*>, scopes: Set<String> = setOf(Freshness.ANY)) {
+    val state by model.state.collectAsStateWithLifecycle()
+    KeepFresh(state.loaded?.fetchedAt, failed = state.loaded == null && state.problem != null, busy = state.loading, scopes = scopes) { model.revalidate(it) }
 }
 
 /** refusals (SSO, token scope, private) can only be fixed on the website, so the button opens it there */
@@ -114,9 +130,11 @@ fun <T> PagedList(
     listState: LazyListState = rememberLazyListState(),
     onWeb: (() -> Unit)? = null,
     header: LazyListScope.() -> Unit = {},
+    scopes: Set<String> = setOf(Freshness.ANY),
     row: @Composable (T) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    KeepFresh(state.fetchedAt, failed = !state.loadedOnce && state.problem != null, busy = state.loading, scopes = scopes) { model.revalidate(it) }
     val nearEnd by remember(listState) {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -216,7 +234,7 @@ fun RepoRow(repo: RepoSummary, pinned: Boolean = false, onLongClick: (() -> Unit
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Stat(RepoIcons.Star, compactCount(repo.stars), stringResource(R.string.repos_stars))
+                if (repo.stars >= 0) Stat(RepoIcons.Star, compactCount(repo.stars), stringResource(R.string.repos_stars))
                 repo.language?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LanguageDot(it)

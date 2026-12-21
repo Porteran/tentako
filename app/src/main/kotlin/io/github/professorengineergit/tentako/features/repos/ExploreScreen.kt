@@ -41,10 +41,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.background
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.Freshness
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.SectionHeader
@@ -82,8 +87,26 @@ fun ExploreScreen(main: MainViewModel) {
     val starred: LoadModel<List<RepoSummary>> = viewModel(key = "repos:starred:$session") { LoadModel { ReposSource.starredRepos(it) } }
     val mineState by mine.state.collectAsStateWithLifecycle()
     val starredState by starred.state.collectAsStateWithLifecycle()
+    KeepFresh(mine, remember { setOf(Freshness.USER) })
+    KeepFresh(starred, remember { setOf(Freshness.STARRED) })
+    // preload likely repos
+    val likely = remember(history.pinned, history.visited) { (history.pinned + history.visited.map { it.fullName }).distinct().take(6) }
+    // refresh remembered stats in one request
+    val listed = remember(history.pinned, history.visited) { (history.pinned + history.visited.map { it.fullName }).distinct() }
+    LaunchedEffect(mineState.loaded, starredState.loaded) {
+        ReposHistory.seen(mineState.loaded?.value.orEmpty() + starredState.loaded?.value.orEmpty())
+    }
+    LaunchedEffect(listed, session) {
+        val stale = listed.filter { (history.stats[it]?.seenAt ?: 0) < System.currentTimeMillis() - STATS_STALE_MS }
+        if (stale.isEmpty() || session != io.github.professorengineergit.tentako.data.Session.Kind.ACCOUNT) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        if (!io.github.professorengineergit.tentako.ui.Background.allowed()) return@LaunchedEffect
+        ReposHistory.seen(runCatching { ReposSource.summaries(stale) }.getOrDefault(emptyList()))
+    }
+    io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(likely) { owner -> likely.forEach { io.github.professorengineergit.tentako.ui.Prefetch.repo(owner, it) } }
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(settings.defaultScope) }
+    var searching by remember { mutableStateOf(false) }
 
     fun search(q: String = query, s: SearchScope = scope) {
         val text = q.trim()
@@ -116,7 +139,8 @@ fun ExploreScreen(main: MainViewModel) {
                 item {
                     Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(horizontal = 16.dp)) {
                         PillField(
-                            query, { query = it }, stringResource(R.string.repos_search_hint), Modifier.fillMaxWidth(),
+                            query, { query = it }, stringResource(R.string.repos_search_hint),
+                            Modifier.fillMaxWidth().onFocusChanged { searching = it.hasFocus },
                             trailing = {
                                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Clear, stringResource(R.string.repos_clear_query)) }
                             },
@@ -129,54 +153,65 @@ fun ExploreScreen(main: MainViewModel) {
                         }
                     }
                 }
-                if (history.searches.isNotEmpty()) {
-                    item {
+                // chips at rest, full list while typing
+                val matches = history.searches.filter { query.isBlank() || it.query.contains(query.trim(), ignoreCase = true) }
+                if (searching && matches.isNotEmpty()) {
+                    item(key = "s:header") {
                         Row(Modifier.widthIn(max = ReadableWidth).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             SectionHeader(stringResource(R.string.repos_recent_searches), Modifier.weight(1f))
                             TextButton(onClick = { ReposHistory.clearSearches() }, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.clear)) }
                         }
                     }
-                    items(history.searches, key = { "s:${it.scope}:${it.query}" }) { recent ->
-                        Row(
-                            Modifier.widthIn(max = ReadableWidth).fillMaxWidth().clickable { query = recent.query; scope = recent.scope; search(recent.query, recent.scope) }
-                                .padding(start = 20.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    items(matches, key = { "s:${it.scope}:${it.query}" }) { recent ->
+                        RecentSearchRow(
+                            recent, Modifier.widthIn(max = ReadableWidth).fillMaxWidth().animateItem(),
+                            onOpen = { query = recent.query; scope = recent.scope; search(recent.query, recent.scope) },
+                            onRemove = { ReposHistory.removeSearch(recent) },
+                        )
+                    }
+                } else if (!searching && history.searches.isNotEmpty()) {
+                    item(key = "s:chips") {
+                        LazyRow(
+                            Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(top = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(RepoIcons.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(recent.query, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(stringResource(scopeLabel(recent.scope)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            IconButton(onClick = { ReposHistory.removeSearch(recent) }) {
-                                Icon(Icons.Outlined.Clear, stringResource(R.string.repos_remove_search, recent.query), Modifier.size(18.dp))
+                            items(history.searches, key = { "${it.scope}:${it.query}" }) { recent ->
+                                androidx.compose.material3.AssistChip(
+                                    onClick = { query = recent.query; scope = recent.scope; search(recent.query, recent.scope) },
+                                    label = { Text(recent.query, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp)) },
+                                    leadingIcon = { Icon(RepoIcons.History, null, Modifier.size(16.dp)) },
+                                    modifier = Modifier.animateItem(),
+                                )
                             }
                         }
                     }
                 }
                 val known = (mineState.loaded?.value.orEmpty() + starredState.loaded?.value.orEmpty()).associateBy { it.fullName }
+                // stars < 0 = unknown, hidden
+                fun shown(name: String): RepoSummary = known[name] ?: history.stats[name]?.summary(name)
+                    ?: history.visited.firstOrNull { it.fullName == name }.let { RepoSummary(name, it?.description, it?.language, -1, 0, 0) }
                 if (history.pinned.isNotEmpty()) {
                     header(R.string.repos_pinned)
                     itemsIndexed(history.pinned, key = { _, it -> "p:$it" }) { index, name ->
-                        val visited = history.visited.firstOrNull { it.fullName == name }
-                        val repo = known[name] ?: RepoSummary(name, visited?.description, visited?.language, 0, 0, 0)
-                        Listed(index, history.pinned.size) { RepoRow(repo.copy(stars = known[name]?.stars ?: 0), pinned = true, onLongClick = { togglePin(name) }) { main.repos(RepoPaths.repo(name)) } }
+                        val repo = shown(name)
+                        Listed(index, history.pinned.size) { RepoRow(repo, pinned = true, onLongClick = { togglePin(name) }) { main.repos(RepoPaths.repo(name)) } }
                     }
                 }
                 if ((session == io.github.professorengineergit.tentako.data.Session.Kind.ACCOUNT || session == io.github.professorengineergit.tentako.data.Session.Kind.DEMO)) {
-                    repoSection(R.string.repos_your_repositories, mine, mineState, history.pinned, ::togglePin, main)
                     repoSection(R.string.repos_starred, starred, starredState, history.pinned, ::togglePin, main)
                     item(key = "all-stars") {
                         Box(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) {
                             TextButton(onClick = { main.repos(listOf("stars")) }, modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(R.string.repos_stars_see_all)) }
                         }
                     }
+                    repoSection(R.string.repos_your_repositories, mine, mineState, history.pinned, ::togglePin, main)
                 }
                 if (history.visited.isNotEmpty()) {
                     header(R.string.repos_recently_visited)
                     val recent = history.visited.filter { it.fullName !in history.pinned }
                     itemsIndexed(recent, key = { _, it -> "v:${it.fullName}" }) { index, v ->
-                        val repo = known[v.fullName] ?: RepoSummary(v.fullName, v.description, v.language, 0, 0, 0)
+                        val repo = shown(v.fullName)
                         Listed(index, recent.size) { RepoRow(repo, onLongClick = { togglePin(v.fullName) }) { main.repos(RepoPaths.repo(v.fullName)) } }
                     }
                 }
@@ -279,3 +314,42 @@ private fun LazyListScope.repoSection(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecentSearchRow(recent: RecentSearch, modifier: Modifier, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val state = androidx.compose.material3.rememberSwipeToDismissBoxState()
+    LaunchedEffect(state.currentValue) {
+        if (state.currentValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+            onRemove()
+        }
+    }
+    androidx.compose.material3.SwipeToDismissBox(
+        state = state, modifier = modifier,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(Icons.Outlined.Clear, null, tint = MaterialTheme.colorScheme.error)
+            }
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onOpen)
+                .padding(start = 20.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(RepoIcons.History, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(recent.query, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(scopeLabel(recent.scope)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Outlined.Clear, stringResource(R.string.repos_remove_search, recent.query), Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+private const val STATS_STALE_MS = 10 * 60_000L

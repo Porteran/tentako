@@ -39,18 +39,38 @@ object ReposSource {
     suspend fun languages(repo: String, refresh: Boolean): Loaded<List<Pair<String, Long>>> =
         if (demo) now(ReposDemo.languages()) else api.read("/repos/$repo/languages", refresh, parse = ReposJson::languages)
 
-    /** (issues, PRs), best effort */
-    suspend fun counts(repo: String): Pair<Int, Int>? {
-        if (demo) return 23 to 4
+    /** (issues, PRs), throws instead of returning 0 */
+    suspend fun counts(repo: String): Loaded<Pair<Int, Int>?> {
+        if (demo) return Loaded(23 to 4, System.currentTimeMillis(), null)
         val (owner, name) = repo.split('/')
-        return runCatching {
-            val answer = api.query(
-                "query(\$o: String!, \$n: String!) { repository(owner: \$o, name: \$n) { issues(states: OPEN) { totalCount } pullRequests(states: OPEN) { totalCount } } }",
-                buildJsonObject { put("o", owner); put("n", name) },
-                "repo-counts:$repo",
-            )
-            ReposJson.counts(answer.value)
-        }.getOrNull()
+        val answer = api.query(
+            "query(\$o: String!, \$n: String!) { repository(owner: \$o, name: \$n) { issues(states: OPEN) { totalCount } pullRequests(states: OPEN) { totalCount } } }",
+            buildJsonObject { put("o", owner); put("n", name) },
+            "repo-counts:$repo",
+        )
+        val counts = ReposJson.counts(answer.value) ?: throw java.io.IOException("No counts for $repo")
+        return Loaded(counts, answer.fetchedAt, answer.stale)
+    }
+
+    private val repoName = Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+
+    // one query for many repos. a deleted one fails the batch, then one by one
+    suspend fun summaries(names: List<String>): List<RepoSummary> {
+        val valid = names.filter { repoName.matches(it) }.distinct().take(40)
+        if (demo || valid.isEmpty()) return emptyList()
+        return try {
+            batch(valid)
+        } catch (e: GitHubException) {
+            if (e.code != 404 || valid.size == 1) return emptyList()
+            valid.flatMap { runCatching { batch(listOf(it)) }.getOrDefault(emptyList()) }
+        }
+    }
+
+    private suspend fun batch(names: List<String>): List<RepoSummary> {
+        val fields = "nameWithOwner description stargazerCount forkCount isPrivate isFork isArchived pushedAt primaryLanguage { name } owner { avatarUrl }"
+        val body = names.mapIndexed { i, n -> val (o, r) = n.split('/'); "r$i: repository(owner: \"$o\", name: \"$r\") { $fields }" }.joinToString(" ")
+        val answer = api.query("query { $body }", key = "repo-summaries:${names.sorted().joinToString(",")}")
+        return ReposJson.summaries(answer.value)
     }
 
     // 204 = starred, 404 = not

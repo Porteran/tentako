@@ -298,4 +298,5 @@
     <string name="signin_failed_denied">Du hast die Anmeldung auf GitHub abgebrochen.</string>
     <string name="signin_failed_expired">Der Code ist abgelaufen, bevor du ihn bestätigt hast. Versuch es noch einmal.</string>
     <string name="signin_code_copied">Code kopiert. Füge ihn auf GitHub ein.</string>
+    <string name="image_close">Bild schließen</string>
 </resources>

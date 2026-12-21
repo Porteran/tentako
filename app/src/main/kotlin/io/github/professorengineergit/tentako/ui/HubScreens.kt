@@ -87,13 +87,39 @@ class PullsViewModel : ViewModel() {
         current.update { it.copy(loading = true, problem = null) }
         job = viewModelScope.launch {
             try {
-                val loaded = if (AppGraph.session.demo) Loaded(Demo.work(tab.query), System.currentTimeMillis(), null)
-                else AppGraph.api.search(tab.query, refresh)
+                val loaded = fetch(tab, refresh)
                 current.update { it.copy(results = it.results + (tab to loaded), loading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 current.update { it.copy(loading = false, problem = e.problem(AppGraph.context)) }
+            }
+        }
+    }
+
+    private suspend fun fetch(tab: PullsTab, refresh: Boolean) = if (AppGraph.session.demo) Loaded(Demo.work(tab.query), System.currentTimeMillis(), null)
+    else AppGraph.api.search(tab.query, refresh)
+
+    private var background: Job? = null
+
+    // shown tab first, then the rest
+    fun revalidate(refresh: Boolean, all: Boolean = false) {
+        if (background?.isActive == true || job?.isActive == true) return
+        val first = current.value.tab
+        val tabs = listOf(first) + PullsTab.entries.filter { it != first && (all || it in current.value.results) }
+        background = viewModelScope.launch {
+            for (tab in tabs) {
+                try {
+                    val loaded = fetch(tab, refresh)
+                    current.update { s ->
+                        val old = s.results[tab]
+                        if (loaded.stale != null && old != null && old.stale == null) s else s.copy(results = s.results + (tab to loaded))
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    break
+                }
             }
         }
     }
@@ -107,6 +133,7 @@ fun PullsScreen(model: PullsViewModel, main: MainViewModel) {
     val level = LocalSettings.current.motion
     LaunchedEffect(Unit) { if (state.tab !in state.results) model.load(false) }
     val result = state.results[state.tab]
+    KeepFresh(result?.fetchedAt, failed = result == null && state.problem != null, busy = state.loading) { model.revalidate(it) }
     val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane }
     val selection = rememberSelection()
     val items = result?.value.orEmpty()

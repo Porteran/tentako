@@ -389,4 +389,19 @@
     <string name="repos_apk_for_device">Fits your phone (%1$s)</string>
     <string name="repos_apk_get">Get</string>
     <string name="repos_apk_other_abi">For %1$s, not this phone</string>
+    <string name="repos_stars_search">Search your stars</string>
+    <string name="repos_stars_none_match">No stars match</string>
+    <string name="repos_list_new">New list</string>
+    <string name="repos_list_name">Name</string>
+    <string name="repos_list_create">Create</string>
+    <string name="repos_list_created">List “%1$s” created</string>
+    <string name="repos_lists_for">Lists for %1$s</string>
+    <string name="repos_lists_none">You have no lists yet. Make one to sort your stars.</string>
+    <string name="repos_lists_save">Save</string>
+    <string name="repos_lists_saved">Lists updated</string>
+    <string name="repos_lists_failed">Couldn’t change your lists</string>
+    <string name="repos_file_folder_hint">Type / to put it in a new folder</string>
+    <string name="repos_file_in_folder">Creates %1$s with %2$s inside</string>
+    <string name="repos_file_needs_name">Add a file name after the last /. Git keeps no empty folders</string>
+    <string name="repos_file_bad_part">This path isn’t allowed</string>
 </resources>

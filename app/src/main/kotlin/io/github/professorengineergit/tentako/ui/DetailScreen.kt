@@ -77,6 +77,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    KeepFresh(
+        state.loaded?.fetchedAt, failed = state.loaded == null && state.problem != null, busy = state.loading,
+        scopes = remember(model) { setOf(io.github.professorengineergit.tentako.data.Freshness.thread(model.repository, model.number)) },
+    ) { model.revalidate(it) }
     val context = LocalContext.current
     val thread = state.loaded?.value
     val webUrl = thread?.webUrl ?: "${Hosts.web}/${model.repository}/issues/${model.number}"

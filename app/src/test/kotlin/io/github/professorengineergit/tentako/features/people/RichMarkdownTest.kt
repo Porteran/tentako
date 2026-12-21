@@ -145,4 +145,21 @@ class RichMarkdownTest {
         assertTrue(RichMarkdown.isPlain("Looks good to me"))
         assertFalse(RichMarkdown.isPlain("cc @mona"))
     }
+
+    @Test fun badgeLineBecomesTappableImageRow() {
+        val line = "[![CI](https://img.shields.io/ci.svg)](https://github.com/o/r/actions) [![License: GPL](https://img.shields.io/l.svg \"GPL\")](<https://github.com/o/r/blob/main/LICENSE>) ![plain](https://x.org/p.png)"
+        val row = RichMarkdown.imageLine(line)!!
+        assertEquals(3, row.items.size)
+        assertEquals("https://github.com/o/r/actions", row.items[0].link)
+        assertEquals("https://img.shields.io/l.svg", row.items[1].src)
+        assertEquals("https://github.com/o/r/blob/main/LICENSE", row.items[1].link)
+        assertEquals(null, row.items[2].link)
+        val blocks = RichMarkdown.parse("# Title\n\n$line\n\nText", MdOptions())
+        assertTrue(blocks.any { it is MdBlock.Images })
+    }
+
+    @Test fun imageInsideProseStaysTextButKeepsItsLink() {
+        assertEquals(null, RichMarkdown.imageLine("See [![x](https://a/b.png)](https://c/d) here"))
+        assertEquals(mapOf("https://a/b.png" to "https://c/d"), RichMarkdown.imageLinks("See [![x](https://a/b.png)](https://c/d) here"))
+    }
 }

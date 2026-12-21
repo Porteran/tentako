@@ -70,6 +70,29 @@ class IssueSearchModel(val scope: List<String>) : ViewModel() {
 
     fun refresh() = load(1, refresh = true)
 
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true || !current.value.loaded) return
+        if (current.value.page > 1 && !refresh) return
+        val asked = filter
+        job = viewModelScope.launch {
+            try {
+                val result = IssuesStore.search(asked, scope, 1, refresh)
+                if (asked != filter) return@launch
+                if (result.stale != null && current.value.stale == null) return@launch
+                current.update { s ->
+                    s.copy(
+                        rows = result.value.items, total = result.value.total, loaded = true, problem = null,
+                        fetchedAt = result.fetchedAt, stale = result.stale, page = 1,
+                        end = result.value.items.size < IssuesStore.PAGE || result.value.items.size >= minOf(result.value.total, 1000),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun more() {
         val s = current.value
         if (s.loading || s.end || !s.loaded) return

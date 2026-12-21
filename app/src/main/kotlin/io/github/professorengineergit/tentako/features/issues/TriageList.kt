@@ -89,6 +89,7 @@ fun TriageList(repos: List<String>?, main: MainViewModel, modifier: Modifier = M
     val filter = IssueFilter.triage(prefs.triageUnlabeled, prefs.triageUnassigned, prefs.triageLabel)
     LaunchedEffect(filter) { model.apply(filter) }
     val state by model.state.collectAsStateWithLifecycle()
+    io.github.professorengineergit.tentako.ui.KeepFresh(state.fetchedAt, busy = state.loading) { model.revalidate(it) }
     val multiRepo = scope.size != 1 || !scope[0].startsWith("repo:")
 
     var handled by remember { mutableStateOf(emptySet<String>()) }

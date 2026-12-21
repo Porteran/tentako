@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** keeps the last answer while refetching */
-class LoadModel<T>(private val loader: suspend (refresh: Boolean) -> Loaded<T>) : ViewModel() {
+class LoadModel<T>(autoLoad: Boolean = true, private val loader: suspend (refresh: Boolean) -> Loaded<T>) : ViewModel() {
     data class State<T>(val loaded: Loaded<T>? = null, val loading: Boolean = false, val problem: Problem? = null)
 
     private val current = MutableStateFlow(State<T>())
@@ -24,7 +24,7 @@ class LoadModel<T>(private val loader: suspend (refresh: Boolean) -> Loaded<T>) 
     private var job: Job? = null
 
     init {
-        load(false)
+        if (autoLoad) load(false)
     }
 
     fun load(refresh: Boolean) {
@@ -38,6 +38,27 @@ class LoadModel<T>(private val loader: suspend (refresh: Boolean) -> Loaded<T>) 
                 throw e
             } catch (e: Exception) {
                 current.update { it.copy(loading = false, problem = e.problem(AppGraph.context)) }
+            }
+        }
+    }
+
+    val loadedAt: Long? get() = current.value.loaded?.fetchedAt
+
+    // no spinner, old data stays on failure
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            try {
+                val loaded = loader(refresh)
+                current.update { s ->
+                    // an offline copy never replaces fresher data
+                    if (loaded.stale != null && s.loaded != null && s.loaded.stale == null) s
+                    else s.copy(loaded = loaded, problem = null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (current.value.loaded == null) current.update { it.copy(problem = e.problem(AppGraph.context)) }
             }
         }
     }
@@ -85,6 +106,28 @@ class PagedModel<T>(private val loader: suspend (page: Int, refresh: Boolean) ->
         next(false, replace = false)
     }
 
+    // first page only, skipped when more pages are loaded
+    fun revalidate(refresh: Boolean) {
+        if (job?.isActive == true) return
+        if (page > 1 && !refresh) return
+        job = viewModelScope.launch {
+            try {
+                val loaded = loader(1, refresh)
+                if (loaded.stale != null && current.value.stale == null && current.value.loadedOnce) return@launch
+                page = 1
+                current.update {
+                    it.copy(
+                        items = loaded.value.items, total = loaded.value.total ?: it.total, loadedOnce = true, loading = false,
+                        end = !loaded.value.more, fetchedAt = loaded.fetchedAt, stale = loaded.stale, problem = null,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     fun retry() {
         current.update { it.copy(problem = null) }
         if (current.value.loadedOnce) more() else refresh(true)
@@ -115,3 +158,14 @@ class PagedModel<T>(private val loader: suspend (page: Int, refresh: Boolean) ->
 }
 
 fun <T> Loaded<List<T>>.chunk(): Loaded<Chunk<T>> = Loaded(Chunk(value), fetchedAt, stale)
+
+// shared keys so Prefetch fills the same models
+object RepoModels {
+    fun repoKey(repo: String) = "repos:repo:$repo"
+    fun countsKey(repo: String) = "repos:counts:$repo"
+    fun readmeKey(repo: String) = "repos:readme:$repo"
+
+    fun repo(repo: String) = LoadModel { ReposSource.repo(repo, it) }
+    fun counts(repo: String) = LoadModel { ReposSource.counts(repo) }
+    fun readme(repo: String) = LoadModel { ReposSource.readme(repo, it) }
+}

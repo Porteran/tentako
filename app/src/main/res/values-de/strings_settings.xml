@@ -141,4 +141,7 @@
     <string name="set_app_lock">App-Sperre</string>
     <string name="set_app_lock_summary">Fingerabdruck, Gesicht oder PIN abfragen, wenn Tentako öffnet</string>
     <string name="set_app_lock_unavailable">Richte zuerst eine Displaysperre auf dem Gerät ein</string>
+    <string name="set_language">Sprache</string>
+    <string name="set_language_system">Sprache des Handys</string>
+    <string name="search_terms_language">Sprache Übersetzung Englisch Deutsch Chinesisch language 语言 中文</string>
 </resources>

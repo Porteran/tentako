@@ -133,7 +133,7 @@ private fun Editor(repo: String, ref: String, path: String, isNew: Boolean, draf
     var sent by rememberSaveable { mutableStateOf<String?>(null) }
     var sentPath by rememberSaveable { mutableStateOf<String?>(null) }
     val pending by AppGraph.outbox.state.collectAsStateWithLifecycle()
-    val filePath = if (isNew) listOf(path, name.trim()).filter { it.isNotEmpty() }.joinToString("/") else path
+    val filePath = if (isNew) listOf(path, NewFileName.clean(name)).filter { it.isNotEmpty() }.joinToString("/") else path
     val mine = pending.filter { it.tag == ReposEdits.tag(repo, sentPath ?: filePath) }
     val failed = mine.lastOrNull { it.error != null }
     val changed = if (isNew) value.text.isNotEmpty() || name.isNotBlank() else value.text != original
@@ -174,7 +174,7 @@ private fun Editor(repo: String, ref: String, path: String, isNew: Boolean, draf
             IconButton(onClick = { history.undo(value)?.let { value = it } }, enabled = history.canUndo) { Icon(RepoIcons.Undo, stringResource(R.string.repos_undo)) }
             IconButton(onClick = { history.redo(value)?.let { value = it } }, enabled = history.canRedo) { Icon(RepoIcons.Redo, stringResource(R.string.repos_redo)) }
             IconButton(onClick = { finding = !finding }) { Icon(Icons.Outlined.Search, stringResource(R.string.repos_find_replace)) }
-            TextButton(onClick = { commitSheet = true }, enabled = changed && sent == null && (!isNew || name.isNotBlank())) { Text(stringResource(R.string.repos_commit)) }
+            TextButton(onClick = { commitSheet = true }, enabled = changed && sent == null && (!isNew || NewFileName.valid(name))) { Text(stringResource(R.string.repos_commit)) }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
@@ -206,6 +206,19 @@ private fun Editor(repo: String, ref: String, path: String, isNew: Boolean, draf
                     name, { name = it.replace("\n", "") }, singleLine = true,
                     label = { Text(stringResource(R.string.repos_file_name)) },
                     prefix = { if (path.isNotEmpty()) Text("$path/") },
+                    isError = NewFileName.problem(name) != null,
+                    supportingText = {
+                        // git has no empty folders
+                        val problem = NewFileName.problem(name)
+                        val clean = NewFileName.clean(name)
+                        Text(
+                            when {
+                                problem != null -> stringResource(problem)
+                                '/' in clean -> stringResource(R.string.repos_file_in_folder, clean.substringBeforeLast('/') + "/", clean.substringAfterLast('/'))
+                                else -> stringResource(R.string.repos_file_folder_hint)
+                            },
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
@@ -243,7 +256,7 @@ private fun Editor(repo: String, ref: String, path: String, isNew: Boolean, draf
     if (commitSheet) {
         val scope = rememberCoroutineScope()
         CommitSheet(
-            defaultMessage = if (isNew) "Create ${name.trim()}" else "Update ${path.substringAfterLast('/')}",
+            defaultMessage = if (isNew) "Create ${NewFileName.clean(name)}" else "Update ${path.substringAfterLast('/')}",
             ref = ref,
             onDismiss = { commitSheet = false },
         ) { message, newBranch ->
@@ -345,6 +358,26 @@ fun CommitSheet(defaultMessage: String, ref: String, onDismiss: () -> Unit, onCo
             }
         }
     }
+}
+
+// "/" in a new file name creates folders, like on github.com
+internal object NewFileName {
+    fun clean(name: String): String = name.trim().split('/').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("/")
+
+    @androidx.annotation.StringRes
+    fun problem(name: String): Int? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        val parts = clean(trimmed).split('/')
+        return when {
+            trimmed.endsWith("/") -> R.string.repos_file_needs_name
+            parts.any { it == "." || it == ".." } -> R.string.repos_file_bad_part
+            parts.any { it == ".git" } -> R.string.repos_file_bad_part
+            else -> null
+        }
+    }
+
+    fun valid(name: String) = clean(name).isNotEmpty() && problem(name) == null
 }
 
 /** the parts of git's branch name rules that matter while typing */

@@ -143,6 +143,7 @@ fun <T> PagedList(
     val state by pager.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     LoadMoreWhenNearEnd(list, state) { pager.more() }
+    io.github.professorengineergit.tentako.ui.KeepFresh(state.fetchedAt, busy = state.loading) { if (it) pager.refresh() }
     RefreshBox(isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { pager.refresh() }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
             item { header() }

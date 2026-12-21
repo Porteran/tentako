@@ -22,6 +22,7 @@ private fun spots(page: Page): List<Spot> = when (page) {
         Spot("corners", R.string.set_corners, R.string.search_terms_corners),
         Spot("density", R.string.set_density, R.string.set_density_summary),
         Spot("dates", R.string.set_dates, R.string.search_terms_dates),
+        Spot("language", R.string.set_language, R.string.search_terms_language),
     )
     Page.TEXT -> listOf(
         Spot("textScale", R.string.set_text_scale, R.string.search_terms_text),

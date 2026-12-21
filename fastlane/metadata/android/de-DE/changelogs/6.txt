@@ -1,0 +1,8 @@
+• Vereinfachtes Chinesisch und eine Sprachauswahl
+• Sterne in Explore oben, Suchverlauf nur noch eine Zeile
+• Sterne durchsuchen, Listen anlegen und Repos einsortieren
+• Sterne und Zahlen springen nicht mehr zurück und zeigen keine 0 mehr
+• Filter und Scrollposition bleiben beim Zurückgehen
+• Bilder zoomen, verlinkte Badges öffnen ihren Link
+• Labels ohne Rechte blockieren keine neuen Issues mehr
+• Mit / im Dateinamen entstehen Ordner

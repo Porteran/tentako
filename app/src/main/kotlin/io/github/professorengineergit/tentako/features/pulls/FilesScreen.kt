@@ -187,7 +187,7 @@ fun FilesScreen(repository: String, number: Int, main: MainViewModel) {
         },
     ) { padding ->
         val loadState = LoadState(state.files, state.loading, state.failure)
-        LoadedContent(loadState, { model.load(true) }, main, web, Modifier.padding(padding)) { _ ->
+        LoadedContent(loadState, { model.load(true) }, main, web, Modifier.padding(padding), onRevalidate = { if (it) model.load(true) }) { _ ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 840.dp
                 val diffWidth = if (wide) maxWidth - 300.dp else maxWidth

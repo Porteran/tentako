@@ -222,7 +222,10 @@ fun FileScreen(repo: String, ref: String, path: String, blob: FileBlob, lines: L
                 kind == CodeText.Kind.MARKDOWN && rendered -> {
                     val dark = isDark(LocalSettings.current, isSystemInDarkTheme())
                     val markdown = remember(text, dark) { ReadmeLinks.rewrite(text, repo, ref, path.substringBeforeLast('/', ""), dark) }
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) { MarkdownText(markdown) }
+                    val scroll = rememberScrollState()
+                    io.github.professorengineergit.tentako.ui.ProvideAnchors(scroll) {
+                        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp)) { MarkdownText(markdown, repository = null) }
+                    }
                 }
                 prepared == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                 else -> CodeView(
