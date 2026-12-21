@@ -233,4 +233,5 @@
         <item quantity="other">%d 条评论</item>
     </plurals>
     <string name="people_snack_comment_deleted">已删除评论</string>
+    <string name="feed_source_repos">你的仓库</string>
 </resources>

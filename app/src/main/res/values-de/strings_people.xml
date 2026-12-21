@@ -243,4 +243,5 @@
         <item quantity="other">%d Kommentare</item>
     </plurals>
     <string name="people_snack_comment_deleted">Kommentar gelöscht</string>
+    <string name="feed_source_repos">Auf deinen Repos</string>
 </resources>

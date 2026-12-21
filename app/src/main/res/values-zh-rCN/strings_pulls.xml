@@ -292,4 +292,9 @@
     <string name="pulls_hold_hint">按住按钮。提前松开即取消；合并后仍有几秒钟可以撤销。</string>
     <string name="pulls_resumed_at">回到上次的位置：%1$s</string>
     <string name="pulls_resumed_top">回到顶部</string>
+    <string name="pulls_entry_approved">%1$s 批准了这些更改</string>
+    <string name="pulls_entry_changes">%1$s 请求了更改</string>
+    <string name="pulls_entry_reviewed">%1$s 进行了审查</string>
+    <string name="pulls_entry_dismissed">%1$s 进行了审查（已驳回）</string>
+    <string name="pulls_entry_files">查看代码评论</string>
 </resources>

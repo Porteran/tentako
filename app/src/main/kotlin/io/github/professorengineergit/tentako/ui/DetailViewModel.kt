@@ -30,7 +30,11 @@ data class DetailState(
     val pending: List<Outbox.Pending> = emptyList(),
     /** after pending changes are sent */
     val state: ItemState? = null,
+    /** a close or reopen is waiting in the outbox */
+    val changing: Boolean = false,
 )
+
+private val STATE_KINDS = setOf(Outbox.Kind.CLOSE, Outbox.Kind.CLOSE_NOT_PLANNED, Outbox.Kind.REOPEN)
 
 class DetailViewModel(val repository: String, val number: Int, val title: String?) : ViewModel() {
     private val graph = AppGraph
@@ -43,12 +47,13 @@ class DetailViewModel(val repository: String, val number: Int, val title: String
     private val mine = graph.outbox.state.map { items -> items.filter { it.repository == repository && it.number == number } }
 
     val state: StateFlow<DetailState> = combine(local, mine) { l, pending ->
-        val change = pending.lastOrNull { it.kind != Outbox.Kind.COMMENT }
+        val change = pending.lastOrNull { it.kind in STATE_KINDS && it.error == null }
         DetailState(
             loaded = l.loaded,
             loading = l.loading,
             problem = l.problem,
-            pending = pending.filter { it.kind == Outbox.Kind.COMMENT },
+            pending = pending.filter { it.kind == Outbox.Kind.COMMENT || (it.kind in STATE_KINDS && it.error != null) },
+            changing = change != null,
             state = when (change?.kind) {
                 Outbox.Kind.CLOSE -> ItemState.CLOSED
                 Outbox.Kind.CLOSE_NOT_PLANNED -> ItemState.NOT_PLANNED

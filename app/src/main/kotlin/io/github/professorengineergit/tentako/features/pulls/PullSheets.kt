@@ -84,9 +84,10 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
     val prefs = PullsSettings.value
     val methods = state.repo?.methods?.ifEmpty { null } ?: MergeMethod.entries
     var method by rememberSaveable { mutableStateOf(prefs.mergeMethod?.takeIf { it in methods } ?: methods.first()) }
-    var title by rememberSaveable(method) {
-        mutableStateOf(if (method == MergeMethod.SQUASH) "${pull.title} (#${pull.number})" else "Merge pull request #${pull.number} from ${pull.headLabel.replace(':', '/')}")
-    }
+    fun defaultTitle(m: MergeMethod) = if (m == MergeMethod.SQUASH) "${pull.title} (#${pull.number})" else "Merge pull request #${pull.number} from ${pull.headLabel.replace(':', '/')}"
+    var titles by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
+    // edits stick per method, switching back keeps them
+    val title = titles[method.name] ?: defaultTitle(method)
     var message by rememberSaveable { mutableStateOf("") }
     val autoDelete = state.repo?.deleteBranchOnMerge == true
     var deleteBranch by rememberSaveable { mutableStateOf(prefs.deleteBranch && !autoDelete && pull.headRepo != null) }
@@ -128,7 +129,7 @@ fun MergeSheet(model: PullModel, state: PullState, onDismiss: () -> Unit) {
             }))
             AnimatedVisibility(method != MergeMethod.REBASE) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.pulls_commit_title)) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(title, { titles = titles + (method.name to it) }, label = { Text(stringResource(R.string.pulls_commit_title)) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(
                         message, { message = it }, label = { Text(stringResource(R.string.pulls_commit_message)) },
                         placeholder = { Text(stringResource(R.string.pulls_commit_message_default)) }, minLines = 3, maxLines = 8, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),

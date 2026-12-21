@@ -328,6 +328,10 @@ private const val REPO = "https://github.com/ProfessorEngineergit/tentako"
     Palette.WALLPAPER -> R.string.palette_wallpaper_short
     Palette.GITHUB -> R.string.palette_github
     Palette.TENTAKO -> R.string.palette_tentako
+    Palette.GITHUB_DIMMED -> R.string.palette_github_dimmed
+    Palette.GITHUB_CONTRAST -> R.string.palette_github_contrast
+    Palette.GITHUB_COLORBLIND -> R.string.palette_github_colorblind
+    Palette.GITHUB_TRITANOPIA -> R.string.palette_github_tritanopia
 }
 
 @StringRes internal fun accentText(a: Accent) = when (a) {

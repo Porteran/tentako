@@ -35,7 +35,16 @@ data class CommentPreview(val author: String, val body: String)
 data class Label(val name: String, val color: String)
 
 /** [id] = GitHub comment id (0 in demo), needed to edit/delete/react */
-data class Comment(val author: String, val body: String, val createdAt: Long, val id: Long = 0)
+data class Comment(
+    val author: String,
+    val body: String,
+    val createdAt: Long,
+    val id: Long = 0,
+    val edited: Boolean = false,
+    /** OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE... */
+    val association: String = "NONE",
+    val url: String = "",
+)
 
 data class Thread(
     val repository: String,
@@ -49,6 +58,8 @@ data class Thread(
     val labels: List<Label>,
     val comments: List<Comment>,
     val webUrl: String,
+    val locked: Boolean = false,
+    val authorAssociation: String = "NONE",
 )
 
 data class WorkItem(

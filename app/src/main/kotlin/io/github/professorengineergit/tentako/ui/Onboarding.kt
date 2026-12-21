@@ -290,8 +290,9 @@ fun SetupScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             Choices(ThemeMode.entries, settings.theme, { when (it) {
                 ThemeMode.SYSTEM -> R.string.onb_theme_system; ThemeMode.LIGHT -> R.string.onb_theme_light; ThemeMode.DARK -> R.string.onb_theme_dark
             } }) { v -> AppGraph.settings.update { it.copy(theme = v) } }
-            Choices(Palette.entries, settings.palette, { when (it) {
-                Palette.WALLPAPER -> R.string.onb_palette_wallpaper; Palette.GITHUB -> R.string.onb_palette_github; Palette.TENTAKO -> R.string.onb_palette_tentako
+            Choices(listOf(Palette.WALLPAPER, Palette.GITHUB, Palette.TENTAKO), settings.palette, { when (it) {
+                Palette.WALLPAPER -> R.string.onb_palette_wallpaper; Palette.TENTAKO -> R.string.onb_palette_tentako
+                else -> R.string.onb_palette_github
             } }) { v -> AppGraph.settings.update { it.copy(palette = v) } }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

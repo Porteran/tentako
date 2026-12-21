@@ -7,7 +7,12 @@ import io.github.professorengineergit.tentako.widget.Widgets
 import kotlinx.coroutines.launch
 
 /** open so tests can set up WorkManager first */
-open class TentakoApplication : Application() {
+open class TentakoApplication : Application(), coil3.SingletonImageLoader.Factory {
+    override fun newImageLoader(context: coil3.PlatformContext): coil3.ImageLoader =
+        coil3.ImageLoader.Builder(context)
+            .components { add(coil3.network.okhttp.OkHttpNetworkFetcherFactory(callFactory = { AppGraph.imageHttp })) }
+            .build()
+
     override fun attachBaseContext(base: android.content.Context) {
         super.attachBaseContext(io.github.professorengineergit.tentako.data.AppLanguage.wrap(base))
     }

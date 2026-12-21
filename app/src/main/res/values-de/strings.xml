@@ -316,4 +316,22 @@
     <string name="update_check">Jetzt prüfen</string>
     <string name="update_checking">Wird geprüft…</string>
     <string name="update_none">Du hast die neueste Version</string>
+    <string name="open_profile">Profil von %1$s öffnen</string>
+    <string name="issues_show_hidden">Kommentar zeigen</string>
+    <string name="issues_hide_again">Kommentar ausblenden</string>
+    <string name="issues_locked_notice">Diese Unterhaltung ist gesperrt. Nur Leute mit Schreibrechten können kommentieren.</string>
+    <string name="role_owner">Eigentümer</string>
+    <string name="role_member">Mitglied</string>
+    <string name="role_collaborator">Mitwirkend</string>
+    <string name="role_contributor">Beitragend</string>
+    <string name="role_author">Autor</string>
+    <string name="comment_edited">bearbeitet</string>
+    <string name="close_pull_request">Pull Request schließen</string>
+    <string name="discard">Verwerfen</string>
+    <string name="md_copy_code">Code kopieren</string>
+    <string name="md_code_copied">Code kopiert</string>
+    <string name="palette_github_dimmed">GitHub gedimmt</string>
+    <string name="palette_github_contrast">GitHub hoher Kontrast</string>
+    <string name="palette_github_colorblind">GitHub farbenblind</string>
+    <string name="palette_github_tritanopia">GitHub Tritanopie</string>
 </resources>

@@ -160,7 +160,7 @@ fun TriageList(repos: List<String>?, main: MainViewModel, modifier: Modifier = M
                                 onClick = { if (selecting) toggle() else main.navigate(Route.Thread(row.repository, row.number, row.title)) },
                                 onLongClick = toggle,
                             ) {
-                                if (!selecting) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (!selecting) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     TextButton(onClick = { picker = Picker.LABELS to listOf(row) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.issues_label_action)) }
                                     TextButton(onClick = { picker = Picker.ASSIGNEES to listOf(row) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.issues_assign)) }
                                     TextButton(onClick = { closeNotPlanned(listOf(row)) }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(R.string.issues_close_short)) }

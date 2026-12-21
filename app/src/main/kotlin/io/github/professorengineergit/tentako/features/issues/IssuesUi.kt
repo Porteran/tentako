@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.issues
 
+import io.github.professorengineergit.tentako.features.repos.profileTap
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
@@ -69,9 +70,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** first letter while loading or with images off */
 @Composable
-fun Avatar(person: Person, size: Dp = 24.dp) {
+fun Avatar(person: Person, size: Dp = 24.dp, profile: Boolean = false) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        Modifier.size(size).clip(CircleShape).profileTap(person.login, profile).background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         Text(person.login.take(1).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -178,6 +179,8 @@ fun <T> PickerSheet(
     multi: Boolean,
     onDone: (List<T>) -> Unit,
     onDismiss: () -> Unit,
+    /** keeps chosen values the loaded list lacks (beyond the page limit, no longer assignable) */
+    missing: (String) -> T? = { null },
     none: String? = null,
     onNone: () -> Unit = {},
     leading: @Composable (T) -> Unit = {},
@@ -205,7 +208,11 @@ fun <T> PickerSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (multi) {
-                    Button(onClick = { onDone(items.orEmpty().filter { key(it) in chosen }) }, enabled = items != null) {
+                    Button(onClick = {
+                        val loaded = items.orEmpty()
+                        val have = loaded.map(key).toSet()
+                        onDone(loaded.filter { key(it) in chosen } + chosen.filter { it !in have }.mapNotNull(missing))
+                    }, enabled = items != null) {
                         Text(stringResource(R.string.issues_apply))
                     }
                 }

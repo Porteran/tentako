@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
@@ -97,6 +98,10 @@ private fun FolderScreen(repo: String, ref: String, path: String, model: LoadMod
     var refSheet by rememberSaveable { mutableStateOf(false) }
     var upload by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val repoModel: LoadModel<Repo> = viewModel(key = "repos:repo:$repo") { LoadModel { ReposSource.repo(repo, it) } }
+    val info = repoModel.state.collectAsStateWithLifecycle().value.loaded?.value
+    // no writes on archived repos or without push; branch-only refs like tags can't take commits either
+    val canWrite = AppGraph.session.demo || (info != null && info.canPush && !info.archived)
     ScreenScaffold(
         path.substringAfterLast('/').ifEmpty { repo.substringAfter('/') }, main, subtitle = "$repo · $ref",
         actions = {
@@ -104,8 +109,10 @@ private fun FolderScreen(repo: String, ref: String, path: String, model: LoadMod
                 repo, ref, path, isFile = false, main,
                 onBranches = { refSheet = true },
                 extra = { close ->
-                    ReposMenuItem(R.string.repos_new_file) { close(); main.repos(RepoPaths.code(repo, CodeKind.NEW, ref, path)) }
-                    ReposMenuItem(R.string.repos_upload_files) { close(); upload = true }
+                    if (canWrite) {
+                        ReposMenuItem(R.string.repos_new_file) { close(); main.repos(RepoPaths.code(repo, CodeKind.NEW, ref, path)) }
+                        ReposMenuItem(R.string.repos_upload_files) { close(); upload = true }
+                    }
                 },
             )
         },

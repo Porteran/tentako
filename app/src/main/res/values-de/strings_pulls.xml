@@ -300,4 +300,9 @@
     <string name="pulls_hold_hint">Knopf gedrückt halten. Früher loslassen bricht ab, und nach dem Mergen bleiben noch ein paar Sekunden zum Rückgängigmachen.</string>
     <string name="pulls_resumed_at">Weiter, wo du warst: %1$s</string>
     <string name="pulls_resumed_top">Nach oben</string>
+    <string name="pulls_entry_approved">%1$s hat die Änderungen freigegeben</string>
+    <string name="pulls_entry_changes">%1$s hat Änderungen angefordert</string>
+    <string name="pulls_entry_reviewed">%1$s hat ein Review abgegeben</string>
+    <string name="pulls_entry_dismissed">%1$s hat ein Review abgegeben (verworfen)</string>
+    <string name="pulls_entry_files">Code-Kommentare ansehen</string>
 </resources>

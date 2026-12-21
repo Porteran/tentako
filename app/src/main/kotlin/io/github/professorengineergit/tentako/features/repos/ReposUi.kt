@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.ui.TentakoLoader
 import io.github.professorengineergit.tentako.ui.RefreshBox
@@ -193,13 +195,26 @@ fun imagesAllowed(): Boolean {
 
 /** initial when images are off */
 @Composable
-fun Avatar(login: String, url: String?, size: Dp = 32.dp, square: Boolean = false) {
+fun Avatar(login: String, url: String?, size: Dp = 32.dp, square: Boolean = false, profile: Boolean = false) {
     val shape = if (square) RoundedCornerShape(size / 4) else CircleShape
     val source = url ?: "${Hosts.web}/${login.substringBefore('/').substringBefore('[')}.png?size=${(size.value * 2).toInt()}"
-    Box(Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(shape).profileTap(login, profile).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         Text(login.take(1).uppercase(Locale.ROOT), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (imagesAllowed() && !AppGraph.session.demo) AsyncImage(model = source, contentDescription = null, modifier = Modifier.size(size))
     }
+}
+
+// bots live under /apps
+fun profileUrl(login: String): String =
+    if (login.endsWith("[bot]")) "${Hosts.web}/apps/${login.removeSuffix("[bot]")}" else "${Hosts.web}/$login"
+
+@Composable
+fun Modifier.profileTap(login: String, enabled: Boolean): Modifier {
+    if (!enabled || login.isBlank() || '/' in login) return this
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val label = androidx.compose.ui.res.stringResource(io.github.professorengineergit.tentako.R.string.open_profile, login)
+    return this.clickable(onClickLabel = label) { links.openUri(profileUrl(login)) }
+        .semantics { contentDescription = label }
 }
 
 @Composable

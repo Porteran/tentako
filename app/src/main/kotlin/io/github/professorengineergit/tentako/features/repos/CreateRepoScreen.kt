@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.ui.particleBurst
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
@@ -72,7 +73,7 @@ object RepoNames {
     /** for `POST /user/repos`, `/orgs/{org}/repos` or a template's `/generate` */
     fun createBody(
         owner: String, name: String, description: String, visibility: String, fromTemplate: Boolean,
-        readme: Boolean, gitignore: String?, license: String?,
+        readme: Boolean, gitignore: String?, license: String?, sha256: Boolean = false,
     ): String = buildJsonObject {
         put("name", name)
         if (description.isNotBlank()) put("description", description.trim())
@@ -84,6 +85,7 @@ object RepoNames {
             put("auto_init", readme || gitignore != null || license != null)
             gitignore?.let { put("gitignore_template", it) }
             license?.let { put("license_template", it) }
+            if (sha256) put("hash_algorithm", "sha256")
         }
     }.toString()
 }
@@ -101,9 +103,11 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
     var readme by rememberSaveable { mutableStateOf(true) }
     var gitignore by rememberSaveable { mutableStateOf<String?>(null) }
     var license by rememberSaveable { mutableStateOf<String?>(null) }
+    var sha256 by rememberSaveable { mutableStateOf(false) }
     var availability by remember { mutableStateOf(Availability.UNKNOWN) }
     var sending by rememberSaveable { mutableStateOf<String?>(null) }
     var created by rememberSaveable { mutableStateOf<String?>(null) }
+    var born by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     val viewer: LoadModel<String?> = viewModel(key = "repos:viewer") { LoadModel { Loaded(ReposSource.viewer(), System.currentTimeMillis(), null) } }
     val viewerState by viewer.state.collectAsStateWithLifecycle()
@@ -120,6 +124,8 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
     val valid = RepoNames.isValid(finalName) && GitHubLinks.isLogin(owner)
     val templateRepo = template.trim().takeIf { it.isNotEmpty() }
     val templateValid = templateRepo == null || GitHubLinks.isRepository(templateRepo)
+    // internal only exists for organisations and without a template
+    if (visibility == "internal" && (!isOrg || templateRepo != null)) visibility = "private"
 
     LaunchedEffect(name, description) { AppGraph.drafts.put(DRAFT, if (name.isBlank() && description.isBlank()) "" else "$name\n$description") }
     LaunchedEffect(owner, finalName) {
@@ -134,9 +140,11 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
     LaunchedEffect(sending, pending) {
         val id = sending ?: return@LaunchedEffect
         if (pending.none { it.id == id }) {
-            sending = null
             AppGraph.drafts.put(DRAFT, "")
-            val repo = created ?: return@LaunchedEffect
+            val repo = created ?: run { sending = null; return@LaunchedEffect }
+            born++
+            kotlinx.coroutines.delay(750)
+            sending = null
             Snacks.show(Snack(R.string.repos_created, listOf(repo)))
             main.back()
             main.repos(RepoPaths.repo(repo))
@@ -148,7 +156,7 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
             Snacks.show(Snack(R.string.repos_demo_not_sent))
             return
         }
-        val body = RepoNames.createBody(owner, finalName, description, visibility, templateRepo != null, readme, gitignore, license)
+        val body = RepoNames.createBody(owner, finalName, description, visibility, templateRepo != null, readme, gitignore, license, sha256 && templateRepo == null)
         val path = when {
             templateRepo != null -> "/repos/$templateRepo/generate"
             isOrg -> "/orgs/$owner/repos"
@@ -232,13 +240,35 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
                     }
                     Picker(R.string.repos_gitignore, gitignore, templateList.map { it to it }) { gitignore = it }
                     Picker(R.string.repos_license, license?.let { key -> licenseList.firstOrNull { it.first == key }?.second ?: key }, licenseList) { license = it }
+                    Label(R.string.repos_object_format)
+                    Column(Modifier.selectableGroup()) {
+                        listOf(false to R.string.repos_sha1, true to R.string.repos_sha256).forEach { (value, title) ->
+                            Row(Modifier.fillMaxWidth().selectable(sha256 == value, role = Role.RadioButton) { sha256 = value }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(sha256 == value, onClick = null)
+                                Column(Modifier.padding(start = 12.dp)) {
+                                    Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        stringResource(if (value) R.string.repos_sha256_text else R.string.repos_sha1_text),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.size(4.dp))
                 Button(
                     onClick = ::create,
                     enabled = valid && templateValid && sending == null && availability != Availability.TAKEN && availability != Availability.CHECKING,
-                    modifier = Modifier.align(Alignment.End),
-                ) { Text(stringResource(if (sending != null && failed == null) R.string.repos_creating else R.string.repos_create_repo)) }
+                    modifier = Modifier.align(Alignment.End).particleBurst(born),
+                ) {
+                    // the mark streams while github builds it
+                    if (sending != null && failed == null) {
+                        io.github.professorengineergit.tentako.ui.ParticleMark(1f, busy = true, size = 20.dp, scatter = 6.dp)
+                        Spacer(Modifier.size(8.dp))
+                    }
+                    Text(stringResource(if (sending != null && failed == null) R.string.repos_creating else R.string.repos_create_repo))
+                }
             }
         }
     }

@@ -187,6 +187,17 @@ object ReposSource {
         if (demo) now(listOf("mit" to "MIT License", "apache-2.0" to "Apache License 2.0", "gpl-3.0" to "GNU General Public License v3.0"))
         else api.read("/licenses?per_page=100", parse = ReposJson::licenses)
 
+    /** commits the fork is behind its parent on the same branch, null if unknown */
+    suspend fun behindParent(repo: String, parent: String, branch: String, refresh: Boolean): Int? {
+        if (demo) return if (repo.startsWith("you/")) 3 else 0
+        return runCatching {
+            val base = parent.substringBefore('/') + ":" + branch
+            api.read("/repos/$repo/compare/${java.net.URLEncoder.encode(base, "UTF-8")}...${java.net.URLEncoder.encode(branch, "UTF-8")}", refresh) {
+                (GitHubApi.decoder.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject)["behind_by"]?.toString()?.toIntOrNull()
+            }.value
+        }.getOrNull()
+    }
+
     suspend fun exists(repo: String): Boolean {
         if (demo) return ReposDemo.repos.any { it.fullName.equals(repo, ignoreCase = true) }
         return try {

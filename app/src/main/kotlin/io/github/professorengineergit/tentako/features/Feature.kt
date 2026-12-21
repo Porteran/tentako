@@ -34,7 +34,21 @@ interface Feature {
 
     @Composable
     fun CommentFooter(thread: Thread, comment: Comment, main: MainViewModel) {}
+
+    /** wraps the comment text, e.g. to fold hidden comments. first feature that changes it wins. */
+    @Composable
+    fun CommentBody(thread: Thread, comment: Comment, body: @Composable () -> Unit): Boolean = false
+
+    /** more items in the conversation, sorted in by [Entry.time] */
+    @Composable
+    fun entries(thread: Thread, main: MainViewModel): List<Entry> = emptyList()
+
+    /** a notice instead of the comment box, null = may comment */
+    @Composable
+    fun commentBlock(thread: Thread): String? = null
 }
+
+class Entry(val time: Long, val key: String, val content: @Composable () -> Unit)
 
 /** Either runs [run] directly or opens [sheet], which calls `dismiss` when done. */
 class Action(

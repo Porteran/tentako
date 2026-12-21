@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.features.repos.profileTap
 import io.github.professorengineergit.tentako.core.Hosts
 import android.content.Intent
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.ui.burstWhenOn
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.MarkdownText
@@ -112,7 +114,7 @@ private fun ProfileBody(p: Profile, loader: Loader<Profile>, main: MainViewModel
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(p.organizations, key = { it.login }) { org ->
                                 Box(Modifier.clickable { main.navigate(PeopleFeature.screen("org", org.login)) }) {
-                                    Avatar(org.login, org.avatarUrl, 36.dp, square = true)
+                                    Avatar(org.login, org.avatarUrl, 36.dp, Modifier.profileTap(org.login, true), square = true)
                                 }
                             }
                         }
@@ -187,7 +189,7 @@ private fun FollowButton(p: Profile, loader: Loader<Profile>) {
             if (next) R.string.people_snack_following else R.string.people_snack_unfollowed,
         )
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.burstWhenOn(following)) {
         if (following) OutlinedButton(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.people_unfollow)) }
         else Button(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.people_follow)) }
     }

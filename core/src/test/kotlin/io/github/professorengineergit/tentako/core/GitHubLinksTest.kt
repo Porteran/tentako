@@ -39,4 +39,10 @@ class GitHubLinksTest {
         assertEquals("https://github.com/octo/repo/pull/3", GitHubLinks.findIn("see (https://github.com/octo/repo/pull/3) now"))
         assertNull(GitHubLinks.findIn("nothing here"))
     }
+
+    @Test
+    fun keepsCommentAnchor() {
+        assertEquals(Destination.Thread("octo/repo", 7, 99), GitHubLinks.route("https://github.com/octo/repo/issues/7#issuecomment-99"))
+        assertEquals(Destination.Thread("octo/repo", 7), GitHubLinks.route("https://github.com/octo/repo/pull/7#discussion_r5"))
+    }
 }

@@ -82,6 +82,7 @@ fun ReposSettingsScreen(main: MainViewModel) {
                         }
                     }
                 }
+                Toggle(R.string.repos_set_section_bar, R.string.repos_set_section_bar_summary, s.sectionBar) { v -> set { it.copy(sectionBar = v) } }
                 Toggle(R.string.repos_set_history, R.string.repos_set_history_summary, s.keepHistory) { v -> set { it.copy(keepHistory = v) } }
                 Row(Modifier.padding(horizontal = 12.dp)) {
                     TextButton(onClick = { ReposHistory.clearHistory(); Snacks.show(Snack(R.string.repos_history_cleared)) }) { Text(stringResource(R.string.repos_clear_history)) }

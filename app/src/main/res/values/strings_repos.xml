@@ -404,4 +404,22 @@
     <string name="repos_file_in_folder">Creates %1$s with %2$s inside</string>
     <string name="repos_file_needs_name">Add a file name after the last /. Git keeps no empty folders</string>
     <string name="repos_file_bad_part">This path isn’t allowed</string>
+    <string name="repos_object_format">Object format</string>
+    <string name="repos_sha1">SHA-1</string>
+    <string name="repos_sha1_text">Works with every Git tool. The usual choice.</string>
+    <string name="repos_sha256">SHA-256 (preview)</string>
+    <string name="repos_sha256_text">Stronger hashes, but some tools don\'t support it yet. Can\'t be changed later.</string>
+    <plurals name="repos_behind">
+        <item quantity="one">%1$d commit behind %2$s</item>
+        <item quantity="other">%1$d commits behind %2$s</item>
+    </plurals>
+    <string name="repos_sync_fork">Sync fork</string>
+    <string name="repos_syncing">Syncing…</string>
+    <string name="repos_synced">Up to date with %1$s</string>
+    <string name="repos_sync_failed">Couldn\'t sync: %1$s</string>
+    <string name="repos_up_to_date">Up to date with %1$s</string>
+    <string name="repos_copy_path">Copy path</string>
+    <string name="repos_download_file">Download file</string>
+    <string name="repos_set_section_bar">Sections as a bar</string>
+    <string name="repos_set_section_bar_summary">Code, Issues, Pull requests and the rest in one swipeable row at the top of a repo, like on github.com</string>
 </resources>

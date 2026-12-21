@@ -317,4 +317,22 @@
     <string name="update_check">Check now</string>
     <string name="update_checking">Checking…</string>
     <string name="update_none">You\'re on the newest version</string>
+    <string name="open_profile">Open %1$s\'s profile</string>
+    <string name="issues_show_hidden">Show comment</string>
+    <string name="issues_hide_again">Hide comment</string>
+    <string name="issues_locked_notice">This conversation is locked. Only people with write access can comment.</string>
+    <string name="role_owner">Owner</string>
+    <string name="role_member">Member</string>
+    <string name="role_collaborator">Collaborator</string>
+    <string name="role_contributor">Contributor</string>
+    <string name="role_author">Author</string>
+    <string name="comment_edited">edited</string>
+    <string name="close_pull_request">Close pull request</string>
+    <string name="discard">Discard</string>
+    <string name="md_copy_code">Copy code</string>
+    <string name="md_code_copied">Code copied</string>
+    <string name="palette_github_dimmed">GitHub dimmed</string>
+    <string name="palette_github_contrast">GitHub high contrast</string>
+    <string name="palette_github_colorblind">GitHub colorblind</string>
+    <string name="palette_github_tritanopia">GitHub tritanopia</string>
 </resources>

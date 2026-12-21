@@ -62,6 +62,21 @@ class Feel(private val vibrator: Vibrator?, private val fallback: HapticFeedback
         } else fallback.performHapticFeedback(HapticFeedbackType.Confirm)
     }
 
+    // sparkle: a light pop and a few ticks running out, for the small happy moments
+    fun spark() {
+        if (!on) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && supports(VibrationEffect.Composition.PRIMITIVE_CLICK, VibrationEffect.Composition.PRIMITIVE_LOW_TICK)) {
+            play(
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.7f)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.5f, 60)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.32f, 55)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.18f, 50)
+                    .compose(),
+            )
+        } else fallback.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+
     fun drop() {
         if (!on) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && supports(VibrationEffect.Composition.PRIMITIVE_QUICK_FALL)) {

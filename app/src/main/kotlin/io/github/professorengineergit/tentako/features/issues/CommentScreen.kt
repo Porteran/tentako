@@ -124,7 +124,7 @@ fun CommentScreen(repository: String, number: Int, ref: String, mode: String?, m
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(Change.avatarOf(c.author), 28.dp)
+                            Avatar(Change.avatarOf(c.author), 28.dp, profile = true)
                             Text(c.author, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
                             Text(" · " + timeText(c.createdAt), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

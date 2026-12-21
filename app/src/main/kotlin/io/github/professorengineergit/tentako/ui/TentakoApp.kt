@@ -342,7 +342,7 @@ private fun RouteContent(route: Route, main: MainViewModel, models: TabModels) {
             val detail: DetailViewModel = viewModel(key = "thread:${route.repository}#${route.number}") {
                 DetailViewModel(route.repository, route.number, route.title)
             }
-            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownRepository provides route.repository) { DetailScreen(detail, main) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalMarkdownRepository provides route.repository) { DetailScreen(detail, main, route.comment) }
         }
     }
 }

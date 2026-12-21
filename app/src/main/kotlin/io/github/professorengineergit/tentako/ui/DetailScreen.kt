@@ -22,6 +22,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import io.github.professorengineergit.tentako.core.Comment
+import io.github.professorengineergit.tentako.features.repos.Avatar
+import io.github.professorengineergit.tentako.features.repos.profileTap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +61,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +85,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
+fun DetailScreen(model: DetailViewModel, main: MainViewModel, focusComment: Long? = null) {
     val state by model.state.collectAsStateWithLifecycle()
     KeepFresh(
         state.loaded?.fetchedAt, failed = state.loaded == null && state.problem != null, busy = state.loading,
@@ -87,7 +97,8 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
     var composing by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<Outbox.Kind?>(null) }
-    val draft = remember(composing) { AppGraph.drafts.get(model.draftKey) }
+    val draftBumps by AppGraph.drafts.changes.collectAsStateWithLifecycle()
+    val draft = remember(composing, draftBumps) { AppGraph.drafts.get(model.draftKey) }
     var sheet by remember { mutableStateOf<Action?>(null) }
 
     Scaffold(
@@ -109,7 +120,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                             val current = state.state
                             if (thread != null && current != null) {
                                 if (current == ItemState.OPEN || current == ItemState.DRAFT) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.close_completed)) }, onClick = {
+                                    DropdownMenuItem(text = { Text(stringResource(if (thread.isPullRequest) R.string.close_pull_request else R.string.close_completed)) }, onClick = {
                                         menu = false
                                         if (thread.isPullRequest) confirm = Outbox.Kind.CLOSE else model.change(Outbox.Kind.CLOSE)
                                     })
@@ -144,7 +155,15 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
             )
         },
         bottomBar = {
-            if (thread != null) {
+            val block = thread?.let { t -> Features.all.firstNotNullOfOrNull { it.commentBlock(t) } }
+            if (thread != null && block != null) {
+                Surface(tonalElevation = 3.dp, modifier = Modifier.navigationBarsPadding()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(io.github.professorengineergit.tentako.features.issues.IssueIcons.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(block, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            } else if (thread != null) {
                 Surface(tonalElevation = 3.dp, modifier = Modifier.navigationBarsPadding()) {
                     Row(Modifier.fillMaxWidth().clickable { composing = true }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -167,7 +186,19 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                     stringResource(R.string.retry),
                 ) { model.load(refresh = true) }
                 thread == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> {
+                val list = rememberLazyListState()
+                val extras = Features.all.flatMap { it.entries(thread, main) }.sortedBy { it.time }
+                var focused by rememberSaveable(focusComment) { mutableStateOf(false) }
+                LaunchedEffect(thread.comments, focusComment) {
+                    if (focused || focusComment == null) return@LaunchedEffect
+                    val i = thread.comments.indexOfFirst { it.id == focusComment }
+                    if (i >= 0) { list.animateScrollToItem(i + 1); focused = true }
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 840.dp), state = list,
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
                     item {
                         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StaleBanner(state.loaded?.stale, state.loaded?.fetchedAt)
@@ -177,24 +208,40 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                                 if (!thread.isPullRequest && (shownState == ItemState.CLOSED || shownState == ItemState.NOT_PLANNED)) {
                                     StateField(
                                         stateIcon(shownState, false), LocalStateColors.current.of(shownState),
-                                        Modifier.matchParentSize(), celebrate = state.state != null,
+                                        Modifier.matchParentSize(), celebrate = state.changing,
                                     )
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(thread.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         StatePill(shownState, thread.isPullRequest)
-                                        Text(
-                                            stringResource(R.string.opened_by, thread.author, timeText(thread.createdAt)),
-                                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(start = 10.dp),
-                                        )
+                                        Row(
+                                            Modifier.padding(start = 10.dp).clip(RoundedCornerShape(12.dp)).profileTap(thread.author, true).padding(2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Avatar(thread.author, null, 20.dp)
+                                            Text(
+                                                stringResource(R.string.opened_by, thread.author, timeText(thread.createdAt)),
+                                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(start = 6.dp),
+                                            )
+                                        }
+                                        RoleBadge(thread.authorAssociation, author = false, Modifier.padding(start = 6.dp))
+                                        Spacer(Modifier.weight(1f))
+                                        if (thread.body.isNotBlank()) {
+                                            val opening = remember(thread) { Comment(thread.author, thread.body, thread.createdAt, url = thread.webUrl) }
+                                            CommentMenu(Features.all.flatMap { it.commentActions(thread, opening) }, main) { sheet = it }
+                                        }
                                     }
                                 }
                             }
                             if (thread.labels.isNotEmpty()) {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    thread.labels.forEach { LabelChip(it.name, it.color) }
+                                    thread.labels.forEach { l ->
+                                        LabelChip(l.name, l.color, Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = l.name) {
+                                            main.openLink("${Hosts.web}/${thread.repository}/labels/${android.net.Uri.encode(l.name)}")
+                                        })
+                                    }
                                 }
                             }
                             if (thread.body.isNotBlank()) MarkdownText(thread.body) else Text(
@@ -205,22 +252,48 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel) {
                         Features.all.forEach { it.ThreadSection(thread, main) }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
-                    items(thread.comments) { comment ->
-                        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(extras.filter { it.time < (thread.comments.firstOrNull()?.createdAt ?: Long.MAX_VALUE) }, key = { it.key }) { e ->
+                        e.content()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    itemsIndexed(thread.comments, key = { i, c -> if (c.id != 0L) c.id else i.toLong() }) { i, comment ->
+                        Column(
+                            Modifier.then(if (comment.id != 0L && comment.id == focusComment) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)) else Modifier)
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(comment.author, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                Row(
+                                    Modifier.weight(1f, fill = false).clip(RoundedCornerShape(12.dp)).profileTap(comment.author, true).padding(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Avatar(comment.author, null, 24.dp)
+                                    Text(
+                                        comment.author, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                }
                                 Text(
-                                    " · " + timeText(comment.createdAt), style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                                    " · " + timeText(comment.createdAt) + if (comment.edited) " · " + stringResource(R.string.comment_edited) else "",
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                                 )
+                                RoleBadge(comment.association, author = comment.author == thread.author, Modifier.padding(start = 6.dp))
+                                Spacer(Modifier.weight(1f))
                                 CommentMenu(Features.all.flatMap { it.commentActions(thread, comment) }, main) { sheet = it }
                             }
-                            MarkdownText(comment.body)
+                            val body: @Composable () -> Unit = { MarkdownText(comment.body) }
+                            if (Features.all.none { it.CommentBody(thread, comment, body) }) body()
                             Features.all.forEach { it.CommentFooter(thread, comment, main) }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val until = thread.comments.getOrNull(i + 1)?.createdAt ?: Long.MAX_VALUE
+                        extras.filter { it.time >= comment.createdAt && it.time < until }.forEach { e ->
+                            androidx.compose.runtime.key(e.key) { e.content() }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
                     }
                     items(state.pending, key = { it.id }) { pending -> PendingComment(pending, model) }
+                }
                 }
             }
         }
@@ -255,10 +328,16 @@ private fun PendingComment(item: Outbox.Pending, model: DetailViewModel) {
                 style = MaterialTheme.typography.labelLarge,
                 color = if (item.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            MarkdownText(item.body.orEmpty())
+            val change = item.kind != Outbox.Kind.COMMENT
+            if (change) Text(stringResource(when (item.kind) {
+                Outbox.Kind.REOPEN -> R.string.reopen
+                Outbox.Kind.CLOSE_NOT_PLANNED -> R.string.close_not_planned
+                else -> R.string.close_completed
+            }), style = MaterialTheme.typography.bodyMedium)
+            else MarkdownText(item.body.orEmpty())
             Row {
                 if (item.error != null) TextButton(onClick = { model.retry(item.id) }) { Text(stringResource(R.string.retry)) }
-                TextButton(onClick = { model.discard(item) }) { Text(stringResource(R.string.back_to_draft)) }
+                TextButton(onClick = { model.discard(item) }) { Text(stringResource(if (change) R.string.discard else R.string.back_to_draft)) }
             }
         }
     }
@@ -369,5 +448,26 @@ private fun CommentMenu(actions: List<Action>, main: MainViewModel, onSheet: (Ac
                 })
             }
         }
+    }
+}
+
+/** owner, member... like on github. [author] also marks the thread's opener */
+@Composable
+fun RoleBadge(association: String, author: Boolean, modifier: Modifier = Modifier) {
+    val role = when (association) {
+        "OWNER" -> R.string.role_owner
+        "MEMBER" -> R.string.role_member
+        "COLLABORATOR" -> R.string.role_collaborator
+        "CONTRIBUTOR" -> R.string.role_contributor
+        else -> if (author) R.string.role_author else return
+    }
+    Surface(
+        shape = RoundedCornerShape(50), color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = modifier,
+    ) {
+        Text(
+            stringResource(role), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+        )
     }
 }

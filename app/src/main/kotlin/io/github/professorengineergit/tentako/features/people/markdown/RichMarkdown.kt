@@ -13,6 +13,9 @@ sealed interface MdBlock {
     data class Footnotes(val notes: List<Pair<String, String>>) : MdBlock
     // profile README banners, badges, stats cards
     data class Images(val items: List<MdImage>, val center: Boolean) : MdBlock
+    data class Code(val language: String, val code: String) : MdBlock
+    /** cells are inline markdown. align: 'l', 'c', 'r' */
+    data class Table(val header: List<String>, val rows: List<List<String>>, val align: List<Char>) : MdBlock
 }
 
 /** sizes as written: CSS px or share of width */
@@ -91,7 +94,7 @@ object RichMarkdown {
         if (!markdown.contains("[![")) emptyMap() else linkedImage.findAll(markdown).associate { it.groupValues[2] to it.groupValues[3] }
 
     fun isPlain(markdown: String): Boolean =
-        markdown.none { it == '$' || it == '<' || it == '@' || it == '#' || it == ':' || it == '[' || it == '`' || it == '~' }
+        markdown.none { it == '$' || it == '<' || it == '@' || it == '#' || it == ':' || it == '[' || it == '`' || it == '~' || it == '|' }
 
     private fun blocks(lines: List<String>, options: MdOptions, notes: MutableList<Pair<String, String>>): List<MdBlock> {
         val out = mutableListOf<MdBlock>()
@@ -116,7 +119,9 @@ object RichMarkdown {
                 when {
                     lang == "mermaid" && options.mermaid -> { flush(); out += MdBlock.Mermaid(body) }
                     lang == "math" && options.math -> { flush(); out += MdBlock.Math(body.trim()) }
-                    else -> lines.subList(i, minOf(end + 1, lines.size)).forEach { text.append(it).append('\n') }
+                    // fences inside list items stay with their item
+                    line.startsWith(" ") && text.isNotBlank() -> lines.subList(i, minOf(end + 1, lines.size)).forEach { text.append(it).append('\n') }
+                    else -> { flush(); out += MdBlock.Code(lang, body) }
                 }
                 i = end + 1
                 continue
@@ -132,6 +137,21 @@ object RichMarkdown {
                 val base = slug(m.groupValues[1])
                 val n = slugs.merge(base, 1, Int::plus)!! - 1
                 anchor = if (n == 0) base else "$base-$n"
+            }
+            if ('|' in line && i + 1 < lines.size && tableRule.matches(lines[i + 1]) && cells(line).size == cells(lines[i + 1]).size) {
+                val header = cells(line)
+                val align = cells(lines[i + 1]).map { c -> val t = c.trim(); when { t.startsWith(':') && t.endsWith(':') -> 'c'; t.endsWith(':') -> 'r'; else -> 'l' } }
+                var end = i + 2
+                val rows = mutableListOf<List<String>>()
+                while (end < lines.size && lines[end].isNotBlank() && '|' in lines[end]) {
+                    val r = cells(lines[end])
+                    rows += (r + List((header.size - r.size).coerceAtLeast(0)) { "" }).take(header.size)
+                    end++
+                }
+                flush()
+                out += MdBlock.Table(header.map { inline(it.trim(), options) }, rows.map { r -> r.map { inline(it.trim(), options) } }, align)
+                i = end
+                continue
             }
             val trimmed = line.trim()
             if (options.math && trimmed.startsWith("$$")) {
@@ -197,6 +217,29 @@ object RichMarkdown {
             i++
         }
         flush()
+        return out
+    }
+
+    private val tableRule = Regex("""^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$""")
+
+    // splits on pipes that aren't escaped or inside code
+    private fun cells(line: String): List<String> {
+        val t = line.trim().removePrefix("|").let { if (it.endsWith("|") && !it.endsWith("\\|")) it.dropLast(1) else it }
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var code = false
+        var k = 0
+        while (k < t.length) {
+            val c = t[k]
+            when {
+                c == '\\' && k + 1 < t.length && t[k + 1] == '|' -> { cur.append('|'); k++ }
+                c == '`' -> { code = !code; cur.append(c) }
+                c == '|' && !code -> { out += cur.toString(); cur.clear() }
+                else -> cur.append(c)
+            }
+            k++
+        }
+        out += cur.toString()
         return out
     }
 
@@ -308,7 +351,16 @@ object RichMarkdown {
     private val picture = Regex("<picture[^>]*>([\\s\\S]*?)</picture>", RegexOption.IGNORE_CASE)
     private val source = Regex("<source\\s[^>]*>", RegexOption.IGNORE_CASE)
     private val img = Regex("<img\\s[^>]*?/?>", RegexOption.IGNORE_CASE)
-    private val anchor = Regex("<a\\s[^>]*href=\"([^\"]*)\"[^>]*>([\\s\\S]*?)</a>", RegexOption.IGNORE_CASE)
+    private val anchor = Regex("<a\\s[^>]*href=[\"']([^\"']*)[\"'][^>]*>([\\s\\S]*?)</a>", RegexOption.IGNORE_CASE)
+    private val pre = Regex("<pre[^>]*>([\\s\\S]*?)</pre>", RegexOption.IGNORE_CASE)
+    private val quote = Regex("<blockquote[^>]*>([\\s\\S]*?)</blockquote>", RegexOption.IGNORE_CASE)
+    private val listItem = Regex("<li[^>]*>", RegexOption.IGNORE_CASE)
+    private val listTags = Regex("</?(ul|ol|li|dl)\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val term = Regex("<dt[^>]*>([\\s\\S]*?)</dt>", RegexOption.IGNORE_CASE)
+    private val hr = Regex("<hr\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val inlineCode = Regex("<(?:code|tt)>([\\s\\S]*?)</(?:code|tt)>", RegexOption.IGNORE_CASE)
+    private val strike = Regex("</?(s|del|strike)>", RegexOption.IGNORE_CASE)
+    private val plainTags = Regex("</?(u|ins|mark|small|big|sup|sub|abbr|font|dd|em|cite|q|var|samp|nobr|wbr)\\b[^>]*>|<a\\s+(?:name|id)=[^>]*>\\s*</a>|</?a\\b(?![^>]*href)[^>]*>", RegexOption.IGNORE_CASE)
     private val heading = Regex("<h([1-6])[^>]*>([\\s\\S]*?)</h\\1>", RegexOption.IGNORE_CASE)
     private val wrappers = Regex("</?(p|div|center|span|picture|source|tbody|thead)\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val bold = Regex("</?(b|strong)>", RegexOption.IGNORE_CASE)
@@ -343,6 +395,8 @@ object RichMarkdown {
         flushChunk()
         return out.toString().removeSuffix("\n")
     }
+
+    private fun unescape(text: String) = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
 
     private fun attr(tag: String, name: String): String? =
         Regex("\\s$name\\s*=\\s*\"([^\"]*)\"", RegexOption.IGNORE_CASE).find(tag)?.groupValues?.get(1)
@@ -379,6 +433,23 @@ object RichMarkdown {
             }
             t = img.replace(t) { imageMarkdown(it.value) }
             t = heading.replace(t) { m -> "\n" + "#".repeat(m.groupValues[1].toInt()) + " " + m.groupValues[2].replace(Regex("<[^>]+>"), "").trim() + "\n" }
+            t = pre.replace(t) { m -> "\n```\n" + unescape(m.groupValues[1].replace(Regex("<[^>]+>"), "")).trim('\n') + "\n```\n" }
+            t = quote.replace(t) { m -> "\n" + m.groupValues[1].trim().split('\n').joinToString("\n") { "> " + it.trim() } + "\n" }
+            var ordered = false
+            var n = 0
+            t = Regex("<(/?)(ol|ul)\\b[^>]*>|<li[^>]*>", RegexOption.IGNORE_CASE).replace(t) { m ->
+                when {
+                    m.value.startsWith("<li", ignoreCase = true) -> { n++; "\n" + if (ordered) "$n. " else "- " }
+                    m.groupValues[1].isEmpty() -> { ordered = m.groupValues[2].equals("ol", true); n = 0; "\n" }
+                    else -> { ordered = false; "\n" }
+                }
+            }
+            t = listTags.replace(t, "")
+            t = term.replace(t) { m -> "\n**" + m.groupValues[1].trim() + "**  \n" }
+            t = hr.replace(t, "\n\n---\n")
+            t = inlineCode.replace(t) { m -> "`" + unescape(m.groupValues[1]) + "`" }
+            t = strike.replace(t, "~~")
+            t = plainTags.replace(t, "")
             t = wrappers.replace(t, "")
             t = bold.replace(t, "**")
             t = italic.replace(t, "*")
@@ -415,7 +486,7 @@ object RichMarkdown {
     private val token = Regex("""<a\s[^>]*>|</a>|<picture[^>]*>[\s\S]*?</picture>|<img\s[^>]*?/?>|\[?!\[[^\]]*]\([^)]*\)(?:]\([^)]*\))?""", RegexOption.IGNORE_CASE)
     private val leftover = Regex("""<[^>]+>|&nbsp;|\s""", RegexOption.IGNORE_CASE)
     private val row = Regex("""<tr[^>]*>([\s\S]*?)</tr>""", RegexOption.IGNORE_CASE)
-    private val cell = Regex("""<t[dh][^>]*>([\s\S]*?)</t[dh]>""", RegexOption.IGNORE_CASE)
+    private val cellTag = Regex("""<t[dh](\s[^>]*)?>([\s\S]*?)</t[dh]>""", RegexOption.IGNORE_CASE)
 
     private fun galleries(text: String, dark: Boolean): String {
         if (!text.contains("<img", ignoreCase = true) && !text.contains("<picture", ignoreCase = true) && !text.contains("<table", ignoreCase = true)) return text
@@ -485,9 +556,9 @@ object RichMarkdown {
         val height = attr(tag, "height") ?: unquoted(tag, "height")
         return MdImage(
             src, attr(tag, "alt").orEmpty(), link,
-            width?.takeIf { !it.endsWith("%") }?.removeSuffix("px")?.trim()?.toIntOrNull(),
-            height?.takeIf { !it.endsWith("%") }?.removeSuffix("px")?.trim()?.toIntOrNull(),
-            width?.takeIf { it.endsWith("%") }?.removeSuffix("%")?.toFloatOrNull()?.div(100f)?.coerceIn(0.05f, 1f),
+            width?.trim()?.trimEnd(';')?.takeIf { !it.endsWith("%") }?.removeSuffix("px")?.trim()?.toFloatOrNull()?.toInt(),
+            height?.trim()?.trimEnd(';')?.takeIf { !it.endsWith("%") }?.removeSuffix("px")?.trim()?.toFloatOrNull()?.toInt(),
+            width?.trim()?.trimEnd(';')?.takeIf { it.endsWith("%") }?.removeSuffix("%")?.toFloatOrNull()?.div(100f)?.coerceIn(0.05f, 1f),
         )
     }
 
@@ -497,7 +568,12 @@ object RichMarkdown {
     /** picture rows -> image rows, everything else -> md table */
     private fun table(piece: String, dark: Boolean): String? {
         if (!piece.contains("<table", ignoreCase = true)) return null
-        val rows = row.findAll(piece).map { r -> cell.findAll(r.groupValues[1]).map { it.groupValues[1].trim() }.toList() }.filter { it.isNotEmpty() }.toList()
+        val rows = row.findAll(piece).map { r ->
+            cellTag.findAll(r.groupValues[1]).flatMap { m ->
+                val span = (attr(m.groupValues[1], "colspan") ?: unquoted(m.groupValues[1], "colspan"))?.toIntOrNull()?.coerceIn(1, 20) ?: 1
+                listOf(m.groupValues[2].trim()) + List(span - 1) { "" }
+            }.toList()
+        }.filter { it.isNotEmpty() }.toList()
         if (rows.isEmpty()) return null
         val center = piece.contains("align=\"center\"", ignoreCase = true)
         val pictureRows = rows.map { cells -> cells.map { images(it, dark) } }
@@ -506,8 +582,9 @@ object RichMarkdown {
         }
         val width = rows.maxOf { it.size }
         fun clean(text: String) = img.replace(text) { imageMarkdown(it.value) }
+            .replace(bold, "**").replace(italic, "*").replace(inlineCode) { m -> "`" + unescape(m.groupValues[1]) + "`" }
             .replace(anchor) { m -> "[${m.groupValues[2].replace(Regex("<[^>]+>"), "").trim()}](${m.groupValues[1]})" }
-            .replace(br, " ").replace(Regex("<[^>]+>"), "").replace('\n', ' ').replace("|", "\\|").trim()
+            .replace(br, "<br>").replace(Regex("<(?!br>)[^>]+>"), "").replace('\n', ' ').replace("|", "\\|").trim()
         val lines = rows.map { cells -> "| " + (cells.map(::clean) + List(width - cells.size) { "" }).joinToString(" | ") + " |" }
         return (listOf(lines.first(), "|" + " --- |".repeat(width)) + lines.drop(1)).joinToString("\n") + "\n"
     }

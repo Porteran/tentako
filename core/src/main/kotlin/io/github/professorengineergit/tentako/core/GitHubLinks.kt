@@ -3,7 +3,8 @@ package io.github.professorengineergit.tentako.core
 import java.net.URI
 
 sealed interface Destination {
-    data class Thread(val repository: String, val number: Int) : Destination
+    /** [comment] from a `#issuecomment-123` link */
+    data class Thread(val repository: String, val number: Int, val comment: Long? = null) : Destination
     data class Web(val url: String) : Destination
 }
 
@@ -28,7 +29,8 @@ object GitHubLinks {
         if (parts.size != 4 || parts[2] !in setOf("issues", "pull")) return web
         val number = parts[3].toIntOrNull() ?: return web
         val repository = "${parts[0]}/${parts[1]}"
-        return if (isRepository(repository)) Destination.Thread(repository, number) else web
+        val comment = uri.rawFragment?.let { Regex("""^issuecomment-(\d+)$""").find(it)?.groupValues?.get(1)?.toLongOrNull() }
+        return if (isRepository(repository)) Destination.Thread(repository, number, comment) else web
     }
 
     /** first github.com link in shared text */

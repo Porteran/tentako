@@ -50,6 +50,24 @@ data class StateColors(val open: Color, val merged: Color, val closed: Color, va
 private val LightStates = StateColors(Color(0xFF1A7F37), Color(0xFF8250DF), Color(0xFFCF222E), Color(0xFF59636E))
 private val DarkStates = StateColors(Color(0xFF3FB950), Color(0xFFAB7DF8), Color(0xFFF85149), Color(0xFF9198A1))
 
+private val DimmedStates = StateColors(Color(0xFF57AB5A), Color(0xFF986EE2), Color(0xFFE5534B), Color(0xFF768390))
+private val ContrastDarkStates = StateColors(Color(0xFF26CD4D), Color(0xFFCB9EFF), Color(0xFFFF6A69), Color(0xFFB7BDC8))
+private val ContrastLightStates = StateColors(Color(0xFF055D20), Color(0xFF622CBC), Color(0xFFA0111F), Color(0xFF4B535D))
+// protanopia and deuteranopia: green becomes blue, red becomes orange
+private val ColorblindDarkStates = StateColors(Color(0xFF4493F8), Color(0xFFAB7DF8), Color(0xFFF0883E), Color(0xFF9198A1))
+private val ColorblindLightStates = StateColors(Color(0xFF0969DA), Color(0xFF8250DF), Color(0xFFBC4C00), Color(0xFF59636E))
+// tritanopia keeps red, green becomes blue
+private val TritanDarkStates = StateColors(Color(0xFF4493F8), Color(0xFFAB7DF8), Color(0xFFF85149), Color(0xFF9198A1))
+private val TritanLightStates = StateColors(Color(0xFF0969DA), Color(0xFF8250DF), Color(0xFFCF222E), Color(0xFF59636E))
+
+fun stateColors(palette: Palette, dark: Boolean) = when (palette) {
+    Palette.GITHUB_DIMMED -> if (dark) DimmedStates else LightStates
+    Palette.GITHUB_CONTRAST -> if (dark) ContrastDarkStates else ContrastLightStates
+    Palette.GITHUB_COLORBLIND -> if (dark) ColorblindDarkStates else ColorblindLightStates
+    Palette.GITHUB_TRITANOPIA -> if (dark) TritanDarkStates else TritanLightStates
+    else -> if (dark) DarkStates else LightStates
+}
+
 val LocalStateColors = staticCompositionLocalOf { LightStates }
 val LocalSettings = staticCompositionLocalOf { Settings() }
 
@@ -83,6 +101,51 @@ private val GitHubDark = darkColorScheme(
     error = Color(0xFFF85149),
 )
 
+private val GitHubDimmed = darkColorScheme(
+    primary = Color(0xFF539BF5), onPrimary = Color(0xFF0F2D5C),
+    primaryContainer = Color(0xFF1B3A66), onPrimaryContainer = Color(0xFFC6E6FF),
+    secondary = Color(0xFF768390), onSecondary = Color(0xFF22272E),
+    secondaryContainer = Color(0xFF373E47), onSecondaryContainer = Color(0xFFCDD9E5),
+    tertiary = Color(0xFF986EE2), tertiaryContainer = Color(0xFF3D2A63), onTertiaryContainer = Color(0xFFE6D6FF),
+    background = Color(0xFF22272E), onBackground = Color(0xFFADBAC7),
+    surface = Color(0xFF22272E), onSurface = Color(0xFFADBAC7), onSurfaceVariant = Color(0xFF768390),
+    surfaceVariant = Color(0xFF2D333B),
+    surfaceContainerLowest = Color(0xFF1C2128), surfaceContainerLow = Color(0xFF282E36),
+    surfaceContainer = Color(0xFF2D333B), surfaceContainerHigh = Color(0xFF333A43), surfaceContainerHighest = Color(0xFF373E47),
+    outline = Color(0xFF545D68), outlineVariant = Color(0xFF444C56),
+    error = Color(0xFFE5534B),
+)
+
+private val GitHubContrastDark = darkColorScheme(
+    primary = Color(0xFF71B7FF), onPrimary = Color(0xFF0A0C10),
+    primaryContainer = Color(0xFF194FB1), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFB7BDC8), onSecondary = Color(0xFF0A0C10),
+    secondaryContainer = Color(0xFF272B33), onSecondaryContainer = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFCB9EFF), tertiaryContainer = Color(0xFF4F2A8F), onTertiaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF0A0C10), onBackground = Color(0xFFF0F3F6),
+    surface = Color(0xFF0A0C10), onSurface = Color(0xFFF0F3F6), onSurfaceVariant = Color(0xFFD1D7E0),
+    surfaceVariant = Color(0xFF272B33),
+    surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF151A21),
+    surfaceContainer = Color(0xFF1C2128), surfaceContainerHigh = Color(0xFF272B33), surfaceContainerHighest = Color(0xFF30363F),
+    outline = Color(0xFF9EA7B3), outlineVariant = Color(0xFF7A828E),
+    error = Color(0xFFFF6A69),
+)
+
+private val GitHubContrastLight = lightColorScheme(
+    primary = Color(0xFF0349B4), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDFF7FF), onPrimaryContainer = Color(0xFF021A4A),
+    secondary = Color(0xFF4B535D), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE7ECF0), onSecondaryContainer = Color(0xFF0E1116),
+    tertiary = Color(0xFF622CBC), tertiaryContainer = Color(0xFFFAF0FE), onTertiaryContainer = Color(0xFF2E1068),
+    background = Color.White, onBackground = Color(0xFF0E1116),
+    surface = Color.White, onSurface = Color(0xFF0E1116), onSurfaceVariant = Color(0xFF2F3540),
+    surfaceVariant = Color(0xFFE7ECF0),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF2F5F8),
+    surfaceContainer = Color(0xFFE7ECF0), surfaceContainerHigh = Color(0xFFDDE3E9), surfaceContainerHighest = Color(0xFFD3DAE1),
+    outline = Color(0xFF20252C), outlineVariant = Color(0xFF88929D),
+    error = Color(0xFFA0111F),
+)
+
 private val TentakoLight = lightColorScheme(
     primary = Color(0xFF4B3FBF), primaryContainer = Color(0xFFE3DFFF), onPrimaryContainer = Color(0xFF140067),
     secondary = Color(0xFF00696E), secondaryContainer = Color(0xFF9CF0F5), onSecondaryContainer = Color(0xFF002022),
@@ -109,6 +172,13 @@ fun paletteScheme(palette: Palette, dark: Boolean): ColorScheme {
         palette == Palette.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         palette == Palette.TENTAKO -> if (dark) TentakoDark else TentakoLight
+        palette == Palette.GITHUB_DIMMED -> if (dark) GitHubDimmed else GitHubLight
+        palette == Palette.GITHUB_CONTRAST -> if (dark) GitHubContrastDark else GitHubContrastLight
+        palette == Palette.GITHUB_COLORBLIND || palette == Palette.GITHUB_TRITANOPIA -> {
+            val base = if (dark) GitHubDark else GitHubLight
+            val st = stateColors(palette, dark)
+            base.copy(error = st.closed)
+        }
         else -> if (dark) GitHubDark else GitHubLight
     }
 }
@@ -182,7 +252,9 @@ fun TentakoTheme(settings: Settings, content: @Composable () -> Unit) {
             surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222),
         )
     }
-    val motion = when (effectiveMotion(settings.motion, systemAnimatorScale())) {
+    // "remove animations" in android also stops the swarm and other endless loops
+    val effective = effectiveMotion(settings.motion, systemAnimatorScale())
+    val motion = when (effective) {
         MotionLevel.FULL -> MotionScheme.expressive()
         MotionLevel.REDUCED -> MotionScheme.standard()
         MotionLevel.OFF -> NoMotion
@@ -192,8 +264,8 @@ fun TentakoTheme(settings: Settings, content: @Composable () -> Unit) {
     val haptics = if (settings.haptics) LocalHapticFeedback.current else NoHaptics
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = motion, shapes = shapesFor(settings.corners)) {
         CompositionLocalProvider(
-            LocalStateColors provides if (dark) DarkStates else LightStates,
-            LocalSettings provides settings,
+            LocalStateColors provides stateColors(settings.palette, dark),
+            LocalSettings provides if (effective == settings.motion) settings else settings.copy(motion = effective),
             LocalDensity provides scaled,
             LocalHapticFeedback provides haptics,
             content = content,

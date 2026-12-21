@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import androidx.compose.ui.draw.clip
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +47,13 @@ import io.github.professorengineergit.tentako.ui.timeText
 fun ProfileHeader(p: Profile, main: MainViewModel, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(p.login, p.avatarUrl, 72.dp, square = p.isOrganization)
+            // tap = big picture
+            Avatar(
+                p.login, p.avatarUrl, 72.dp,
+                Modifier.clip(if (p.isOrganization) androidx.compose.foundation.shape.RoundedCornerShape(18.dp) else androidx.compose.foundation.shape.CircleShape)
+                    .clickable { p.avatarUrl?.let { io.github.professorengineergit.tentako.ui.ImageViewer.show(it.substringBefore("?") + "?s=640", p.login) } },
+                square = p.isOrganization,
+            )
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                 Text(p.name ?: p.login, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 val second = listOfNotNull(p.login.takeIf { p.name != null }, p.pronouns).joinToString(" · ")

@@ -3,19 +3,9 @@ package io.github.professorengineergit.tentako.features.repos
 import io.github.professorengineergit.tentako.core.Hosts
 import java.net.URLDecoder
 
-/** makes READMEs work outside github.com: absolute links/images, `<picture>` by theme, layout HTML -> Markdown */
+/** makes READMEs work outside github.com: absolute links and images, html is left to RichMarkdown */
 object ReadmeLinks {
     private val fence = Regex("^\\s{0,3}(```|~~~)")
-    private val picture = Regex("<picture[^>]*>(.*?)</picture>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val source = Regex("<source\\s[^>]*>", RegexOption.IGNORE_CASE)
-    private val img = Regex("<img\\s[^>]*?/?>", RegexOption.IGNORE_CASE)
-    private val anchor = Regex("<a\\s[^>]*?href\\s*=\\s*\"([^\"]*)\"[^>]*>(.*?)</a>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val heading = Regex("<h([1-6])[^>]*>(.*?)</h\\1>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-    private val lineBreak = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
-    private val wrapper = Regex("</?(p|div|center|span|sup|sub|details|summary|kbd|picture|source)(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
-    private val bold = Regex("</?(b|strong)>", RegexOption.IGNORE_CASE)
-    private val italic = Regex("</?(em|i)>", RegexOption.IGNORE_CASE)
-    private val comment = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
     private val markdownLink = Regex("(!?)\\[((?:[^\\[\\]]|\\[[^\\]]*])*)]\\(\\s*<?([^)\\s>]*)>?(\\s+\"[^\"]*\")?\\s*\\)")
     private val reference = Regex("^(\\s{0,3}\\[[^\\]]+]:\\s*)(\\S+)(.*)$")
 
@@ -44,23 +34,19 @@ object ReadmeLinks {
         return out.toString()
     }
 
+    private val urlAttribute = Regex("(\\s(?:src|href|srcset)\\s*=\\s*)(\"([^\"]*)\"|'([^']*)')", RegexOption.IGNORE_CASE)
+
+    // html stays html: RichMarkdown knows details, sizes, centering, tables. only urls change here
     private fun rewriteProse(text: String, repo: String, ref: String, dir: String, dark: Boolean): String {
-        var s = comment.replace(text, "")
-        s = picture.replace(s) { match -> choosePicture(match.groupValues[1], dark) }
-        s = img.replace(s) { match ->
-            val src = attribute(match.value, "src") ?: return@replace ""
-            val alt = attribute(match.value, "alt").orEmpty().replace("[", "").replace("]", "")
-            "![$alt](${absolute(src, repo, ref, dir, image = true)})"
+        var s = urlAttribute.replace(text) { m ->
+            val raw = m.groupValues[3].ifEmpty { m.groupValues[4] }
+            val name = m.groupValues[1].trim().substringBefore('=').trim().lowercase()
+            val fixed = if (name == "srcset") raw.split(',').joinToString(", ") { part ->
+                val bits = part.trim().split(Regex("\\s+"), limit = 2)
+                absolute(bits[0], repo, ref, dir, image = true) + (bits.getOrNull(1)?.let { " $it" } ?: "")
+            } else absolute(raw.replace("&amp;", "&"), repo, ref, dir, image = name == "src")
+            m.groupValues[1] + "\"" + fixed.replace("\"", "%22") + "\""
         }
-        s = anchor.replace(s) { match ->
-            val inner = match.groupValues[2].trim().replace(Regex("\\s*\\n\\s*"), " ")
-            if (inner.isEmpty()) "" else "[$inner](${absolute(match.groupValues[1], repo, ref, dir, image = false)})"
-        }
-        s = heading.replace(s) { match -> "\n" + "#".repeat(match.groupValues[1].toInt()) + " " + match.groupValues[2].trim() + "\n" }
-        s = lineBreak.replace(s, "  \n")
-        s = wrapper.replace(s, "")
-        s = bold.replace(s, "**")
-        s = italic.replace(s, "_")
         s = links(s, repo, ref, dir)
         s = s.split('\n').joinToString("\n") { line ->
             reference.matchEntire(line)?.let { m -> m.groupValues[1] + absolute(m.groupValues[2], repo, ref, dir, image = false) + m.groupValues[3] } ?: line
@@ -75,24 +61,6 @@ object ReadmeLinks {
         val inner = match.groupValues[2].let { if ("](" in it) links(it, repo, ref, dir) else it }
         "$bang[$inner]($url${match.groupValues[4]})"
     }
-
-    private fun choosePicture(inner: String, dark: Boolean): String {
-        val fallback = img.find(inner)?.value
-        val wanted = if (dark) "dark" else "light"
-        val chosen = source.findAll(inner).map { it.value }.firstOrNull { tag ->
-            attribute(tag, "media")?.contains("prefers-color-scheme: $wanted", ignoreCase = true) == true ||
-                attribute(tag, "media")?.contains("prefers-color-scheme:$wanted", ignoreCase = true) == true
-        }
-        val src = chosen?.let { attribute(it, "srcset")?.substringBefore(' ')?.substringBefore(',') }
-        if (src == null) return fallback.orEmpty()
-        val alt = fallback?.let { attribute(it, "alt") }.orEmpty().replace("\"", "")
-        return "<img src=\"$src\" alt=\"$alt\">"
-    }
-
-    private fun attribute(tag: String, name: String): String? =
-        Regex("\\s$name\\s*=\\s*(\"([^\"]*)\"|'([^']*)')", RegexOption.IGNORE_CASE).find(tag)
-            ?.let { it.groupValues[2].ifEmpty { it.groupValues[3] } }
-            ?.replace("&amp;", "&")
 
     private val absoluteScheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
 

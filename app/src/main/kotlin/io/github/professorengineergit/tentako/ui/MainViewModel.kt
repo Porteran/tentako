@@ -30,7 +30,7 @@ sealed interface Route {
     @Serializable data object Work : Route
     @Serializable data object Settings : Route
     @Serializable data class SettingsPage(val page: String) : Route
-    @Serializable data class Thread(val repository: String, val number: Int, val title: String? = null) : Route
+    @Serializable data class Thread(val repository: String, val number: Int, val title: String? = null, val comment: Long? = null) : Route
     @Serializable data class Screen(val feature: String, val path: List<String> = emptyList()) : Route
     /** maintainer layout start */
     @Serializable data object Dashboard : Route
@@ -198,7 +198,7 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel() {
         }
         val target = if (graph.settings.value.linksInApp) GitHubLinks.route(url) else Destination.Web(url)
         when (target) {
-            is Destination.Thread -> navigate(Route.Thread(target.repository, target.number))
+            is Destination.Thread -> navigate(Route.Thread(target.repository, target.number, comment = target.comment))
             is Destination.Web -> featureRoute(url)?.let(::navigate) ?: run { webLink = target.url }
         }
     }

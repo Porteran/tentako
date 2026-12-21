@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.features.repos.chunk
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.ViewModel
@@ -24,6 +25,16 @@ object Prefetch {
         model(owner, RepoModels.repoKey(repo)) { RepoModels.repo(repo) }
         model(owner, RepoModels.countsKey(repo)) { RepoModels.counts(repo) }
         model(owner, RepoModels.readmeKey(repo)) { RepoModels.readme(repo) }
+    }
+
+    /** one level below a repo: the code root and open pull requests */
+    fun repoDepth(owner: ViewModelStoreOwner, repo: String, branch: String) {
+        model(owner, "repos:contents:$repo:$branch:") {
+            io.github.professorengineergit.tentako.features.repos.LoadModel { io.github.professorengineergit.tentako.features.repos.ReposSource.contents(repo, branch, "", it) }
+        }
+        model(owner, "repos:pulls:$repo:open:created") {
+            io.github.professorengineergit.tentako.features.repos.PagedModel { p, r -> io.github.professorengineergit.tentako.features.repos.ReposSource.pulls(repo, "open", "created", p, r).chunk() }
+        }
     }
 
     fun issues(owner: ViewModelStoreOwner, repo: String) {

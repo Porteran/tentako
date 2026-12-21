@@ -75,7 +75,12 @@ data class PageState<T>(
 )
 
 // loads pages only as far as scrolled
-class Pager<T>(private val parse: (String) -> List<T>, private val demo: (String) -> List<T>) : ViewModel() {
+class Pager<T>(
+    private val parse: (String) -> List<T>,
+    private val demo: (String) -> List<T>,
+    /** loads a whole list for paths the api can't page, null for normal paths */
+    private val whole: suspend (path: String, refresh: Boolean) -> List<T>? = { _, _ -> null },
+) : ViewModel() {
     private val current = MutableStateFlow(PageState<T>())
     val state: StateFlow<PageState<T>> = current.asStateFlow()
     private var path: String? = null
@@ -107,6 +112,10 @@ class Pager<T>(private val parse: (String) -> List<T>, private val demo: (String
                     current.value = PageState(demo(path), 1, true, fetchedAt = System.currentTimeMillis())
                     return@launch
                 }
+                whole(path, refresh)?.let { all ->
+                    current.value = PageState(all, 1, true, fetchedAt = System.currentTimeMillis())
+                    return@launch
+                }
                 val loaded = PeopleApi.page(path, page, refresh, parse)
                 current.update {
                     PageState(
@@ -125,8 +134,10 @@ class Pager<T>(private val parse: (String) -> List<T>, private val demo: (String
 }
 
 @Composable
-fun <T> rememberPager(key: String, parse: (String) -> List<T>, demo: (String) -> List<T>): Pager<T> =
-    viewModel(key = "people:pager:$key") { Pager(parse, demo) }
+fun <T> rememberPager(
+    key: String, parse: (String) -> List<T>, demo: (String) -> List<T>,
+    whole: suspend (String, Boolean) -> List<T>? = { _, _ -> null },
+): Pager<T> = viewModel(key = "people:pager:$key") { Pager(parse, demo, whole) }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -209,7 +220,7 @@ fun RepoListScreen(kind: RepoList, owner: String?, main: MainViewModel) {
     var forks by rememberSaveable { mutableStateOf(true) }
     var archived by rememberSaveable { mutableStateOf(true) }
     var sortMenu by remember { mutableStateOf(false) }
-    val pager = rememberPager("${kind.name}:${who ?: "@me"}", PeopleParse::repos) { if (kind == RepoList.STARRED) PeopleDemo.starred else PeopleDemo.repos(who) }
+    val pager = rememberPager("${kind.name}:${who ?: "@me"}", PeopleParse::repos, demo = { if (kind == RepoList.STARRED) PeopleDemo.starred else PeopleDemo.repos(who) })
     val path = when (kind) {
         RepoList.REPOS -> PeopleApi.reposPath(who, affiliation.query, sort.query)
         RepoList.STARRED -> PeopleApi.starredPath(who)
@@ -277,9 +288,9 @@ enum class AccountList { FOLLOWERS, FOLLOWING, ORGS, MEMBERS }
 @Composable
 fun AccountListScreen(kind: AccountList, owner: String?, main: MainViewModel) {
     val who = owner?.takeIf { it != PeopleDemo.ME || !PeopleApi.demo }
-    val pager = rememberPager("${kind.name}:${who ?: "@me"}", PeopleParse::accounts) {
+    val pager = rememberPager("${kind.name}:${who ?: "@me"}", PeopleParse::accounts, demo = {
         if (kind == AccountList.ORGS) PeopleDemo.orgs else PeopleDemo.people
-    }
+    })
     val path = when (kind) {
         AccountList.FOLLOWERS -> PeopleApi.followersPath(who)
         AccountList.FOLLOWING -> PeopleApi.followingPath(who)

@@ -8,7 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class Palette { WALLPAPER, GITHUB, TENTAKO }
+enum class Palette {
+    WALLPAPER, GITHUB, TENTAKO,
+    /** github's other themes. dimmed is dark only, light falls back to the default */
+    GITHUB_DIMMED, GITHUB_CONTRAST, GITHUB_COLORBLIND, GITHUB_TRITANOPIA,
+}
 enum class DateStyle { RELATIVE, EXACT, BOTH }
 enum class RowDensity { COMFORTABLE, COMPACT }
 enum class Grouping { NEEDS_YOU, REPOSITORY, NONE }

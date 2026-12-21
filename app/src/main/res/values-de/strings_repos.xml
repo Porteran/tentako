@@ -404,4 +404,22 @@
     <string name="repos_file_in_folder">Legt %1$s mit %2$s darin an</string>
     <string name="repos_file_needs_name">Nach dem letzten / fehlt ein Dateiname. Git speichert keine leeren Ordner</string>
     <string name="repos_file_bad_part">Dieser Pfad ist nicht erlaubt</string>
+    <string name="repos_object_format">Objektformat</string>
+    <string name="repos_sha1">SHA-1</string>
+    <string name="repos_sha1_text">Funktioniert mit jedem Git-Werkzeug. Die übliche Wahl.</string>
+    <string name="repos_sha256">SHA-256 (Vorschau)</string>
+    <string name="repos_sha256_text">Stärkere Hashes, aber manche Werkzeuge können es noch nicht. Lässt sich später nicht ändern.</string>
+    <plurals name="repos_behind">
+        <item quantity="one">%1$d Commit hinter %2$s</item>
+        <item quantity="other">%1$d Commits hinter %2$s</item>
+    </plurals>
+    <string name="repos_sync_fork">Fork synchronisieren</string>
+    <string name="repos_syncing">Synchronisiere …</string>
+    <string name="repos_synced">Auf dem Stand von %1$s</string>
+    <string name="repos_sync_failed">Synchronisieren fehlgeschlagen: %1$s</string>
+    <string name="repos_up_to_date">Auf dem Stand von %1$s</string>
+    <string name="repos_copy_path">Pfad kopieren</string>
+    <string name="repos_download_file">Datei herunterladen</string>
+    <string name="repos_set_section_bar">Bereiche als Leiste</string>
+    <string name="repos_set_section_bar_summary">Code, Issues, Pull Requests und der Rest in einer wischbaren Leiste oben im Repo, wie auf github.com</string>
 </resources>

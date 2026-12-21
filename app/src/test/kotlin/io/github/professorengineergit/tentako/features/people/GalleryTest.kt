@@ -50,9 +50,9 @@ class GalleryTest {
     @Test
     fun tableOfTextBecomesMarkdownTable() {
         val md = "<table>\n<tr><th>Tool</th><th>Use</th></tr>\n<tr><td><b>Kotlin</b></td><td>Apps</td></tr>\n</table>"
-        val text = RichMarkdown.parse(md).filterIsInstance<MdBlock.Text>().joinToString { it.markdown }
-        assertTrue(text, text.contains("| Tool | Use |"))
-        assertTrue(text, text.contains("| Kotlin | Apps |"))
+        val table = RichMarkdown.parse(md).filterIsInstance<MdBlock.Table>().single()
+        assertEquals(listOf("Tool", "Use"), table.header)
+        assertEquals(listOf("**Kotlin**", "Apps"), table.rows.single())
     }
 
     @Test

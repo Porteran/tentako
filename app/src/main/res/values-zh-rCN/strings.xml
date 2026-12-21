@@ -310,4 +310,22 @@
     <string name="update_check">立即检查</string>
     <string name="update_checking">正在检查…</string>
     <string name="update_none">已是最新版本</string>
+    <string name="open_profile">打开 %1$s 的个人资料</string>
+    <string name="issues_show_hidden">显示评论</string>
+    <string name="issues_hide_again">隐藏评论</string>
+    <string name="issues_locked_notice">此对话已锁定，只有拥有写入权限的人可以评论。</string>
+    <string name="role_owner">所有者</string>
+    <string name="role_member">成员</string>
+    <string name="role_collaborator">协作者</string>
+    <string name="role_contributor">贡献者</string>
+    <string name="role_author">作者</string>
+    <string name="comment_edited">已编辑</string>
+    <string name="close_pull_request">关闭拉取请求</string>
+    <string name="discard">放弃</string>
+    <string name="md_copy_code">复制代码</string>
+    <string name="md_code_copied">代码已复制</string>
+    <string name="palette_github_dimmed">GitHub 柔和</string>
+    <string name="palette_github_contrast">GitHub 高对比度</string>
+    <string name="palette_github_colorblind">GitHub 色盲</string>
+    <string name="palette_github_tritanopia">GitHub 蓝色盲</string>
 </resources>
