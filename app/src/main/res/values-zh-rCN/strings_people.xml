@@ -234,4 +234,5 @@
     </plurals>
     <string name="people_snack_comment_deleted">已删除评论</string>
     <string name="feed_source_repos">你的仓库</string>
+    <string name="people_file_locked">文件太大，无法在此编辑。内容保持不变，只能修改文件名。</string>
 </resources>
