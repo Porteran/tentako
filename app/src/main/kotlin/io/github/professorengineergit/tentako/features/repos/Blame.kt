@@ -1,5 +1,8 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import androidx.compose.foundation.lazy.LazyListState
+import io.github.professorengineergit.tentako.ui.underBars
+import androidx.compose.foundation.layout.PaddingValues
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import io.github.professorengineergit.tentako.ui.CodeFont
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,10 +105,16 @@ object BlameSource {
     @Serializable private data class Response(val data: Data? = null)
 }
 
+/** which block holds the [line] */
+internal fun blockOf(ranges: List<BlameRange>, line: Int): Int = ranges.indexOfLast { it.start <= line }.coerceAtLeast(0)
+
 /** age bar on the left: warm = recent, cool = old, like github.com */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BlameView(repo: String, ref: String, path: String, lines: List<String>, main: MainViewModel, onDismiss: () -> Unit) {
+fun BlameView(repo: String, ref: String, path: String, lines: List<String>, list: LazyListState,
+    /** line to begin with, 0 = where [list] is. [onPlaced] once it is there */
+    from: Int, onPlaced: () -> Unit, main: MainViewModel, onDismiss: () -> Unit,
+) {
     var ranges by remember { mutableStateOf<List<BlameRange>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
@@ -143,9 +152,14 @@ fun BlameView(repo: String, ref: String, path: String, lines: List<String>, main
                     val blocks = remember(loaded, lines) {
                         loaded.filter { it.start <= lines.size }.map { r -> r to lines.subList(r.start - 1, minOf(r.end, lines.size)) }
                     }
-                    LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                    LaunchedEffect(blocks) {
+                        if (from <= 0) return@LaunchedEffect
+                        list.scrollToItem(blockOf(blocks.map { it.first }, from))
+                        onPlaced()
+                    }
+                    LazyColumn(Modifier.fillMaxSize().underBars(padding), list, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp)) {
                         items(blocks, key = { it.first.start }) { (range, code) ->
-                            BlameBlock(range, code, scroll) { main.openLink("${Hosts.web}/$repo/commit/${range.sha}"); onDismiss() }
+                            BlameBlock(range, code, scroll) { main.openLink("${Hosts.web}/$repo/commit/${range.sha}") }
                         }
                     }
                 }
@@ -180,10 +194,10 @@ private fun BlameBlock(range: BlameRange, code: List<String>, scroll: androidx.c
                 code.forEachIndexed { i, line ->
                     Row {
                         Text(
-                            (range.start + i).toString().padStart(4), fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                            (range.start + i).toString().padStart(4), fontFamily = CodeFont, fontSize = 12.sp,
                             color = colors.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.width(40.dp),
                         )
-                        Text(line.ifEmpty { " " }, fontFamily = FontFamily.Monospace, fontSize = 12.sp, softWrap = false)
+                        Text(line.ifEmpty { " " }, fontFamily = CodeFont, fontSize = 12.sp, softWrap = false)
                     }
                 }
             }

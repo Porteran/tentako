@@ -3,7 +3,7 @@ package io.github.professorengineergit.tentako.core
 enum class SubjectKind { ISSUE, PULL_REQUEST, DISCUSSION, RELEASE, COMMIT, CHECK_SUITE, OTHER }
 
 enum class Reason {
-    REVIEW_REQUESTED, MENTION, ASSIGN, AUTHOR, CI, SUBSCRIBED, OTHER;
+    REVIEW_REQUESTED, MENTION, ASSIGN, AUTHOR, COMMENT, CI, SUBSCRIBED, OTHER;
 
     /** usually waiting on the user */
     val needsYou: Boolean get() = this == REVIEW_REQUESTED || this == MENTION || this == ASSIGN
@@ -27,7 +27,10 @@ data class Notification(
     val latestCommentUrl: String? = null,
     /** combined inbox: the other account it belongs to; null = active */
     val account: String? = null,
-)
+) {
+    /** the newest comment in an issue or pull request, where there is one to jump to */
+    val commentId: Long? get() = latestCommentUrl?.takeIf { "/issues/comments/" in it }?.substringAfterLast('/')?.toLongOrNull()
+}
 
 /** for system notifications */
 data class CommentPreview(val author: String, val body: String)
@@ -44,7 +47,14 @@ data class Comment(
     /** OWNER, MEMBER, COLLABORATOR, CONTRIBUTOR, NONE... */
     val association: String = "NONE",
     val url: String = "",
-)
+    /** as written, where [body] has other picture addresses */
+    val raw: String? = null,
+) {
+    val written get() = raw ?: body
+}
+
+/** very long threads come without their middle: [count] comments are missing behind the one with the id [after] */
+data class LeftOut(val after: Long, val count: Int)
 
 data class Thread(
     val repository: String,
@@ -60,7 +70,11 @@ data class Thread(
     val webUrl: String,
     val locked: Boolean = false,
     val authorAssociation: String = "NONE",
-)
+    val raw: String? = null,
+    val leftOut: LeftOut? = null,
+) {
+    val written get() = raw ?: body
+}
 
 data class WorkItem(
     val repository: String,

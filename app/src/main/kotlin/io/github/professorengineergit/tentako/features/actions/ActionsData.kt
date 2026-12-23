@@ -1,5 +1,10 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import io.github.professorengineergit.tentako.core.RunState
+import io.github.professorengineergit.tentako.core.SavedOnly
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
 import io.github.professorengineergit.tentako.core.ActionsApi
 import io.github.professorengineergit.tentako.core.ActionsJson
 import io.github.professorengineergit.tentako.core.Annotation
@@ -7,6 +12,7 @@ import io.github.professorengineergit.tentako.core.Artifact
 import io.github.professorengineergit.tentako.core.Branch
 import io.github.professorengineergit.tentako.core.GitHubApi
 import io.github.professorengineergit.tentako.core.GitHubLinks
+import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.Http
 import io.github.professorengineergit.tentako.core.Job
 import io.github.professorengineergit.tentako.core.JobLog
@@ -16,8 +22,10 @@ import io.github.professorengineergit.tentako.core.Workflow
 import io.github.professorengineergit.tentako.core.WorkflowRun
 import io.github.professorengineergit.tentako.data.AppGraph
 import java.io.File
+import java.io.IOException
 import java.net.URLEncoder
 import java.security.MessageDigest
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,7 +50,13 @@ object ActionsData {
         if (demo) return "you"
         val token = AppGraph.session.token
         me?.takeIf { it.first == token }?.let { return it.second }
-        return runCatching { api.viewer() }.getOrNull()?.also { me = token to it }
+        return try {
+            api.viewer().also { me = token to it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     suspend fun workflows(repo: String, refresh: Boolean): Loaded<List<Workflow>> {
@@ -72,6 +86,44 @@ object ActionsData {
         return api.read("$base?${filter.query(page, PER_PAGE)}", refresh) { RunsPage(ActionsJson.runs(it, repo), ActionsJson.runsTotal(it)) }
     }
 
+    /** GitHub names no run in its notifications, only the workflow, the branch, how it ended and when. [about]: those, as in the link */
+    suspend fun ended(repo: String, about: List<String>, refresh: Boolean): Loaded<Long?> {
+        val at = about.getOrNull(2)?.toLongOrNull() ?: 0
+        val filter = RunFilter.parse(about[0], null)
+        var page = runs(repo, filter, 1, refresh)
+        // from before it ended: an older run would look like the right one
+        if (page.fetchedAt < at) {
+            currentCoroutineContext()[SavedOnly]?.let { throw it.miss() }
+            page = runs(repo, filter, 1, true)
+        }
+        return Loaded(endedRun(page.value.runs, about[1], at, about.getOrNull(3)), page.fetchedAt, page.stale)
+    }
+
+    internal fun endedRun(runs: List<WorkflowRun>, workflow: String, at: Long, outcome: String?): Long? {
+        val mine = runs.filter { it.name == workflow && it.createdAt <= at }
+        val ended = mine.filter { !it.state.isActive && it.updatedAt <= at + 60_000 && ended(it.state, outcome) }.maxByOrNull { it.updatedAt }
+        if (ended != null && at - ended.updatedAt < 10 * 60_000) return ended.id
+        // nothing ended around then: it was run again since, that moves its time
+        return (mine.filter { it.updatedAt > at }.maxByOrNull { it.createdAt } ?: ended)?.id
+    }
+
+    private fun ended(state: RunState, outcome: String?) = when (outcome) {
+        "failed" -> state.isFailure
+        "succeeded" -> state == RunState.SUCCESS
+        "cancelled" -> state == RunState.CANCELLED
+        else -> true
+    }
+
+    /** what the run's page shows first. [all]: also the log somebody opens next */
+    suspend fun warm(repo: String, id: Long, all: Boolean) = coroutineScope {
+        launch { run(repo, id, null, false).let { artifacts(repo, it.value, false) } }
+        val failed = jobs(repo, id, null, false).value.firstOrNull { it.state.isFailure } ?: return@coroutineScope
+        annotations(repo, failed, false)
+        if (!all) return@coroutineScope
+        job(repo, failed.id, false)
+        log(repo, failed, false)
+    }
+
     suspend fun run(repo: String, id: Long, attempt: Int?, refresh: Boolean): Loaded<WorkflowRun> {
         check(repo)
         if (demo) return demo(ActionsDemo.runs(repo).firstOrNull { it.id == id } ?: ActionsDemo.runs(repo).first().copy(id = id))
@@ -79,10 +131,13 @@ object ActionsData {
         return api.read(path, refresh) { ActionsJson.run(it, repo) }
     }
 
-    suspend fun jobs(repo: String, run: WorkflowRun, attempt: Int?, refresh: Boolean): Loaded<List<Job>> {
-        if (demo) return demo(ActionsDemo.jobs(repo, run))
-        val path = if (attempt != null) "/repos/$repo/actions/runs/${run.id}/attempts/$attempt/jobs?per_page=100"
-        else "/repos/$repo/actions/runs/${run.id}/jobs?per_page=100"
+    suspend fun jobs(repo: String, run: WorkflowRun, attempt: Int?, refresh: Boolean) = jobs(repo, run.id, attempt, refresh)
+
+    suspend fun jobs(repo: String, runId: Long, attempt: Int?, refresh: Boolean): Loaded<List<Job>> {
+        check(repo)
+        if (demo) return demo(ActionsDemo.jobs(repo, run(repo, runId, attempt, false).value))
+        val path = if (attempt != null) "/repos/$repo/actions/runs/$runId/attempts/$attempt/jobs?per_page=100"
+        else "/repos/$repo/actions/runs/$runId/jobs?per_page=100"
         return api.readAll(path, refresh, maxPages = 3) { ActionsJson.jobs(it) }
     }
 
@@ -103,7 +158,7 @@ object ActionsData {
 
     suspend fun artifacts(repo: String, run: WorkflowRun, refresh: Boolean): List<Artifact> {
         if (demo) return ActionsDemo.artifacts(run)
-        return api.read("/repos/$repo/actions/runs/${run.id}/artifacts?per_page=50", refresh) { ActionsJson.artifacts(it) }.value
+        return api.readAll("/repos/$repo/actions/runs/${run.id}/artifacts?per_page=100", refresh, maxPages = 3) { ActionsJson.artifacts(it) }.value
     }
 
     suspend fun pendingDeployments(repo: String, run: WorkflowRun, refresh: Boolean): List<PendingDeployment> {
@@ -134,27 +189,55 @@ object ActionsData {
         if (demo) return JobLog(ActionsDemo.log(job), false, null)
         val maxBytes = ActionsSettingsStore.value.maxLogMegabytes * 1024L * 1024L
         val file = logFile(repo, job.id)
-        val cutMarker = File(file.path + ".cut")
-        if (!refresh && file.isFile) {
-            return withContext(Dispatchers.IO) { JobLog(file.readText(), cutMarker.isFile, null) }
+        if (!refresh) {
+            withContext(Dispatchers.IO) { savedLog(file, maxBytes) }?.let { return it }
         }
         val log = logs.jobLog(repo, job.id, maxBytes)
         if (!job.state.isActive) {
             withContext(Dispatchers.IO) {
-                runCatching {
-                    file.parentFile?.mkdirs()
-                    file.writeText(log.text)
-                    if (log.truncated) cutMarker.writeText("") else cutMarker.delete()
-                    pruneLogs(file.parentFile)
-                }
+                runCatching { saveLog(file, log, maxBytes) }
+                pruneLogs(file.parentFile)
             }
         }
         return log
     }
 
+    private fun cutMarker(file: File) = File(file.path + ".cut")
+
+    /** null when there is none, or when a higher limit would show more */
+    internal fun savedLog(file: File, maxBytes: Long): JobLog? {
+        if (!file.isFile) return null
+        val marker = cutMarker(file)
+        val cutAt = if (marker.isFile) runCatching { marker.readText().trim().toLong() }.getOrDefault(0L) else null
+        if (cutAt != null && cutAt < maxBytes) return null
+        return runCatching { JobLog(file.readText(), cutAt != null, null) }.getOrNull()
+    }
+
+    /** renamed once complete, half a log would look like all of it */
+    internal fun saveLog(file: File, log: JobLog, maxBytes: Long) {
+        file.parentFile?.mkdirs()
+        val part = File(file.path + ".part")
+        try {
+            part.writeText(log.text)
+            file.delete()
+            if (log.truncated) cutMarker(file).writeText(maxBytes.toString()) else cutMarker(file).delete()
+            if (!part.renameTo(file)) throw IOException("could not save the log")
+        } finally {
+            part.delete()
+        }
+    }
+
+    /** private code can be in there, so gone with the account */
+    fun clearLogs() {
+        me = null
+        logDir().deleteRecursively()
+    }
+
+    private fun logDir() = File(AppGraph.context.cacheDir, "actions-logs")
+
     private fun logFile(repo: String, jobId: Long): File {
-        val hash = MessageDigest.getInstance("SHA-256").digest(repo.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
-        return File(File(AppGraph.context.cacheDir, "actions-logs"), "$hash-$jobId.log")
+        val hash = MessageDigest.getInstance("SHA-256").digest("${Hosts.web}/$repo".toByteArray()).take(8).joinToString("") { "%02x".format(it) }
+        return File(logDir(), "$hash-$jobId.log")
     }
 
     /** newest only */

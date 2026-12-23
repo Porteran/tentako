@@ -1,5 +1,11 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.core.GitHubApi
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.professorengineergit.tentako.ui.rememberFeel
+import io.github.professorengineergit.tentako.ui.Moments
+import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
+import io.github.professorengineergit.tentako.ui.underBars
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
-import io.github.professorengineergit.tentako.ui.particleBurst
 import io.github.professorengineergit.tentako.core.GitHubLinks
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
@@ -59,6 +65,7 @@ import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -90,23 +97,40 @@ object RepoNames {
     }.toString()
 }
 
+/** what was filled in, for when somebody leaves halfway */
+@kotlinx.serialization.Serializable
+internal data class RepoDraft(
+    val name: String = "", val description: String = "", val owner: String = "", val visibility: String = "public", val template: String = "",
+    val readme: Boolean = true, val gitignore: String? = null, val license: String? = null, val sha256: Boolean = false,
+) {
+    fun saved(): String = if (name.isBlank() && description.isBlank()) "" else GitHubApi.decoder.encodeToString(serializer(), this)
+
+    companion object {
+        fun of(text: String): RepoDraft = runCatching { GitHubApi.decoder.decodeFromString(serializer(), text) }
+            // versions before kept only name and description
+            .getOrElse { RepoDraft(text.substringBefore('\n'), text.substringAfter('\n', "")) }
+    }
+}
+
 private enum class Availability { UNKNOWN, CHECKING, FREE, TAKEN }
 
 @Composable
 fun CreateRepoScreen(preset: String?, main: MainViewModel) {
-    val draft = remember { AppGraph.drafts.get(DRAFT) }
-    var owner by rememberSaveable { mutableStateOf(preset.orEmpty()) }
-    var name by rememberSaveable { mutableStateOf(draft.substringBefore('\n')) }
-    var description by rememberSaveable { mutableStateOf(draft.substringAfter('\n', "")) }
-    var visibility by rememberSaveable { mutableStateOf("public") }
-    var template by rememberSaveable { mutableStateOf("") }
-    var readme by rememberSaveable { mutableStateOf(true) }
-    var gitignore by rememberSaveable { mutableStateOf<String?>(null) }
-    var license by rememberSaveable { mutableStateOf<String?>(null) }
-    var sha256 by rememberSaveable { mutableStateOf(false) }
+    val draft = remember { RepoDraft.of(AppGraph.drafts.get(DRAFT)) }
+    var owner by rememberSaveable { mutableStateOf(preset ?: draft.owner) }
+    var name by rememberSaveable { mutableStateOf(draft.name) }
+    var description by rememberSaveable { mutableStateOf(draft.description) }
+    var visibility by rememberSaveable { mutableStateOf(draft.visibility) }
+    var template by rememberSaveable { mutableStateOf(draft.template) }
+    var readme by rememberSaveable { mutableStateOf(draft.readme) }
+    var gitignore by rememberSaveable { mutableStateOf(draft.gitignore) }
+    var license by rememberSaveable { mutableStateOf(draft.license) }
+    var sha256 by rememberSaveable { mutableStateOf(draft.sha256) }
     var availability by remember { mutableStateOf(Availability.UNKNOWN) }
     var sending by rememberSaveable { mutableStateOf<String?>(null) }
     var created by rememberSaveable { mutableStateOf<String?>(null) }
+    val feel = rememberFeel()
+    val scope = rememberCoroutineScope()
     var born by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
     val viewer: LoadModel<String?> = viewModel(key = "repos:viewer") { LoadModel { Loaded(ReposSource.viewer(), System.currentTimeMillis(), null) } }
@@ -127,7 +151,9 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
     // internal only exists for organisations and without a template
     if (visibility == "internal" && (!isOrg || templateRepo != null)) visibility = "private"
 
-    LaunchedEffect(name, description) { AppGraph.drafts.put(DRAFT, if (name.isBlank() && description.isBlank()) "" else "$name\n$description") }
+    // all of it: a name that comes back with "public" when it was private would be worse than none
+    val unsaved = RepoDraft(name, description, owner.takeIf { it != me }.orEmpty(), visibility, template, readme, gitignore, license, sha256)
+    LaunchedEffect(unsaved) { AppGraph.drafts.put(DRAFT, unsaved.saved()) }
     LaunchedEffect(owner, finalName) {
         availability = Availability.UNKNOWN
         if (!valid) return@LaunchedEffect
@@ -137,23 +163,34 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
     }
     val pending by AppGraph.outbox.state.collectAsStateWithLifecycle()
     val failed: Outbox.Pending? = pending.firstOrNull { it.id == sending && it.error != null }
-    LaunchedEffect(sending, pending) {
+    // true while somebody looks, else a message has to say how it went
+    val watching = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    DisposableEffect(Unit) { onDispose { watching.set(false) } }
+    LaunchedEffect(sending) {
         val id = sending ?: return@LaunchedEffect
-        if (pending.none { it.id == id }) {
-            AppGraph.drafts.put(DRAFT, "")
-            val repo = created ?: run { sending = null; return@LaunchedEffect }
-            born++
-            kotlinx.coroutines.delay(750)
+        val repo = created
+        if (!ReposEdits.delivered(id) || repo == null) {
             sending = null
-            Snacks.show(Snack(R.string.repos_created, listOf(repo)))
-            main.back()
-            main.repos(RepoPaths.repo(repo))
+            return@LaunchedEffect
         }
+        born++
+        feel.play(Moments.born)
+        delay(io.github.professorengineergit.tentako.ui.BIRTH_MS)
+        sending = null
+        Snacks.show(Snack(R.string.repos_created, listOf(repo)))
+        main.back()
+        main.repos(RepoPaths.repo(repo))
     }
 
     fun create() {
         if (AppGraph.session.demo) {
-            Snacks.show(Snack(R.string.repos_demo_not_sent))
+            if (born == 0) scope.launch {
+                born++
+                feel.play(Moments.born)
+                delay(io.github.professorengineergit.tentako.ui.BIRTH_MS)
+                main.back()
+                Snacks.show(Snack(R.string.repos_demo_not_sent))
+            }
             return
         }
         val body = RepoNames.createBody(owner, finalName, description, visibility, templateRepo != null, readme, gitignore, license, sha256 && templateRepo == null)
@@ -162,18 +199,30 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
             isOrg -> "/orgs/$owner/repos"
             else -> "/user/repos"
         }
-        created = "$owner/$finalName"
-        sending = AppGraph.outbox.add(Outbox.Kind.REQUEST, 0, method = "POST", path = path, body = body, idempotent = false, tag = "repos:create:$owner/$finalName").id
+        val repo = "$owner/$finalName"
+        val typed = AppGraph.drafts.get(DRAFT)
+        created = repo
+        val id = AppGraph.outbox.add(Outbox.Kind.REQUEST, 0, method = "POST", path = path, body = body, idempotent = false, tag = "repos:create:$repo").id
+        sending = id
+        AppGraph.scope.launch {
+            if (!ReposEdits.delivered(id)) return@launch
+            if (AppGraph.drafts.get(DRAFT).let { it == typed || it.isEmpty() }) AppGraph.drafts.put(DRAFT, "")
+            if (!watching.get()) Snacks.show(Snack(R.string.repos_created, listOf(repo), action = R.string.repos_open_created) { main.repos(RepoPaths.repo(repo)) })
+        }
     }
 
+    Box(Modifier.fillMaxSize()) {
     ScreenScaffold(stringResource(R.string.repos_new_repo), main) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxSize().underBars(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp).padding(bottom = LocalCoveredEnd.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (failed != null) {
                     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, shape = MaterialTheme.shapes.medium) {
                         Column(Modifier.padding(12.dp)) {
                             Text(stringResource(R.string.pending_failed, failed.error.orEmpty()))
-                            TextButton(onClick = { AppGraph.outbox.cancel(failed.id); sending = null }) { Text(stringResource(R.string.repos_discard)) }
+                            Row {
+                                TextButton(onClick = { AppGraph.outbox.retry(failed.id) }) { Text(stringResource(R.string.retry)) }
+                                TextButton(onClick = { AppGraph.outbox.cancel(failed.id); sending = null }) { Text(stringResource(R.string.repos_discard)) }
+                            }
                         }
                     }
                 }
@@ -260,7 +309,7 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
                 Button(
                     onClick = ::create,
                     enabled = valid && templateValid && sending == null && availability != Availability.TAKEN && availability != Availability.CHECKING,
-                    modifier = Modifier.align(Alignment.End).particleBurst(born, symbol = io.github.professorengineergit.tentako.ui.Symbols.LOGO),
+                    modifier = Modifier.align(Alignment.End),
                 ) {
                     // the mark streams while github builds it
                     if (sending != null && failed == null) {
@@ -272,9 +321,13 @@ fun CreateRepoScreen(preset: String?, main: MainViewModel) {
             }
         }
     }
+    if (born > 0) io.github.professorengineergit.tentako.ui.BirthScene("$owner/$finalName", Modifier.matchParentSize())
+    }
 }
 
 private const val DRAFT = "repos:create-repo"
+
+/** until the mark has gathered on the button and was seen */
 
 @Composable
 private fun Label(@StringRes text: Int) {

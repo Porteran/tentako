@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.core.CheckState
 import io.github.professorengineergit.tentako.core.Hosts
 /** demo mode, never talks to GitHub */
 object PullsDemo {
@@ -23,6 +24,7 @@ object PullsDemo {
     fun repo(repository: String) = RepoInfo(
         repository, allowMerge = true, allowSquash = true, allowRebase = false, allowAutoMerge = true,
         deleteBranchOnMerge = false, canPush = true, defaultBranch = "main",
+        parent = "example/ink".takeIf { repository.startsWith("you/") }, parentBranch = "main",
     )
 
     fun reviews() = listOf(
@@ -104,7 +106,7 @@ object PullsDemo {
         +import ink.svg.SvgImages
          import com.mikepenz.markdown.m3.Markdown
 
-         /** GitHub-flavoured Markdown. */
+         /** GitHub-flavored Markdown. */
          @Composable
         @@ -18,10 +19,15 @@ fun MarkdownText(markdown: String) {
              val type = MaterialTheme.typography
@@ -165,7 +167,7 @@ object PullsDemo {
 
     private val README_PATCH = """
         @@ -3,9 +3,9 @@
-         Ink renders GitHub-flavoured markdown.
+         Ink renders GitHub-flavored markdown.
 
          ## Features
         -- Tables

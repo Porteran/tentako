@@ -43,16 +43,25 @@ internal object DiffResume {
 
     data class Spot(val path: String, val row: Int, val offset: Int)
 
-    fun get(key: String): Spot? = prefs.getString(key, null)?.split('\u0000')?.takeIf { it.size == 3 }?.let {
-        Spot(it[0], it[1].toIntOrNull() ?: 0, it[2].toIntOrNull() ?: 0)
-    }
+    private fun own(key: String) = "${PullsStore.account}|$key"
+
+    fun get(key: String): Spot? = prefs.getString(own(key), null)?.let(::read)
 
     fun put(key: String, spot: Spot?) = prefs.edit {
-        if (spot == null) remove(key) else putString(key, listOf(spot.path, spot.row, spot.offset).joinToString("\u0000"))
-        // keep it small: the last 200 pull requests
-        val all = prefs.all.keys
-        if (all.size > 200) all.take(all.size - 200).forEach(::remove)
+        if (spot == null) remove(own(key)) else putString(own(key), write(spot, System.currentTimeMillis()))
+        tooOld(prefs.all, 200).forEach(::remove)
     }
+
+    /** the names of private repositories are in the keys */
+    fun forget(account: String) = prefs.edit { prefs.all.keys.filter { '|' !in it || it.substringBefore('|') == account }.forEach(::remove) }
+
+    fun write(spot: Spot, at: Long): String = listOf(spot.path, spot.row, spot.offset, at).joinToString("\u0000")
+
+    fun read(saved: String): Spot? = saved.split('\u0000').takeIf { it.size == 4 }?.let { Spot(it[0], it[1].toIntOrNull() ?: 0, it[2].toIntOrNull() ?: 0) }
+
+    /** all but the [keep] latest */
+    fun tooOld(all: Map<String, *>, keep: Int): List<String> = all.entries
+        .sortedByDescending { (it.value as? String)?.substringAfterLast('\u0000')?.toLongOrNull() ?: 0 }.drop(keep).map { it.key }
 }
 
 /**
@@ -60,48 +69,52 @@ internal object DiffResume {
  * the spot while you scroll.
  */
 @Composable
-internal fun BoxScope.ResumeDiff(key: String?, pane: DiffPaneState, views: List<FileView>) {
-    if (key == null || views.isEmpty()) return
+internal fun BoxScope.ResumeDiff(key: String?, pane: DiffPaneState, quiet: Boolean = false) {
+    if (key == null) return
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    var resumedAt by remember(key) { mutableStateOf<String?>(null) }
     var restored by remember(key) { mutableStateOf(false) }
-    LaunchedEffect(key, pane.rows.isNotEmpty()) {
-        if (restored || pane.rows.isEmpty()) return@LaunchedEffect
+    val ready = pane.content.rows.isNotEmpty()
+    LaunchedEffect(key, ready) {
+        if (restored || !ready) return@LaunchedEffect
         restored = true
+        // still where it was, after a rotation or coming back
+        if (pane.list.firstVisibleItemIndex > 0) return@LaunchedEffect
+        val views = pane.content.views
         val spot = DiffResume.get(key) ?: return@LaunchedEffect
         val file = views.indexOfFirst { it.path == spot.path }.takeIf { it >= 0 } ?: return@LaunchedEffect
         val header = pane.indexOf(file)
         if (header + spot.row <= 1) return@LaunchedEffect
         pane.list.scrollToItem(header + spot.row, spot.offset)
-        resumedAt = spot.path.substringAfterLast('/')
+        // on a low screen the pill would cover half the code
+        if (!quiet) pane.resumedAt = spot.path.substringAfterLast('/')
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        delay(5000)
-        resumedAt = null
+        // also when the page goes away meanwhile
+        try { delay(5000) } finally { pane.resumedAt = null }
     }
     LaunchedEffect(key) {
         @OptIn(kotlinx.coroutines.FlowPreview::class)
         snapshotFlow { pane.list.firstVisibleItemIndex to pane.list.firstVisibleItemScrollOffset }
             .distinctUntilChanged().debounce(400).collect { (index, offset) ->
                 if (!restored) return@collect
-                val file = pane.currentFile()
-                val view = views.getOrNull(file) ?: return@collect
+                val file = pane.content.rows.getOrNull((index - 1).coerceAtLeast(0))?.file ?: 0
+                val view = pane.content.views.getOrNull(file) ?: return@collect
                 val header = pane.indexOf(file)
                 DiffResume.put(key, if (index <= 1) null else DiffResume.Spot(view.path, (index - header).coerceAtLeast(0), offset))
             }
     }
     AnimatedVisibility(
-        resumedAt != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+        pane.resumedAt != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
         enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
     ) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
             Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.pulls_resumed_at, resumedAt.orEmpty()), style = MaterialTheme.typography.labelLarge,
+                    stringResource(R.string.pulls_resumed_at, pane.resumedAt.orEmpty()), style = MaterialTheme.typography.labelLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
                 TextButton(onClick = {
-                    resumedAt = null
+                    pane.resumedAt = null
                     scope.launch { pane.list.animateScrollToItem(0) }
                 }) { Text(stringResource(R.string.pulls_resumed_top), color = MaterialTheme.colorScheme.inversePrimary) }
             }

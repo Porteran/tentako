@@ -50,6 +50,20 @@ object CodeText {
         }
     }
 
+    /** these lines as they are in the file */
+    fun slice(text: String, range: LineRange): String {
+        val all = lines(text)
+        return if (range.first > all.size) "" else all.subList(range.first - 1, minOf(range.last, all.size)).joinToString("\n")
+    }
+
+    /** real size when the file is only a Git LFS pointer */
+    fun lfsSize(bytes: ByteArray?): Long? {
+        if (bytes == null || bytes.size > 1024) return null
+        val text = String(bytes, Charsets.UTF_8)
+        if (!text.startsWith("version https://git-lfs.github.com/spec/")) return null
+        return text.lineSequence().firstOrNull { it.startsWith("size ") }?.substring(5)?.trim()?.toLongOrNull()
+    }
+
     /** (line, start, end), case insensitive */
     fun find(lines: List<String>, query: String): List<Match> {
         if (query.isEmpty()) return emptyList()
@@ -67,6 +81,24 @@ object CodeText {
     }
 
     data class Match(val line: Int, val start: Int, val end: Int)
+
+    /** where [query] begins, one after the other */
+    fun offsets(text: String, query: String): List<Int> = if (query.isEmpty()) emptyList() else
+        generateSequence(text.indexOf(query, 0, ignoreCase = true)) { text.indexOf(query, it + query.length, ignoreCase = true) }.takeWhile { it >= 0 }.toList()
+
+    /** the place in [offsets] to go to from the selection [from]..[to], around the end if need be */
+    fun nextOffset(offsets: List<Int>, from: Int, to: Int, forward: Boolean): Int = when {
+        offsets.isEmpty() -> -1
+        forward -> offsets.indexOfFirst { it >= to }.let { if (it < 0) 0 else it }
+        else -> offsets.indexOfLast { it < from }.let { if (it < 0) offsets.lastIndex else it }
+    }
+
+    /** where to scroll sideways so that [start]..[end] is in view beside the [pinned] numbers, null when it is */
+    fun sideways(now: Int, view: Int, pinned: Int, start: Int, end: Int): Int? = when {
+        start >= now + pinned && end <= now + view -> null
+        end <= view -> 0
+        else -> (start - pinned - (view - pinned) / 3).coerceAtLeast(0)
+    }
 
     fun tokensPerLine(text: String, tokens: List<Token>): List<List<Token>> {
         val starts = lineStarts(text)

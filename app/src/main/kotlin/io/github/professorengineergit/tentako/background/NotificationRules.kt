@@ -17,21 +17,6 @@ object NotificationRules {
     // comment bodies fetched for this many newest threads
     const val MAX_PREVIEWS = 8
 
-    /** strips md, quotes, HTML comments, images; folds whitespace; max [max] chars */
-    fun plain(markdown: String, max: Int = 400): String {
-        val text = markdown
-            .replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
-            .lineSequence().filterNot { it.trimStart().startsWith(">") }.joinToString("\n")
-            .replace(Regex("```[a-zA-Z0-9]*"), "")
-            .replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
-            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
-            .replace(Regex("<[^>]+>"), "")
-            .replace(Regex("[*_~`#]+"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-        return if (text.length > max) text.take(max - 1).trimEnd() + "…" else text
-    }
-
     fun canReply(item: Notification): Boolean =
         item.number != null && (item.kind == SubjectKind.ISSUE || item.kind == SubjectKind.PULL_REQUEST)
 
@@ -89,15 +74,17 @@ object NotificationRules {
         Reason.MENTION -> ReasonGroup.MENTIONS
         Reason.ASSIGN -> ReasonGroup.ASSIGNED
         Reason.CI -> ReasonGroup.CHECKS
-        Reason.AUTHOR -> ReasonGroup.YOURS
+        Reason.AUTHOR, Reason.COMMENT -> ReasonGroup.YOURS
         Reason.SUBSCRIBED, Reason.OTHER -> ReasonGroup.WATCHING
     }
 
-    fun link(item: Notification): String = when {
-        item.number != null && item.kind == SubjectKind.PULL_REQUEST -> "${Hosts.web}/${item.repository}/pull/${item.number}"
-        item.number != null && item.kind == SubjectKind.ISSUE -> "${Hosts.web}/${item.repository}/issues/${item.number}"
-        else -> item.webUrl
-    }
+    /** [web]: where the item's account lives, not necessarily the active one */
+    fun link(item: Notification, web: String = Hosts.web): String =
+        if (item.number != null && canReply(item)) link(web, item.repository, item.number!!, item.kind == SubjectKind.PULL_REQUEST) + item.commentId?.let { "#issuecomment-$it" }.orEmpty()
+        // built with the active account's address
+        else item.webUrl.indexOf("/${item.repository}").let { at -> if (at < 0) item.webUrl else web + item.webUrl.substring(at) }
+
+    fun link(web: String, repository: String, number: Int, pull: Boolean): String = "$web/$repository/${if (pull) "pull" else "issues"}/$number"
 
     fun tooSoon(now: Long, lastCheck: Long, pollIntervalSeconds: Int): Boolean =
         lastCheck > 0 && now - lastCheck in 0 until pollIntervalSeconds * 1000L

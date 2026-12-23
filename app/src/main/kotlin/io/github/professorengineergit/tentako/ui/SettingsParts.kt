@@ -1,5 +1,18 @@
 package io.github.professorengineergit.tentako.ui
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -173,7 +186,9 @@ fun badgeColors(index: Int): Pair<Color, Color> {
 
 @Composable
 private fun RowText(title: String, summary: String?, modifier: Modifier = Modifier) = Column(modifier) {
-    Text(title, style = MaterialTheme.typography.titleMedium)
+    // long german words in large text: a hyphen, not a break anywhere
+    val hyphens = if (LocalDensity.current.fontScale > 1.3f) Hyphens.Auto else Hyphens.None
+    Text(title, style = MaterialTheme.typography.titleMedium.copy(hyphens = hyphens))
     if (summary != null) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -183,6 +198,8 @@ fun NavRow(
     summary: String?,
     icon: ImageVector? = null,
     badge: Int = 0,
+    /** colour of the icon, see [badgeColors] */
+    tone: Int = badge,
     selected: Boolean = false,
     trailing: @Composable (() -> Unit)? = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
     onClick: () -> Unit,
@@ -190,11 +207,11 @@ fun NavRow(
     Row(
         Modifier.fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = rowPadding()),
+            .clickable(onClick = onClick).padding(horizontal = if (icon == null) 20.dp else 16.dp, vertical = rowPadding()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            val (container, content) = badgeColors(badge)
+            val (container, content) = badgeColors(tone)
             IconBadge(icon, container, content, badge)
             Spacer(Modifier.size(16.dp))
         }
@@ -225,7 +242,6 @@ fun ToggleRow(title: String, summary: String?, checked: Boolean, enabled: Boolea
 }
 
 /** connected button group inline, for a few short options */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> SegmentRow(
     title: String,
@@ -234,16 +250,56 @@ fun <T> SegmentRow(
     options: List<T>,
     label: @Composable (T) -> String,
     icon: ((T) -> ImageVector)? = null,
+    enabled: Boolean = true,
+    onSelect: (T) -> Unit,
+) = Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = rowPadding())) {
+    RowText(title, summary)
+    Spacer(Modifier.height(10.dp))
+    Segments(value, options, label, Modifier, icon, enabled, onSelect)
+}
+
+/** one of a few, the same everywhere; one below the other when the labels don't fit side by side */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun <T> Segments(
+    value: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    icon: ((T) -> ImageVector)? = null,
+    enabled: Boolean = true,
     onSelect: (T) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = rowPadding())) {
-        RowText(title, summary)
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    val labels = options.map { label(it) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val widest = remember(labels, style, density) { with(density) { labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() } }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val gaps = ButtonGroupDefaults.ConnectedSpaceBetween * (options.size - 1)
+        // cut off labels look alike, then rather one below the other
+        val fits = segmentsFit(widest.value + SegmentPadding.value * 2 + if (icon != null) 24f else 0f, options.size, (maxWidth - gaps).value)
+        if (!fits) Column {
+            options.forEachIndexed { index, option ->
+                Row(
+                    Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = option == value, enabled = enabled, role = Role.RadioButton) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelect(option)
+                    }.heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option == value, onClick = null, enabled = enabled)
+                    Text(labels[index], modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+        else Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             options.forEachIndexed { index, option ->
                 ToggleButton(
-                    checked = option == value,
+                    checked = option == value, enabled = enabled, contentPadding = PaddingValues(horizontal = SegmentPadding),
+                    // the default is the colour of the card below, the group would not be seen
+                    colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                     onCheckedChange = {
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(option)
@@ -259,12 +315,17 @@ fun <T> SegmentRow(
                         Icon(icon(option), null, Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
                     }
-                    Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(labels[index], maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
 }
+
+private val SegmentPadding = 8.dp
+
+/** all in dp; the segments are equally wide, so the widest decides */
+internal fun segmentsFit(widest: Float, count: Int, room: Float): Boolean = widest * count <= room
 
 /** opens a dialog with all options, for long lists */
 @Composable
@@ -276,10 +337,14 @@ fun <T> ChoiceRow(title: String, value: T, options: List<T>, label: @Composable 
             onDismissRequest = { open = false },
             title = { Text(title) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                val scroll = rememberScrollState()
+                // a long list opens where the choice is
+                var chosen by remember { mutableIntStateOf(-1) }
+                LaunchedEffect(chosen >= 0) { if (chosen >= 0) scroll.scrollTo(chosen - scroll.viewportSize / 3) }
+                Column(Modifier.verticalScroll(scroll)) {
                     options.forEach { option ->
                         Row(
-                            Modifier.fillMaxWidth().clip(CircleShape).selectable(selected = option == value, role = Role.RadioButton) {
+                            (if (option == value) Modifier.onPlaced { chosen = it.positionInParent().y.roundToInt() } else Modifier).fillMaxWidth().clip(CircleShape).selectable(selected = option == value, role = Role.RadioButton) {
                                 onSelect(option)
                                 open = false
                             }.padding(vertical = 10.dp, horizontal = 4.dp),
@@ -313,6 +378,7 @@ fun SliderRow(
         }
         Slider(
             value = value, valueRange = range, steps = steps,
+            modifier = Modifier.semantics { contentDescription = title; stateDescription = valueText },
             onValueChange = {
                 if (it != value) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 onChange(it)

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.features.issues.Reaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,12 +55,12 @@ class PeopleParseTest {
         val d = PeopleParse.discussion(fixture("discussion.json"), "octo/repo")!!
         assertEquals("D_kwDOABC", d.id)
         assertTrue(d.answerable && d.answered && d.viewerHasUpvoted)
-        assertEquals(listOf(Reaction("👍", 3)), d.reactions)
+        assertEquals(mapOf(Reaction.THUMBS_UP to 3), d.reactions.counts)
         val answer = d.comments.single()
         assertEquals("ghost", answer.author)
         assertTrue(answer.isAnswer && answer.viewerCanUnmarkAsAnswer)
         assertEquals("Thanks!", answer.replies.single().body)
-        assertEquals(listOf(Reaction("❤️", 1)), answer.replies.single().reactions)
+        assertEquals(mapOf(Reaction.HEART to 1), answer.replies.single().reactions.counts)
     }
 
     @Test fun searchedDiscussions() {
@@ -70,6 +71,28 @@ class PeopleParseTest {
     }
 
     @Test fun readmeIsDecoded() {
-        assertEquals("# Hi\n", PeopleParse.readme("{\"content\":\"IyBIaQo=\\n\",\"encoding\":\"base64\"}"))
+        assertEquals("# Hi\n", PeopleParse.readme("{\"content\":\"IyBIaQo=\\n\",\"encoding\":\"base64\"}")?.text)
+    }
+
+    @Test
+    fun profileWithoutAnAccount() {
+        val p = PeopleParse.publicProfile("""{"login":"mona","name":"","type":"User","bio":null,"blog":"mona.dev","followers":3,"public_repos":7,"public_gists":2,"hireable":null}""")!!
+        assertEquals(listOf("mona", null, "mona.dev", 3, 7, 2, false), listOf(p.login, p.name, p.websiteUrl, p.followers, p.repositoryCount, p.gistCount, p.isOrganization))
+        assertEquals(null, PeopleParse.publicProfile("{}"))
+        assertEquals(listOf("octo/ink"), PeopleParse.foundRepos("""{"total_count":1,"items":[{"full_name":"octo/ink","stargazers_count":5}]}""").map { it.fullName })
+        assertEquals(emptyList<RepoSummary>(), PeopleParse.foundRepos("{}"))
+    }
+
+    @Test fun followed() {
+        val body = """{"data":{"u0":{"viewerIsFollowing":true,"viewerCanFollow":true},"u1":{"viewerIsFollowing":false,"viewerCanFollow":true},"u2":{"viewerIsFollowing":false,"viewerCanFollow":false},"u3":null}}"""
+        assertEquals(mapOf("ann" to true, "bob" to false), PeopleParse.followed(body, listOf("ann", "bob", "me", "gone")))
+    }
+
+    @Test fun gistCodeKeepsItsText() {
+        val text = "fun main() {\n\tprintln(1)\n}"
+        val coloured = highlighted(text, "a.kt", io.github.professorengineergit.tentako.features.repos.CodeColors.Dark)
+        assertEquals(text, coloured.text)
+        assertTrue(coloured.spanStyles.isNotEmpty())
+        assertTrue(highlighted(text, "notes", io.github.professorengineergit.tentako.features.repos.CodeColors.Dark).spanStyles.isEmpty())
     }
 }

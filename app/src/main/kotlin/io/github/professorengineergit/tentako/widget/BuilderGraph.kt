@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,8 +34,6 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,8 +74,7 @@ internal fun LoginRow(login: String, entry: CalendarEntry?, canRemove: Boolean, 
 }
 
 @Composable
-internal fun AddLogin(logins: List<String>, onAdd: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+internal fun AddLogin(logins: List<String>, text: String, onText: (String) -> Unit, onAdd: (String) -> Unit) {
     val login = text.trim().removePrefix("@").removePrefix("${Hosts.web}/").trimEnd('/')
     val valid = GitHubLinks.isLogin(login)
     val duplicate = logins.any { it.equals(login, ignoreCase = true) }
@@ -91,14 +87,14 @@ internal fun AddLogin(logins: List<String>, onAdd: (String) -> Unit) {
     fun add() {
         if (valid && !duplicate) {
             onAdd(login)
-            text = ""
+            onText("")
         }
     }
     Column(Modifier.padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FieldWithButton({ modifier ->
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it },
+                onValueChange = onText,
                 label = { Text(stringResource(R.string.widget_config_add_person)) },
                 placeholder = { Text(stringResource(R.string.widget_config_login_hint)) },
                 singleLine = true,
@@ -106,9 +102,9 @@ internal fun AddLogin(logins: List<String>, onAdd: (String) -> Unit) {
                 supportingText = error?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { add() }),
-                modifier = Modifier.weight(1f),
+                modifier = modifier,
             )
-            Spacer(Modifier.width(8.dp))
+        }) {
             IconButton(onClick = ::add, enabled = valid && !duplicate) {
                 Icon(Icons.Default.Add, stringResource(R.string.widget_config_add_person))
             }
@@ -118,6 +114,15 @@ internal fun AddLogin(logins: List<String>, onAdd: (String) -> Unit) {
         }
     }
 }
+
+@Composable
+internal fun colorName(option: GraphColors): String = stringResource(
+    when (option) {
+        GraphColors.GITHUB -> R.string.widget_colors_github
+        GraphColors.DYNAMIC -> R.string.widget_colors_dynamic
+        GraphColors.MONOCHROME -> R.string.widget_colors_mono
+    },
+)
 
 /** shows a few squares in its colours so you see the difference before picking */
 @Composable
@@ -134,13 +139,7 @@ internal fun ColorChoice(option: GraphColors, selected: Boolean, onClick: () -> 
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(
-                    when (option) {
-                        GraphColors.GITHUB -> R.string.widget_colors_github
-                        GraphColors.DYNAMIC -> R.string.widget_colors_dynamic
-                        GraphColors.MONOCHROME -> R.string.widget_colors_mono
-                    },
-                ),
+                colorName(option),
                 style = MaterialTheme.typography.labelMedium, maxLines = 2,
             )
         }

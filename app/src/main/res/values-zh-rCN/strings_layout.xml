@@ -24,7 +24,7 @@
     <string name="layout_motion">动画</string>
     <string name="open_menu">打开菜单</string>
     <string name="pane_empty">未打开任何内容</string>
-    <string name="pane_empty_text">选择一条通知或一个 Issue 在此阅读。</string>
+    <string name="pane_empty_text">从列表中选择一项在此阅读。</string>
     <string name="dash_needs_review">待审查</string>
     <string name="dash_assigned">已分配</string>
     <string name="dash_mentions">提及</string>
@@ -40,7 +40,7 @@
     <string name="actions_hub_failing">失败的检查</string>
     <string name="actions_hub_repos">你的仓库</string>
     <string name="actions_hub_empty">还没有仓库</string>
-    <string name="actions_hub_empty_text">收件箱和你的工作中涉及的仓库会显示在这里，并附带各自的工作流运行。</string>
+    <string name="actions_hub_empty_text">这里会显示来自收件箱、我的工作和探索的仓库，以及各自的工作流运行。</string>
     <string name="actions_hub_note">GitHub 不提供跨所有仓库的运行列表，请选择一个仓库。</string>
     <string name="tab_feed">动态</string>
     <string name="arrange_title">排列标签页</string>
@@ -54,4 +54,7 @@
     <string name="arrange_remove">从栏中移除</string>
     <string name="arrange_move_left">左移</string>
     <string name="arrange_move_right">右移</string>
+    <string name="pane_empty_inbox">选择一条通知在此阅读。</string>
+    <string name="dash_unread_of">%2$d 条中有 %1$d 条未读</string>
+    <string name="layout_tabs_text_menu">选择菜单中显示的内容及其顺序。</string>
 </resources>

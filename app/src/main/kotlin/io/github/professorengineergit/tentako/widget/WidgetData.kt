@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.CheckState
 import io.github.professorengineergit.tentako.core.Hosts
 import io.github.professorengineergit.tentako.core.GitHubApi
 import io.github.professorengineergit.tentako.core.ItemState
@@ -34,7 +35,7 @@ data class ListRow(
 )
 
 @Serializable
-enum class LoadProblem { NOT_FOUND, SIGN_IN, INVALID, UNAVAILABLE }
+enum class LoadProblem { NOT_FOUND, SIGN_IN, INVALID, UNAVAILABLE, NO_ACCESS }
 
 // shared by every widget asking the same
 @Serializable
@@ -48,7 +49,7 @@ data class ListEntry(
 )
 
 @Serializable
-enum class CiState { SUCCESS, FAILURE, RUNNING, QUEUED, CANCELLED, SKIPPED, NEUTRAL }
+enum class CiState { SUCCESS, FAILURE, RUNNING, QUEUED, CANCELLED, SKIPPED, NEUTRAL, APPROVAL }
 
 @Serializable
 data class RunInfo(
@@ -99,7 +100,11 @@ object WidgetApi {
         }
     }
 
-    fun runsPath(repository: String): String = "/repos/$repository/actions/runs?per_page=1&exclude_pull_requests=true"
+    /** [branch] null: of every branch */
+    fun runsPath(repository: String, branch: String?): String =
+        "/repos/$repository/actions/runs?" + (branch?.let { "branch=${URLEncoder.encode(it, "UTF-8")}&" } ?: "") + "per_page=50&exclude_pull_requests=true"
+
+    fun parseDefaultBranch(body: String): String? = json.decodeFromString<RepoHead>(body).defaultBranch
 
     fun parseIssues(body: String): ListEntry {
         val dto = json.decodeFromString<IssueSearch>(body)
@@ -120,26 +125,31 @@ object WidgetApi {
         )
     }
 
-    /** null if the repo has no runs */
-    fun parseLatestRun(body: String): RunInfo? = json.decodeFromString<Runs>(body).runs.firstOrNull()?.let {
+    /** how the repository is doing: the newest run of every workflow, of those the worst. Null without runs */
+    fun parseWorstRun(body: String): RunInfo? {
+        // runs of pull requests say nothing about the repository
+        val newest = json.decodeFromString<Runs>(body).runs.filterNot { it.event.orEmpty().startsWith("pull_request") }.distinctBy { it.workflowId ?: it.name }.map(::info)
+        val worst = worstState(newest.map { it.state })
+        return newest.firstOrNull { it.state == worst }
+    }
+
+    private fun info(it: RunDto) =
         RunInfo(
             id = it.id, name = it.displayTitle ?: it.name ?: "", branch = it.headBranch,
             state = ciState(it.status, it.conclusion), number = it.runNumber, event = it.event,
             actor = it.actor?.login, updatedAt = it.updatedAt?.let(::time) ?: 0, url = it.htmlUrl,
         )
-    }
 
-    fun ciState(status: String?, conclusion: String?): CiState = when (status) {
-        "completed" -> when (conclusion) {
-            "success" -> CiState.SUCCESS
-            "failure", "timed_out", "startup_failure", "action_required" -> CiState.FAILURE
-            "cancelled" -> CiState.CANCELLED
-            "skipped" -> CiState.SKIPPED
-            else -> CiState.NEUTRAL
-        }
-        "in_progress" -> CiState.RUNNING
-        "queued", "waiting", "requested", "pending" -> CiState.QUEUED
-        else -> CiState.NEUTRAL
+    /** saved under its own names, what they stand for is decided in one place for the whole app */
+    fun ciState(status: String?, conclusion: String?): CiState = when (CheckState.of(status, conclusion)) {
+        CheckState.SUCCESS -> CiState.SUCCESS
+        CheckState.FAILURE -> CiState.FAILURE
+        CheckState.ACTION_REQUIRED -> CiState.APPROVAL
+        CheckState.PENDING -> CiState.RUNNING
+        CheckState.QUEUED -> CiState.QUEUED
+        CheckState.CANCELLED -> CiState.CANCELLED
+        CheckState.SKIPPED -> CiState.SKIPPED
+        CheckState.NEUTRAL -> CiState.NEUTRAL
     }
 
     private fun time(iso: String): Long = runCatching { GitHubApi.time(iso) }.getOrDefault(0)
@@ -178,7 +188,7 @@ object WidgetApi {
                 pull && pullRequest?.mergedAt != null -> ItemState.MERGED
                 state == "open" && draft -> ItemState.DRAFT
                 state == "open" -> ItemState.OPEN
-                stateReason == "not_planned" -> ItemState.NOT_PLANNED
+                stateReason in setOf("not_planned", "duplicate") -> ItemState.NOT_PLANNED
                 else -> ItemState.CLOSED
             }
             // /pull/ path so PRs open in the native screen
@@ -206,11 +216,15 @@ object WidgetApi {
     )
 
     @Serializable
+    private class RepoHead(@SerialName("default_branch") val defaultBranch: String? = null)
+
+    @Serializable
     private class Runs(@SerialName("workflow_runs") val runs: List<RunDto> = emptyList())
 
     @Serializable
     private class RunDto(
         val id: Long,
+        @SerialName("workflow_id") val workflowId: Long? = null,
         val name: String? = null,
         @SerialName("display_title") val displayTitle: String? = null,
         @SerialName("head_branch") val headBranch: String? = null,

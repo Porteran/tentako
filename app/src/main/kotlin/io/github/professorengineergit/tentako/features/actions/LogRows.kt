@@ -67,7 +67,39 @@ object LogRows {
         return log.allLines.filter { it.text.contains(query, ignoreCase = true) }.map { it.number }
     }
 
-    fun firstError(log: ParsedLog): Int? = log.allLines.firstOrNull { it.kind == LineKind.ERROR }?.number
+    /** the end of the log as text, whole lines, and whether something is missing */
+    fun tail(log: ParsedLog, limit: Int): Pair<String, Boolean> {
+        val lines = log.allLines
+        var from = lines.size
+        var length = 0
+        while (from > 0 && length + lines[from - 1].text.length + 1 <= limit) {
+            from--
+            length += lines[from].text.length + 1
+        }
+        if (from == lines.size && lines.isNotEmpty()) return lines.last().text.takeLast(limit) to true
+        return lines.subList(from, lines.size).joinToString("\n") { it.text } to (from > 0)
+    }
+
+    /** in a step that failed, if there is one: others may complain and go on */
+    fun firstError(log: ParsedLog): Int? =
+        (log.sections.filter { it.state?.isFailure == true }.flatMap { it.lines }.firstOrNull { it.kind == LineKind.ERROR } ?: log.allLines.firstOrNull { it.kind == LineKind.ERROR })?.number
+
+    /** null for a step that wrote nothing */
+    fun sectionOf(log: ParsedLog, step: Int): Int? = log.sections.firstOrNull { it.stepNumber == step }?.id
+
+    fun indexOfSection(rows: List<LogRow>, section: Int): Int = rows.indexOfFirst { it is LogRow.Section && it.section.id == section }
+
+    /** the lines between two taps as they are on screen, what is folded away stays out */
+    fun picked(rows: List<LogRow>, from: Int, to: Int): List<LogLine> {
+        val range = minOf(from, to)..maxOf(from, to)
+        return rows.mapNotNull { row ->
+            when (row) {
+                is LogRow.Line -> row.line
+                is LogRow.GroupHeader -> row.group.header
+                is LogRow.Section -> null
+            }?.takeIf { it.number in range }
+        }
+    }
 
     /** failed steps, or all if nothing failed and there are few */
     fun initiallyOpen(log: ParsedLog): Set<Int> {

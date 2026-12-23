@@ -20,6 +20,7 @@ object PeopleRoutes {
     )
 
     private val gistId = Regex("[0-9a-fA-F]{20,40}")
+    private val discussionComment = Regex("discussioncomment-([0-9]+)")
     private val sha = Regex("[0-9a-fA-F]{7,40}")
 
     fun isGistId(id: String) = gistId.matches(id)
@@ -31,19 +32,25 @@ object PeopleRoutes {
         if (parts.firstOrNull() == GIST_HOST) return gist(parts.drop(1))
         return when (parts.size) {
             1 -> profile(parts[0], query)
-            2 -> if (parts[0] == "orgs" && isLogin(parts[1])) listOf("org", parts[1]) else null
+            2 -> when {
+                parts[0] == "orgs" && isLogin(parts[1]) -> listOf("org", parts[1])
+                parts[0] == "stars" && isLogin(parts[1]) -> listOf("starred", parts[1])
+                parts[0] == "settings" && parts[1] == "profile" -> listOf("edit")
+                else -> null
+            }
             3 -> when {
                 parts[0] == "orgs" && isLogin(parts[1]) && parts[2] == "repositories" -> listOf("repos", parts[1])
                 parts[0] == "orgs" && isLogin(parts[1]) && parts[2] == "people" -> listOf("members", parts[1])
+                parts[0] == "orgs" && isLogin(parts[1]) && parts[2] == "followers" -> listOf("followers", parts[1])
                 parts[2] == "discussions" && GitHubLinks.isRepository("${parts[0]}/${parts[1]}") ->
-                    listOf("${parts[0]}/${parts[1]}", "discussions")
+                    listOf("${parts[0]}/${parts[1]}", "discussions") + (query["discussions_q"]?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }?.takeIf { it.isNotBlank() }?.let { listOf("titled", it) } ?: emptyList())
                 else -> null
             }
             4 -> {
                 val repository = "${parts[0]}/${parts[1]}"
                 val number = parts[3].toIntOrNull()
                 if (parts[2] == "discussions" && number != null && number > 0 && GitHubLinks.isRepository(repository)) {
-                    listOf(repository, "discussions", number.toString())
+                    listOf(repository, "discussions", number.toString()) + listOfNotNull(query["#"]?.let(discussionComment::matchEntire)?.groupValues?.get(1))
                 } else null
             }
             else -> null
@@ -52,6 +59,8 @@ object PeopleRoutes {
 
     /** includes the ?tab= variants */
     private fun profile(login: String, query: Map<String, String>): List<String>? {
+        if (login == "discussions") return listOf("discussions")
+        if (login == "dashboard") return listOf("feed")
         if (login.lowercase() in reserved || !isLogin(login)) return null
         return when (query["tab"]) {
             null, "", "overview" -> listOf("user", login)

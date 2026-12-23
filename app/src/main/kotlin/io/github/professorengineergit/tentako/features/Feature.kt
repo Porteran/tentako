@@ -7,6 +7,7 @@ import io.github.professorengineergit.tentako.core.Thread
 import io.github.professorengineergit.tentako.features.actions.ActionsFeature
 import io.github.professorengineergit.tentako.features.copilot.CopilotFeature
 import io.github.professorengineergit.tentako.features.issues.IssuesFeature
+import io.github.professorengineergit.tentako.features.more.MoreFeature
 import io.github.professorengineergit.tentako.features.people.PeopleFeature
 import io.github.professorengineergit.tentako.features.pulls.PullsFeature
 import io.github.professorengineergit.tentako.features.repos.ReposFeature
@@ -23,6 +24,12 @@ interface Feature {
 
     /** null = leave it to other features or the web. [parts] already split and decoded. */
     fun route(parts: List<String>, query: Map<String, String>): List<String>? = null
+
+    /** brings what [path] shows first onto the phone, somebody is about to open it. [all]: also what comes after, data is free */
+    suspend fun preload(path: List<String>, all: Boolean) {}
+
+    /** whether [preload] knows this page */
+    fun preloads(path: List<String>): Boolean = false
 
     /** below the description */
     @Composable
@@ -54,11 +61,13 @@ class Entry(val time: Long, val key: String, val content: @Composable () -> Unit
 class Action(
     @StringRes val label: Int,
     val sheet: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    /** takes something away for good */
+    val danger: Boolean = false,
     val run: (MainViewModel) -> Unit = {},
 )
 
 object Features {
-    val all: List<Feature> = listOf(PullsFeature, IssuesFeature, ReposFeature, ActionsFeature, PeopleFeature, CopilotFeature)
+    val all: List<Feature> = listOf(PullsFeature, IssuesFeature, ReposFeature, ActionsFeature, MoreFeature, PeopleFeature, CopilotFeature)
 
     fun byId(id: String): Feature? = all.firstOrNull { it.id == id }
 }

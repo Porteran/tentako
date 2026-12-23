@@ -6,12 +6,15 @@
 
 package io.github.professorengineergit.tentako.features.pulls
 
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.professorengineergit.tentako.data.plainText
+import io.github.professorengineergit.tentako.features.issues.MarkdownField
+import io.github.professorengineergit.tentako.ui.rememberConfirm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -42,7 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import io.github.professorengineergit.tentako.ui.CodeFont
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.professorengineergit.tentako.R
@@ -53,8 +55,10 @@ import kotlinx.coroutines.delay
 sealed interface ComposerTarget {
     val draftKey: String
 
-    data class New(val repository: String, val number: Int, val path: String, val anchor: CommentAnchor, val lines: List<DiffLine>) : ComposerTarget {
-        override val draftKey get() = "pulls:line:$repository#$number:$path:${anchor.side}${anchor.line}:${anchor.startLine ?: ""}"
+    /** [commitId]: the head these lines were read at, whatever is pushed while typing */
+    data class New(val repository: String, val number: Int, val path: String, val anchor: CommentAnchor, val lines: List<DiffLine>, val commitId: String) : ComposerTarget {
+        // the text too: after a push the same number can be another line
+        override val draftKey get() = "pulls:line:$repository#$number:$path:${anchor.side}${anchor.line}:${anchor.startLine ?: ""}:${lines.joinToString("\n") { it.text }.hashCode()}"
     }
 
     data class Edit(val draft: DraftComment, val lines: List<DiffLine>) : ComposerTarget {
@@ -62,13 +66,18 @@ sealed interface ComposerTarget {
     }
 
     data class Reply(val repository: String, val number: Int, val thread: ReviewThread) : ComposerTarget {
-        override val draftKey get() = "pulls:reply:$repository#$number:${thread.root.id}"
+        override val draftKey get() = replyKey(repository, number, thread.root.id)
+    }
+
+    companion object {
+        fun replyKey(repository: String, number: Int, root: Long) = "pulls:reply:$repository#$number:$root"
     }
 }
 
 /** Saved while typing. New comments join the pending review or go out right away. */
 @Composable
 fun LineComposer(
+    repository: String,
     target: ComposerTarget,
     reviewStarted: Boolean,
     onDismiss: () -> Unit,
@@ -84,6 +93,7 @@ fun LineComposer(
         delay(300)
         drafts.put(target.draftKey, text)
     }
+    val confirm = rememberConfirm()
     fun finish(send: (String) -> Unit) {
         send(text.trim())
         drafts.put(target.draftKey, "")
@@ -108,7 +118,7 @@ fun LineComposer(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -117,7 +127,7 @@ fun LineComposer(
             if (target is ComposerTarget.Reply) {
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Text(
-                        target.thread.comments.last().body, maxLines = 4, style = MaterialTheme.typography.bodySmall,
+                        plainText(target.thread.comments.last().body), maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.fillMaxWidth().padding(10.dp),
                     )
                 }
@@ -126,36 +136,36 @@ fun LineComposer(
             if (preview) {
                 MarkdownPreview(text)
             } else {
-                OutlinedTextField(
-                    text, { text = it }, minLines = 4, maxLines = 12, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.comment_placeholder)) }, textStyle = MaterialTheme.typography.bodyMedium,
+                MarkdownField(
+                    text, { text = it }, stringResource(R.string.comment_placeholder), repository, minLines = 4,
+                    known = (target as? ComposerTarget.Reply)?.thread?.comments.orEmpty().map { it.author }.distinct(),
                 )
             }
             val suggestion = Diff.suggestion(lines)
-            if (suggestion != null && "```suggestion" !in text) {
-                AssistChip(
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (suggestion != null && "```suggestion" !in text) AssistChip(
                     onClick = { text = (if (text.isBlank()) "" else text.trimEnd() + "\n\n") + suggestion; preview = false },
                     label = { Text(stringResource(R.string.pulls_suggest)) },
                     leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(AssistChipDefaults.IconSize)) },
                 )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 io.github.professorengineergit.tentako.ui.SavedRepliesButton(text) { reply -> text = (if (text.isBlank()) "" else text.trimEnd() + "\n\n") + reply; preview = false }
-                Hint(if (text.isBlank()) "" else stringResource(R.string.draft_saved), Modifier.weight(1f))
+                if (text.isNotBlank()) Hint(stringResource(R.string.draft_saved))
+            }
+            if (target is ComposerTarget.New) Hint(stringResource(R.string.pulls_review_explained))
+        }
+            // in view on a low screen too. Two long words in some languages, then they stand below each other
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 when (target) {
                     is ComposerTarget.New -> {
-                        OutlinedButton(onClick = { finish(onSendNow) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.pulls_comment_now)) }
+                        OutlinedButton(onClick = { confirm.send { finish(onSendNow) } }, enabled = text.isNotBlank()) { Text(stringResource(R.string.pulls_comment_now)) }
                         Button(onClick = { finish(onAddToReview) }, enabled = text.isNotBlank()) {
                             Text(stringResource(if (reviewStarted) R.string.pulls_add_to_review else R.string.pulls_start_review))
                         }
                     }
                     is ComposerTarget.Edit -> Button(onClick = { finish(onAddToReview) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.pulls_save)) }
-                    is ComposerTarget.Reply -> Button(onClick = { finish(onSendNow) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.pulls_reply)) }
+                    is ComposerTarget.Reply -> Button(onClick = { confirm.send { finish(onSendNow) } }, enabled = text.isNotBlank()) { Text(stringResource(R.string.pulls_reply)) }
                 }
             }
-            if (target is ComposerTarget.New) Hint(stringResource(R.string.pulls_review_explained))
-            Spacer(Modifier.size(4.dp))
-        }
     }
 }
 
@@ -173,8 +183,8 @@ private fun Excerpt(lines: List<DiffLine>) {
                 }
                 val sign = when (line.kind) { LineKind.ADDED -> "+"; LineKind.DELETED -> "−"; else -> " " }
                 Text(
-                    "$sign ${Diff.expandTabs(line.text, PullsSettings.value.tabWidth)}", softWrap = false,
-                    style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                    "$sign ${Diff.shown(line.text, PullsSettings.value.tabWidth)}", softWrap = false,
+                    style = TextStyle(fontFamily = CodeFont, fontSize = 12.sp),
                     modifier = Modifier.background(bg).padding(horizontal = 10.dp),
                 )
             }

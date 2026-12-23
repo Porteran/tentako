@@ -16,13 +16,18 @@ class PeopleRoutesTest {
         for (path in listOf(
             "settings", "notifications", "explore", "marketplace", "pulls", "issues", "orgs", "organizations", "sponsors",
             "features", "topics", "trending", "collections", "about", "pricing", "login", "logout", "new", "search",
-            "codespaces", "apps", "enterprise", "security", "site", "readme", "stars", "dashboard", "account",
+            "codespaces", "apps", "enterprise", "security", "site", "readme", "stars", "account",
             "customer-stories", "team", "events", "resources", "solutions", "copilot", "github-copilot", "home", "nonprofit", "mobile",
         )) {
             assertNull(path, route(path))
             assertNull(path, route(path, query = mapOf("tab" to "repositories")))
         }
         assertNull(route("Settings"))
+    }
+
+    @Test fun aDiscussionCanBeNamedByItsTitle() {
+        assertEquals(listOf("octo/hello", "discussions", "titled", "A + B?"), route("octo", "hello", "discussions", query = mapOf("discussions_q" to "A+%2B+B%3F")))
+        assertEquals(listOf("octo/hello", "discussions"), route("octo", "hello", "discussions"))
     }
 
     @Test fun invalidLoginsAreNotClaimed() {
@@ -51,6 +56,9 @@ class PeopleRoutesTest {
     @Test fun discussions() {
         assertEquals(listOf("octo/repo", "discussions"), route("octo", "repo", "discussions"))
         assertEquals(listOf("octo/repo", "discussions", "42"), route("octo", "repo", "discussions", "42"))
+        fun linked(anchor: String) = PeopleRoutes.route(listOf("octo", "repo", "discussions", "42"), mapOf("#" to anchor))
+        assertEquals(listOf("octo/repo", "discussions", "42", "123"), linked("discussioncomment-123"))
+        assertEquals(listOf("octo/repo", "discussions", "42"), linked("discussion-42"))
         assertNull(route("octo", "repo", "discussions", "categories"))
         assertNull(route("octo", "repo", "discussions", "0"))
         assertNull(route("octo", "repo", "issues"))
@@ -70,5 +78,13 @@ class PeopleRoutesTest {
         assertNull(route("gist", "discover"))
         assertNull(route("gist", "octocat", "not-a-gist"))
         assertNull(route("gist", "octocat", id, "raw", "x"))
+    }
+
+    @Test fun pagesThatAreNoAccounts() {
+        assertEquals(listOf("discussions"), PeopleRoutes.route(listOf("discussions"), emptyMap()))
+        assertEquals(listOf("feed"), PeopleRoutes.route(listOf("dashboard"), emptyMap()))
+        assertEquals(listOf("edit"), PeopleRoutes.route(listOf("settings", "profile"), emptyMap()))
+        assertEquals(listOf("starred", "o"), PeopleRoutes.route(listOf("stars", "o"), emptyMap()))
+        assertEquals(listOf("followers", "o"), PeopleRoutes.route(listOf("orgs", "o", "followers"), emptyMap()))
     }
 }

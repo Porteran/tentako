@@ -47,7 +47,8 @@ object TentakoIcons {
         "pullClosed", Line(circle(6f, 5.5f, 2.5f)), Line(circle(6f, 18.5f, 2.5f)), Line("M6,8 V16"),
         Line(circle(18f, 18.5f, 2.5f)), Line("M18,11 V16"), Line("M15.5,4 L20.5,9 M20.5,4 L15.5,9"),
     )
-    val Release = icon("release", Line("M3,12 V4.5 a1.5,1.5 0 0,1 1.5,-1.5 H12 L21,12 L12,21 Z"), Fill(circle(7.5f, 7.5f, 1.5f)))
+    // a parcel; the tag belongs to tags and labels
+    val Release = icon("release", Line("M12,3 L20,7 V17 L12,21 L4,17 V7 Z"), Line("M4,7 L12,11 L20,7 M12,11 V21 M8,5 L16,9"))
     val Discussion = icon("discussion", Line("M4,4 H16 a2,2 0 0,1 2,2 V13 a2,2 0 0,1 -2,2 H9 L5,19 V15 H4 a2,2 0 0,1 -2,-2 V6 a2,2 0 0,1 2,-2 Z"))
     val Commit = icon("commit", Line(circle(12f, 12f, 3.5f)), Line("M2,12 H8.5 M15.5,12 H22"))
     val Checks = icon("checks", Line(circle(12f, 12f, 9f)), Fill("M10,8.5 L15.5,12 L10,15.5 Z"))
@@ -87,12 +88,14 @@ object TentakoIcons {
         "savedReply", Line("M4,5 a2,2 0 0,1 2,-2 H18 a2,2 0 0,1 2,2 V15 a2,2 0 0,1 -2,2 H9 L4,21 Z"), Line("M10,7 V13 L12,11.5 L14,13 V7"),
     )
     val Close = icon("close", Line("M6,6 L18,18"), Line("M18,6 L6,18"))
+    val Widgets = icon("widgets", Line("M5.5,4 H9.5 A1.5,1.5 0 0 1 11,5.5 V11.5 A1.5,1.5 0 0 1 9.5,13 H5.5 A1.5,1.5 0 0 1 4,11.5 V5.5 A1.5,1.5 0 0 1 5.5,4 Z M14.5,4 H18.5 A1.5,1.5 0 0 1 20,5.5 V7.5 A1.5,1.5 0 0 1 18.5,9 H14.5 A1.5,1.5 0 0 1 13,7.5 V5.5 A1.5,1.5 0 0 1 14.5,4 Z M14.5,11 H18.5 A1.5,1.5 0 0 1 20,12.5 V18.5 A1.5,1.5 0 0 1 18.5,20 H14.5 A1.5,1.5 0 0 1 13,18.5 V12.5 A1.5,1.5 0 0 1 14.5,11 Z M5.5,15 H9.5 A1.5,1.5 0 0 1 11,16.5 V18.5 A1.5,1.5 0 0 1 9.5,20 H5.5 A1.5,1.5 0 0 1 4,18.5 V16.5 A1.5,1.5 0 0 1 5.5,15 Z"))
     val Feed = icon("feed", Line("M3,12 H7 L9.5,5 L14.5,19 L17,12 H21"))
     val Selected = icon("selected", Fill(circle(12f, 12f, 10f)))
     val Copy = icon(
         "copy", Line("M9,9 H19 a1,1 0 0,1 1,1 V20 a1,1 0 0,1 -1,1 H9 a1,1 0 0,1 -1,-1 V10 a1,1 0 0,1 1,-1 Z"), Line("M5,15 H4.5 a0.5,0.5 0 0,1 -0.5,-0.5 V4.5 a0.5,0.5 0 0,1 0.5,-0.5 H14.5 a0.5,0.5 0 0,1 0.5,0.5 V5"),
     )
     val Accounts = icon("accounts", Line(circle(9f, 8f, 3.5f)), Line("M2.5,20 a6.5,6.5 0 0,1 13,0"), Line("M15.5,4.6 a3.5,3.5 0 0,1 0,6.8 M18,13.8 a6.5,6.5 0 0,1 3.5,6.2"))
+    val SignOut = icon("signOut", Line("M10,4 H6 a2,2 0 0,0 -2,2 V18 a2,2 0 0,0 2,2 H10"), Line("M10,12 H20 M16,8 L20,12 L16,16"))
     val Unfold = icon("unfold", Line("M8,9 L12,5 L16,9 M8,15 L12,19 L16,15"))
     val Share = icon("share", Line(circle(18f, 5f, 2.5f)), Line(circle(6f, 12f, 2.5f)), Line(circle(18f, 19f, 2.5f)), Line("M8.2,10.8 L15.8,6.2 M8.2,13.2 L15.8,17.8"))
 }

@@ -13,13 +13,15 @@ enum class Palette {
     /** github's other themes. dimmed is dark only, light falls back to the default */
     GITHUB_DIMMED, GITHUB_CONTRAST, GITHUB_COLORBLIND, GITHUB_TRITANOPIA,
     /** the usual editor themes, by how often people pick them. one without a light or dark side falls back to github */
-    DRACULA, CATPPUCCIN, CATPPUCCIN_MACCHIATO, CATPPUCCIN_FRAPPE, NORD, GRUVBOX, SOLARIZED, TOKYO_NIGHT, ROSE_PINE, ONE,
+    DRACULA, CATPPUCCIN, CATPPUCCIN_MACCHIATO, CATPPUCCIN_FRAPPE, NORD, GRUVBOX, SOLARIZED, TOKYO_NIGHT, ROSE_PINE, ONE, MONOKAI,
 }
 enum class DateStyle { RELATIVE, EXACT, BOTH }
 enum class RowDensity { COMFORTABLE, COMPACT }
 enum class Grouping { NEEDS_YOU, REPOSITORY, NONE }
 enum class SwipeAction { DONE, READ, SNOOZE, NONE }
 enum class ImageMode { ALWAYS, UNMETERED, NEVER }
+/** SMART: also a little on mobile data */
+enum class PreloadMode { SMART, WIFI, OFF }
 enum class WebMode { IN_APP_TAB, BROWSER }
 enum class StartTab { INBOX, WORK }
 
@@ -49,19 +51,24 @@ data class Settings(
     val undoSeconds: Int = 5,
     // Reading
     val images: ImageMode = ImageMode.ALWAYS,
+    val preload: PreloadMode = PreloadMode.SMART,
     val linksInApp: Boolean = true,
+    /** button on long pages */
+    val toTop: Boolean = true,
     /** off by default */
     val copilot: Boolean = false,
     val web: WebMode = WebMode.IN_APP_TAB,
     // Notifications on this device
     val backgroundMinutes: Int = 30,
-    val notifyReasons: Set<Reason> = setOf(Reason.REVIEW_REQUESTED, Reason.MENTION, Reason.ASSIGN, Reason.CI, Reason.AUTHOR),
+    val notifyReasons: Set<Reason> = setOf(Reason.REVIEW_REQUESTED, Reason.MENTION, Reason.ASSIGN, Reason.CI, Reason.AUTHOR, Reason.COMMENT),
     val notifyOwnRepos: Boolean = true,
     val quietBots: Boolean = true,
     val onlyUnmetered: Boolean = false,
     /** 0-23, equal = no quiet hours */
     val quietFrom: Int = 22,
     val quietUntil: Int = 7,
+    /** how long they were before they were switched off */
+    val quietLength: Int = 9,
     // Look and feel (see SettingsExtras.kt)
     /** multiplier on system font size */
     val textScale: Float = 1f,
@@ -80,6 +87,15 @@ data class Settings(
     /** biometric / device PIN on open and after a while in background */
     val appLock: Boolean = false,
 )
+
+/** off is the same hour twice, that is what everything else asks for */
+val Settings.quietHours: Boolean get() = quietFrom != quietUntil
+
+fun Settings.withQuietHours(on: Boolean): Settings = when {
+    on == quietHours -> this
+    on -> copy(quietUntil = (quietFrom + quietLength) % 24)
+    else -> copy(quietUntil = quietFrom, quietLength = (quietUntil - quietFrom).mod(24))
+}
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -121,7 +137,9 @@ class SettingsStore(context: Context) {
             combinedInbox = prefs.getBoolean("combinedInbox", d.combinedInbox),
             undoSeconds = prefs.getInt("undoSeconds", d.undoSeconds),
             images = enum("images", d.images),
+            preload = enum("preload", d.preload),
             linksInApp = prefs.getBoolean("linksInApp", d.linksInApp),
+            toTop = prefs.getBoolean("toTop", d.toTop),
             copilot = prefs.getBoolean("copilot", d.copilot),
             web = enum("web", d.web),
             backgroundMinutes = prefs.getInt("backgroundMinutes", d.backgroundMinutes),
@@ -129,12 +147,15 @@ class SettingsStore(context: Context) {
                 ?.mapNotNull { name -> Reason.entries.firstOrNull { it.name == name } }?.toSet()
                 // before 1.4 author wasn't on by default
                 ?.let { if (prefs.getBoolean("reasonsV2", false)) it else it + Reason.AUTHOR }
+                // before 1.6 answers counted as watching
+                ?.let { if (prefs.getBoolean("reasonsV3", false)) it else it + Reason.COMMENT }
                 ?: d.notifyReasons,
             notifyOwnRepos = prefs.getBoolean("notifyOwnRepos", d.notifyOwnRepos),
             quietBots = prefs.getBoolean("quietBots", d.quietBots),
             onlyUnmetered = prefs.getBoolean("onlyUnmetered", d.onlyUnmetered),
             quietFrom = prefs.getInt("quietFrom", d.quietFrom),
             quietUntil = prefs.getInt("quietUntil", d.quietUntil),
+            quietLength = prefs.getInt("quietLength", d.quietLength).coerceIn(1, 23),
             textScale = prefs.getFloat("textScale", d.textScale).coerceIn(TEXT_SCALES.start, TEXT_SCALES.endInclusive),
             corners = enum("corners", d.corners),
             motion = enum("motion", d.motion),
@@ -168,17 +189,21 @@ class SettingsStore(context: Context) {
         putBoolean("combinedInbox", s.combinedInbox)
         putInt("undoSeconds", s.undoSeconds)
         putString("images", s.images.name)
+        putString("preload", s.preload.name)
         putBoolean("linksInApp", s.linksInApp)
+        putBoolean("toTop", s.toTop)
         putBoolean("copilot", s.copilot)
         putString("web", s.web.name)
         putInt("backgroundMinutes", s.backgroundMinutes)
         putStringSet("notifyReasons", s.notifyReasons.map { it.name }.toSet())
         putBoolean("reasonsV2", true)
+        putBoolean("reasonsV3", true)
         putBoolean("notifyOwnRepos", s.notifyOwnRepos)
         putBoolean("quietBots", s.quietBots)
         putBoolean("onlyUnmetered", s.onlyUnmetered)
         putInt("quietFrom", s.quietFrom)
         putInt("quietUntil", s.quietUntil)
+        putInt("quietLength", s.quietLength)
         putFloat("textScale", s.textScale)
         putString("corners", s.corners.name)
         putString("motion", s.motion.name)

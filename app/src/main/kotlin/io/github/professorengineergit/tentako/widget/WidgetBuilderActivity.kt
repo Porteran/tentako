@@ -1,5 +1,10 @@
 package io.github.professorengineergit.tentako.widget
 
+import io.github.professorengineergit.tentako.core.GitHubLinks
+import io.github.professorengineergit.tentako.core.Hosts
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.activity.compose.BackHandler
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -9,11 +14,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,10 +26,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -52,17 +69,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.ui.LocalSettings
 import io.github.professorengineergit.tentako.ui.TentakoTheme
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -139,7 +158,7 @@ class WidgetBuilderActivity : ComponentActivity() {
 }
 
 /** in home screen cells, plus the placed widget's own size */
-private val cellSizes = listOf(1 to 1, 2 to 1, 2 to 2, 4 to 1, 4 to 2, 3 to 3, 4 to 4)
+private val cellSizes = listOf(1 to 1, 2 to 1, 2 to 2, 4 to 1, 4 to 2, 3 to 3, 4 to 3, 4 to 4)
 
 internal fun cellSize(columns: Int, rows: Int) = DpSize((74 * columns - 14).dp, (90 * rows - 20).dp)
 
@@ -150,6 +169,8 @@ private fun naturalCells(kind: WidgetKind): Pair<Int, Int> = when (kind) {
     WidgetKind.REVIEWS -> 2 to 2
     else -> 4 to 3
 }
+
+internal fun naturalSize(kind: WidgetKind): DpSize = naturalCells(kind).let { cellSize(it.first, it.second) }
 
 private val saver = Json { ignoreUnknownKeys = true }
 
@@ -171,94 +192,141 @@ private fun BuilderScreen(
     val graph = remember(graphText) { saver.decodeFromString(GraphConfig.serializer(), graphText) }
     val setConfig: (WidgetConfig) -> Unit = { configText = saver.encodeToString(WidgetConfig.serializer(), it) }
     val setGraph: (GraphConfig) -> Unit = { graphText = saver.encodeToString(GraphConfig.serializer(), it) }
+    // in the field for a repository or a person, not added yet
+    var typed by rememberSaveable { mutableStateOf("") }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val dirty = config != start || graph != startGraph || typed.isNotBlank()
+    BackHandler(enabled = dirty) { leaving = true }
     var cells by rememberSaveable { mutableStateOf(if (placedSize != null) null else naturalCells(kind)) }
     val previewSize = cells?.let { cellSize(it.first, it.second) } ?: placedSize ?: cellSize(4, 2)
     val canSave = when (kind) {
         WidgetKind.GRAPH -> graph.logins.isNotEmpty()
-        WidgetKind.CI -> config.repos.isNotEmpty()
+        WidgetKind.CI -> config.repos.isNotEmpty() || typedRepository(typed, config.repos) != null
         WidgetKind.SEARCH -> config.query.isNotBlank()
+        WidgetKind.ACTIONS -> config.actions.isNotEmpty() && !config.issueRepoWrong
         else -> true
     }
+    if (leaving) AlertDialog(
+        onDismissRequest = { leaving = false },
+        title = { Text(stringResource(R.string.people_discard_title)) },
+        text = { Text(stringResource(R.string.people_discard_text)) },
+        confirmButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.people_discard)) } },
+        dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.people_keep_editing)) } },
+    )
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     Scaffold(
+        contentWindowInsets = insets,
         topBar = {
             TopAppBar(
+                windowInsets = insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = {
                     Column {
-                        Text(stringResource(R.string.widget_builder_title))
+                        // smaller rather than broken inside the word
+                        Text(
+                            stringResource(R.string.widget_builder_title), maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+                        )
                         Text(
                             stringResource(kindName(kind)), style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
-                navigationIcon = { IconButton(onClick = onCancel) { Icon(Icons.Default.Close, stringResource(R.string.cancel)) } },
+                navigationIcon = { IconButton(onClick = { if (dirty) leaving = true else onCancel() }) { Icon(Icons.Default.Close, stringResource(R.string.cancel)) } },
             )
         },
         bottomBar = {
             Surface(tonalElevation = 2.dp) {
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    if (!canSave) {
-                        Text(
-                            stringResource(R.string.widget_builder_missing), Modifier.weight(1f).padding(end = 12.dp),
+                    val hint = @Composable { modifier: Modifier ->
+                        if (!canSave) Text(
+                            stringResource(if (kind == WidgetKind.ACTIONS && config.actions.isNotEmpty()) R.string.widget_builder_repo_invalid else R.string.widget_builder_missing), modifier,
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Button(onClick = { onSave(config.normalized(), graph) }, enabled = canSave) {
-                        Text(stringResource(if (isNew) R.string.widget_config_add else R.string.widget_config_save))
+                    val button = @Composable {
+                        Button(onClick = { 
+                            // written but the plus forgotten still counts
+                            val repos = if (kind == WidgetKind.CI) config.repos + listOfNotNull(typedRepository(typed, config.repos)) else config.repos
+                            val logins = if (kind == WidgetKind.GRAPH) graph.logins + listOfNotNull(typedLogin(typed, graph.logins)) else graph.logins
+                            onSave(config.copy(repos = repos).normalized(), graph.copy(logins = logins))
+                        }, enabled = canSave) {
+                            Text(stringResource(if (isNew) R.string.widget_config_add else R.string.widget_config_save))
+                        }
+                    }
+                    // next to a button with large text the hint would get a column one letter wide
+                    if (maxWidth / LocalDensity.current.fontScale < 280.dp) {
+                        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.End) {
+                            hint(Modifier.fillMaxWidth())
+                            button()
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) {
+                            hint(Modifier.weight(1f).padding(end = 12.dp))
+                            button()
+                        }
                     }
                 }
             }
         },
     ) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        // the bottom bar already lies behind the keyboard, so its height isn't left free again
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             val full = maxWidth
-            val wide = full >= 600.dp
+            val low = maxHeight < 560.dp
+            val wide = full >= 600.dp || (low && full >= 480.dp)
+            val typing = WindowInsets.ime.exclude(WindowInsets.navigationBars).getBottom(LocalDensity.current) > 0
             val preview = @Composable { width: Dp ->
                 PreviewPane(kind, config, graph, previewSize, width)
                 SizeChips(cells, placedSize != null) { cells = it }
             }
             val options = @Composable {
-                BuilderSections(kind, config, graph, setConfig, setGraph)
+                BuilderSections(kind, config, graph, setConfig, setGraph, typed) { typed = it }
                 Spacer(Modifier.height(24.dp))
             }
             if (wide) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().imePadding()) {
                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { preview(full / 2) }
                     Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { options() }
                 }
             } else {
-                Column(Modifier.fillMaxSize()) {
-                    // preview stays put while options scroll under it
-                    preview(full)
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { options() }
+                Column(Modifier.fillMaxSize().imePadding()) {
+                    // preview stays put while options scroll under it. The keyboard needs its room
+                    if (!low && !typing) preview(full)
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        if (low) preview(full)
+                        options()
+                    }
                 }
             }
         }
     }
 }
 
+/** what the text in the field stands for, null if that is nothing new */
+internal fun typedRepository(text: String, have: List<String>): String? =
+    text.trim().removePrefix("${Hosts.web}/").trimEnd('/').takeIf { repo -> GitHubLinks.isRepository(repo) && have.none { it.equals(repo, ignoreCase = true) } }
+
+internal fun typedLogin(text: String, have: List<String>): String? =
+    text.trim().removePrefix("@").removePrefix("${Hosts.web}/").trimEnd('/').takeIf { login -> GitHubLinks.isLogin(login) && have.none { it.equals(login, ignoreCase = true) } }
+
 // rendered by Glance exactly like on the home screen
-@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @Composable
 private fun PreviewPane(kind: WidgetKind, config: WidgetConfig, graph: GraphConfig, size: DpSize, available: Dp) {
     val context = LocalContext.current
     val session by AppGraph.session.state.collectAsStateWithLifecycle()
+    val active by AppGraph.session.active.collectAsStateWithLifecycle()
     val snapshot by WidgetStore.snapshot.collectAsStateWithLifecycle()
+    val palette = LocalSettings.current.palette
     val maxHeight = 300.dp
     val shown = DpSize(min(size.width, available - 64.dp), min(size.height, maxHeight))
     var views by remember { mutableStateOf<RemoteViews?>(null) }
-    LaunchedEffect(kind, config, graph, session, snapshot, shown) {
-        val state = WidgetState(0, config.normalized(), graph, snapshot, session, interactive = false)
-        val widget = Widgets.widget(kind) as TentakoWidget
-        views = runCatching {
-            GlanceRemoteViews().compose(context, shown) {
-                WidgetTheme(state.config.style) { widget.Content(state) }
-            }.remoteViews
-        }.getOrNull()
+    LaunchedEffect(kind, config, graph, session, active, snapshot, palette, shown) {
+        val state = WidgetState(0, config.normalized(), graph, snapshot, session, interactive = false, owner = AppGraph.session.owner, whose = whoseData())
+        views = drawWidget(context, kind, state, shown, palette)
     }
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -280,21 +348,20 @@ private fun PreviewPane(kind: WidgetKind, config: WidgetConfig, graph: GraphConf
 
 @Composable
 private fun SizeChips(selected: Pair<Int, Int>?, hasPlaced: Boolean, onSelect: (Pair<Int, Int>?) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (hasPlaced) {
+    // starts where the selected one is
+    val list = rememberLazyListState((cellSizes.indexOf(selected) + (if (hasPlaced) 1 else 0) - 2).coerceAtLeast(0))
+    LazyRow(Modifier.fillMaxWidth(), list, PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hasPlaced) item {
             FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(stringResource(R.string.widget_builder_size_placed)) })
         }
-        cellSizes.forEach { cell ->
+        items(cellSizes) { cell ->
             FilterChip(
                 selected = selected == cell, onClick = { onSelect(cell) },
                 label = { Text(stringResource(R.string.widget_builder_size, cell.first, cell.second)) },
             )
         }
     }
-    Spacer(Modifier.width(4.dp))
+    Spacer(Modifier.height(4.dp))
 }
 
 internal fun kindName(kind: WidgetKind): Int = when (kind) {
@@ -306,4 +373,15 @@ internal fun kindName(kind: WidgetKind): Int = when (kind) {
     WidgetKind.CI -> R.string.widget_ci_name
     WidgetKind.SEARCH -> R.string.widget_search_name
     WidgetKind.ACTIONS -> R.string.widget_actions_name
+}
+
+internal fun kindText(kind: WidgetKind): Int = when (kind) {
+    WidgetKind.GRAPH -> R.string.widget_graph_picker
+    WidgetKind.INBOX -> R.string.widget_inbox_picker
+    WidgetKind.BADGE -> R.string.widget_badge_picker
+    WidgetKind.REVIEWS -> R.string.widget_reviews_picker
+    WidgetKind.PULLS -> R.string.widget_pulls_picker
+    WidgetKind.CI -> R.string.widget_ci_picker
+    WidgetKind.SEARCH -> R.string.widget_search_picker
+    WidgetKind.ACTIONS -> R.string.widget_actions_picker
 }

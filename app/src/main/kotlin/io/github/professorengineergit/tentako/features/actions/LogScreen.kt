@@ -1,10 +1,28 @@
 package io.github.professorengineergit.tentako.features.actions
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import io.github.professorengineergit.tentako.ui.TentakoIcons
+import io.github.professorengineergit.tentako.ui.LinesBar
+import io.github.professorengineergit.tentako.features.repos.shareText
+import io.github.professorengineergit.tentako.features.repos.copyText
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
+import io.github.professorengineergit.tentako.ui.listEnd
+import io.github.professorengineergit.tentako.ui.underBars
+import androidx.compose.runtime.rememberCoroutineScope
 import io.github.professorengineergit.tentako.core.Hosts
+import io.github.professorengineergit.tentako.features.repos.ProblemLine
+import io.github.professorengineergit.tentako.features.repos.ProblemState
 import io.github.professorengineergit.tentako.ui.TentakoLoader
 import io.github.professorengineergit.tentako.ui.RefreshBox
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -13,7 +31,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +58,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +82,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
+import io.github.professorengineergit.tentako.ui.CodeFont
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -84,22 +100,24 @@ import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
 import io.github.professorengineergit.tentako.ui.StaleBanner
-import io.github.professorengineergit.tentako.ui.TentakoIcons
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
-/** Android refuses larger shares */
-private const val SHARE_LIMIT = 400_000
+/** characters. an intent holds one megabyte in all, two bytes each, and other apps' calls count too */
+private const val SHARE_LIMIT = 100_000
 
 /** chars, unwrapped view */
 private const val MAX_COLUMNS = 1_500
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
+fun LogScreen(repository: String, jobId: Long, step: Int?, main: MainViewModel) {
     val model: LogViewModel = viewModel(key = "actions-log:$repository:$jobId") { LogViewModel(repository, jobId) }
     val state by model.state.collectAsStateWithLifecycle()
+    val found by model.matches.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val settings by ActionsSettingsStore.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val job = state.job?.value
@@ -108,14 +126,23 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var match by rememberSaveable { mutableIntStateOf(0) }
+    var searchedFor by rememberSaveable { mutableStateOf("") }
+    // only a tap on search brings the keyboard, turning the phone does not
+    var focusSearch by remember { mutableStateOf(false) }
     var openSections by rememberSaveable { mutableStateOf<Set<Int>?>(null) }
     var openGroups by rememberSaveable { mutableStateOf(setOf<Int>()) }
     var target by remember { mutableStateOf<Int?>(null) }
+    var targetSection by remember { mutableStateOf<Int?>(null) }
+    // brought to its step or to the error, later the place is the reader's
+    var arrived by rememberSaveable { mutableStateOf(false) }
+    // numbers of the first line picked and of the last one tapped
+    var pickedFrom by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pickedTo by rememberSaveable { mutableStateOf<Int?>(null) }
     val log = state.log
     if (log != null && openSections == null) openSections = LogRows.initiallyOpen(log)
 
-    val places = remember(log) { log?.let(LogRows::places).orEmpty() }
-    val matches = remember(log, query) { if (log == null) emptyList() else LogRows.search(log, query) }
+    val places = state.places
+    val matches = found.lines
     val rows = remember(log, openSections, openGroups) { if (log == null) emptyList() else LogRows.visible(log, openSections.orEmpty(), openGroups) }
     val list = rememberLazyListState()
 
@@ -134,21 +161,66 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
             target = null
         }
     }
-    LaunchedEffect(matches) {
+    LaunchedEffect(targetSection, rows) {
+        val index = LogRows.indexOfSection(rows, targetSection ?: return@LaunchedEffect)
+        if (index >= 0) list.scrollToItem(index)
+        targetSection = null
+    }
+    LaunchedEffect(log) {
+        if (log == null || arrived) return@LaunchedEffect
+        arrived = true
+        val section = step?.let { LogRows.sectionOf(log, it) }
+        if (section != null) {
+            openSections = openSections.orEmpty() + section
+            targetSection = section
+        } else if (step == null && job?.state?.isFailure == true) state.firstError?.let(::reveal)
+    }
+    val from = pickedFrom
+    val to = pickedTo
+    val picked = remember(rows, from, to) { if (from == null || to == null) emptyList() else LogRows.picked(rows, from, to) }
+    fun unpick() {
+        pickedFrom = null
+        pickedTo = null
+    }
+    /** [use] gets the picked lines, as much of them as another app takes */
+    fun take(use: (String) -> Unit) {
+        val text = picked.joinToString("\n") { it.text }
+        if (text.length > SHARE_LIMIT) Snacks.show(Snack(R.string.actions_share_cut))
+        use(text.takeLast(SHARE_LIMIT))
+        unpick()
+    }
+    BackHandler(enabled = picked.isNotEmpty()) { unpick() }
+    // the bar keeps its number while it slides away
+    var count by remember { mutableIntStateOf(0) }
+    if (picked.isNotEmpty()) count = picked.size
+    LaunchedEffect(query) { model.search(query) }
+    LaunchedEffect(found) {
+        if (found.query != query || found.query == searchedFor) return@LaunchedEffect
+        searchedFor = found.query
         match = 0
         matches.firstOrNull()?.let(::reveal)
     }
+    WhileActive(state.running, settings.autoRefreshSeconds) { model.load(refresh = true, quiet = true) }
 
     ScreenScaffold(
         title = job?.name ?: stringResource(R.string.actions_log_title),
         subtitle = repository,
         main = main,
+        bottomBar = {
+            AnimatedVisibility(picked.isNotEmpty(), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                LinesBar(pluralStringResource(R.plurals.selected_count, count, count), stringResource(R.string.actions_select_hint), onCancel = ::unpick) {
+                    IconButton(onClick = { take { copyText(context, "log", it) } }) { Icon(TentakoIcons.Copy, stringResource(R.string.repos_copy)) }
+                    IconButton(onClick = { take { shareText(context, it) } }) { Icon(TentakoIcons.Share, stringResource(R.string.share)) }
+                }
+            }
+        },
         actions = {
             if (log != null) {
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                    Icon(Icons.Filled.Search, stringResource(R.string.actions_search_log))
+                IconButton(onClick = { searching = !searching; focusSearch = searching; if (!searching) query = "" }) {
+                    if (searching) Icon(Icons.Filled.Close, stringResource(R.string.actions_search_close))
+                    else Icon(Icons.Filled.Search, stringResource(R.string.actions_search_log))
                 }
-                LogRows.firstError(log)?.let { line ->
+                state.firstError?.let { line ->
                     IconButton(onClick = { reveal(line) }) { Icon(ActionsIcons.ErrorJump, stringResource(R.string.actions_first_error)) }
                 }
             }
@@ -182,14 +254,16 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
                             openGroups = emptySet()
                         })
                     }
-                    state.text?.let { text ->
+                    if (log != null) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.actions_share_log)) }, onClick = {
                             menu = false
-                            val shared = if (text.length > SHARE_LIMIT) text.takeLast(SHARE_LIMIT).substringAfter('\n') else text
-                            if (shared.length < text.length) Snacks.show(Snack(R.string.actions_share_cut))
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, job?.name.orEmpty()).putExtra(Intent.EXTRA_TEXT, shared)
-                            context.startActivity(Intent.createChooser(send, null))
+                            scope.launch {
+                                val (text, cut) = model.shareText(SHARE_LIMIT) ?: return@launch
+                                if (cut) Snacks.show(Snack(R.string.actions_share_cut))
+                                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                                    .putExtra(Intent.EXTRA_SUBJECT, job?.name.orEmpty()).putExtra(Intent.EXTRA_TEXT, text)
+                                runCatching { context.startActivity(Intent.createChooser(send, null)) }
+                            }
                         })
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.open_in_web)) }, onClick = { menu = false; main.webLink = webUrl })
@@ -201,21 +275,21 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().underBars(padding)) {
             StaleBanner(state.job?.stale, state.job?.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (searching && log != null) {
                 SearchBar(
-                    query = query, onQuery = { query = it },
-                    count = matches.size, current = if (matches.isEmpty()) 0 else match + 1,
+                    query = query, onQuery = { query = it }, focused = focusSearch,
+                    count = matches.size.takeIf { found.query == query }, current = if (matches.isEmpty()) 0 else match.coerceAtMost(matches.size - 1) + 1,
                     onPrevious = {
                         if (matches.isNotEmpty()) { match = (match - 1 + matches.size) % matches.size; reveal(matches[match]) }
                     },
                     onNext = {
                         if (matches.isNotEmpty()) { match = (match + 1) % matches.size; reveal(matches[match]) }
                     },
-                    onClose = { searching = false; query = "" },
                 )
             }
+            state.problem?.takeIf { log != null }?.let { p -> ProblemLine(p) { model.load(refresh = true) } }
             if (state.truncated) {
                 Notice(stringResource(R.string.actions_log_cut, settings.maxLogMegabytes), stringResource(R.string.open_in_web)) { main.webLink = webUrl }
             }
@@ -225,15 +299,18 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
                         ActionsIcons.InProgress, stringResource(R.string.actions_log_running), stringResource(R.string.actions_log_running_text),
                         stringResource(R.string.open_in_web),
                     ) { main.webLink = webUrl }
-                    log == null && state.problem != null -> EmptyState(
-                        TentakoIcons.CloudOff, state.problem!!.message(), stringResource(R.string.actions_log_web_hint),
-                        stringResource(R.string.retry),
-                    ) { model.load(refresh = true) }
+                    log == null && state.problem != null -> ProblemState(state.problem!!, { main.webLink = webUrl }) { model.load(refresh = true) }
                     log == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
                     log.lineCount == 0 -> EmptyState(ActionsIcons.Workflow, stringResource(R.string.actions_log_empty))
                     else -> LogList(
-                        rows = rows, list = list, settings = settings, query = query,
+                        rows = rows, list = list, settings = settings, query = found.query,
                         currentMatch = matches.getOrNull(match),
+                        picked = if (picked.isEmpty()) IntRange.EMPTY else picked.first().number..picked.last().number,
+                        // like in a diff: another line extends, the only one once more lets go
+                        onPick = { line ->
+                            if (picked.isEmpty()) pickedFrom = line
+                            if (picked.singleOrNull()?.number == line) unpick() else pickedTo = line
+                        },
                         onToggleSection = { id -> openSections = openSections.orEmpty().let { if (id in it) it - id else it + id } },
                         onToggleGroup = { id -> openGroups = if (id in openGroups) openGroups - id else openGroups + id },
                     )
@@ -244,21 +321,19 @@ fun LogScreen(repository: String, jobId: Long, main: MainViewModel) {
 }
 
 @Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, count: Int, current: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
+private fun SearchBar(query: String, onQuery: (String) -> Unit, focused: Boolean, count: Int?, current: Int, onPrevious: () -> Unit, onNext: () -> Unit) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { if (focused) focus.requestFocus() }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         PillField(
             query, onQuery, stringResource(R.string.actions_search_log),
+            trailingIcon = if (query.isBlank() || count == null) null else { {
+                Text(stringResource(R.string.actions_search_count, current, count), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 12.dp))
+            } },
             modifier = Modifier.weight(1f).focusRequester(focus),
         )
-        Text(
-            if (query.isBlank()) "" else stringResource(R.string.actions_search_count, current, count),
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp),
-        )
-        IconButton(onClick = onPrevious, enabled = count > 0) { Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.actions_search_previous)) }
-        IconButton(onClick = onNext, enabled = count > 0) { Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.actions_search_next)) }
-        IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.actions_search_close)) }
+        IconButton(onClick = onPrevious, enabled = count != null && count > 0) { Icon(Icons.Filled.KeyboardArrowUp, stringResource(R.string.actions_search_previous)) }
+        IconButton(onClick = onNext, enabled = count != null && count > 0) { Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.actions_search_next)) }
     }
 }
 
@@ -280,12 +355,16 @@ private fun LogList(
     settings: ActionsSettings,
     query: String,
     currentMatch: Int?,
+    /** line numbers */
+    picked: IntRange,
+    onPick: (Int) -> Unit,
     onToggleSection: (Int) -> Unit,
     onToggleGroup: (Int) -> Unit,
 ) {
-    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val pickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     val palette = logPalette()
-    val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = settings.logFontSize.sp, lineHeight = (settings.logFontSize * 1.45f).sp)
+    val style = TextStyle(fontFamily = CodeFont, fontSize = settings.logFontSize.sp, lineHeight = (settings.logFontSize * 1.45f).sp)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val charWidth = remember(style) { with(density) { measurer.measure("0000000000", style).size.width.toDp() / 10 } }
@@ -294,12 +373,13 @@ private fun LogList(
     val timeFormat = remember { DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault()) }
 
     val content = @Composable { modifier: Modifier ->
-        LazyColumn(modifier, state = list, contentPadding = PaddingValues(bottom = 48.dp)) {
+        LazyColumn(modifier, state = list, contentPadding = listEnd(48.dp)) {
             items(rows, key = { it.key }) { row ->
                 when (row) {
                     is LogRow.Section -> SectionRow(row, onToggleSection)
                     is LogRow.GroupHeader -> Row(
-                        Modifier.fillMaxWidth().clickable { onToggleGroup(row.group.id) }.padding(horizontal = 4.dp, vertical = 1.dp),
+                        Modifier.fillMaxWidth().background(if (row.group.header.number in picked) pickColor else Color.Transparent)
+                            .clickable { onToggleGroup(row.group.id) }.padding(horizontal = 4.dp, vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -320,14 +400,14 @@ private fun LogList(
                             else -> Color.Transparent
                         }
                         Row(
-                            Modifier.fillMaxWidth().background(background).combinedClickable(
-                                onClick = {},
-                                onLongClickLabel = stringResource(R.string.actions_copy_line),
+                            Modifier.fillMaxWidth().background(background).background(if (line.number in picked) pickColor else Color.Transparent).combinedClickable(
+                                onClick = { if (!picked.isEmpty()) onPick(line.number) },
+                                onLongClickLabel = stringResource(R.string.pulls_select_lines),
                                 onLongClick = {
-                                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log line", line.text))
-                                    Snacks.show(Snack(R.string.actions_line_copied, listOf(line.number)))
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onPick(line.number)
                                 },
-                            ).padding(start = if (row.inGroup) 20.dp else 4.dp, end = 8.dp),
+                            ).semantics { if (line.number in picked) selected = true }.padding(start = if (row.inGroup) 20.dp else 4.dp, end = 8.dp),
                         ) {
                             Text(
                                 line.number.toString().padStart(gutterChars), style = style, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -384,7 +464,7 @@ private fun SectionRow(row: LogRow.Section, onToggle: (Int) -> Unit) {
     }
 }
 
-class LogPalette(val ansi: List<Color>, val errorBackground: Color, val warningBackground: Color, val error: Color, val warning: Color, val command: Color, val debug: Color, val notice: Color, val match: Color, val currentMatch: Color)
+data class LogPalette(val ansi: List<Color>, val errorBackground: Color, val warningBackground: Color, val error: Color, val warning: Color, val command: Color, val debug: Color, val notice: Color, val match: Color, val currentMatch: Color)
 
 @Composable
 private fun logPalette(): LogPalette {

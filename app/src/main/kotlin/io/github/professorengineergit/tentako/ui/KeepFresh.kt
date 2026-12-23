@@ -19,14 +19,14 @@ object Background {
         if (session.demo) return false
         if (!AppGraph.connectivity.state.value.online) return false
         val limits = AppGraph.limits
-        if (limits.blockedUntil("core") != null || limits.blockedUntil("graphql") != null) return false
+        if (limits.blockedUntil(session.token, "core") != null || limits.blockedUntil(session.token, "graphql") != null) return false
         val core = limits.state.value["core"]
         if (core != null && core.remaining < if (session.guest) 15 else 300) return false
         return true
     }
 
-    // also unmetered only
-    fun prefetch(): Boolean = allowed() && !AppGraph.session.guest && AppGraph.connectivity.state.value.unmetered
+    // also unmetered only, and not when loading ahead is switched off
+    fun prefetch(): Boolean = allowed() && AppGraph.settings.value.preload != io.github.professorengineergit.tentako.data.PreloadMode.OFF && !AppGraph.session.guest && AppGraph.connectivity.state.value.unmetered
 
     fun staleMs(): Long = if (AppGraph.session.guest) Freshness.GUEST_STALE_MS else Freshness.STALE_MS
 }

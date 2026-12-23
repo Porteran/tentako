@@ -3,10 +3,17 @@ package io.github.professorengineergit.tentako.core
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -16,18 +23,60 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.coroutines.executeAsync
 
-// reads shortly after a write skip the 60 s http cache
+/**
+ * When we last changed what. Reads shortly after skip the 60 s http cache, and saved copies from before don't count.
+ * Told apart by repository and number: reading a notification or closing one issue says nothing about the others.
+ */
 object Writes {
-    @Volatile var lastAt: Long = 0L
-        private set
-
     const val WINDOW_MS = 120_000L
 
-    fun note(at: Long = System.currentTimeMillis()) { lastAt = maxOf(lastAt, at) }
+    private const val ALL = "*"
+    private const val INBOX = "notifications"
+    private val at = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val place = Regex("""(?:^|/)(?:repos|starred|subscriptions)/([^/?#]+/[^/?#]+)(?:/(?:issues|pulls)/(\d+))?""")
+    /** saved GraphQL answers go by keys like "issues:meta:owner/repo#12" */
+    private val inKey = Regex("""([A-Za-z0-9][A-Za-z0-9_-]*/[A-Za-z0-9._-]+)(?:#(\d+))?""")
+
+    /** [path] of the request, null when it could have changed anything */
+    fun note(path: String? = null, now: Long = System.currentTimeMillis()) {
+        val clean = path?.substringBefore('?')
+        val match = clean?.let(place::find)
+        val scope = when {
+            clean == null -> ALL
+            match != null -> {
+                val (repo, number) = match.destructured
+                val name = repo.lowercase()
+                // whatever happened to a number also shows in the repository's lists
+                mark(name, now)
+                if (number.isEmpty()) "$name/$ALL" else "$name#$number"
+            }
+            clean.trimEnd('/').endsWith("/$INBOX") || "/$INBOX/" in clean -> INBOX
+            else -> ALL
+        }
+        mark(scope, now)
+    }
+
+    private fun mark(scope: String, now: Long) {
+        at.merge(scope, now, ::maxOf)
+    }
+
+    /** the last change that may show in [what]: an address, or the key of a saved GraphQL answer */
+    fun lastFor(what: String?): Long {
+        val everywhere = at[ALL] ?: 0
+        val match = what?.let { place.find(it.substringBefore('?')) ?: if ("://" in it || it.startsWith("/")) null else inKey.find(it) }
+            // my lists and searches: anything may be in there
+            ?: return at.filterKeys { it != INBOX || what?.contains(INBOX) == true }.values.maxOrNull() ?: 0
+        val (repo, number) = match.destructured
+        val name = repo.lowercase()
+        return maxOf(everywhere, if (number.isEmpty()) at[name] ?: 0 else maxOf(at["$name/$ALL"] ?: 0, at["$name#$number"] ?: 0))
+    }
+
+    internal fun forget() = at.clear()
 }
 
 /** REST + GraphQL. Every read carries its freshness */
@@ -50,7 +99,11 @@ class GitHubApi(
     suspend fun notifications(includeRead: Boolean, refresh: Boolean = false, maxPages: Int = 3): Loaded<List<Notification>> {
         val pages = pages("$api/notifications?all=$includeRead&per_page=50", refresh, maxPages, JSON)
         pages.first().headers["X-Poll-Interval"]?.toIntOrNull()?.let { pollIntervalSeconds = it }
-        return pages.merge(::parseNotifications)
+        val base = api
+        return withContext(Dispatchers.Default) {
+            // a thread that moves up between two pages comes twice
+            pages.merge { parseNotifications(it, base) }.let { all -> Loaded(all.value.distinctBy { it.id }, all.fetchedAt, all.stale) }
+        }
     }
 
     suspend fun markRead(id: String) =
@@ -59,13 +112,24 @@ class GitHubApi(
     /** removes the thread from the inbox, no undo on GitHub's side */
     suspend fun markDone(id: String) = send(request("$api/notifications/threads/${checkId(id)}").delete())
 
-    suspend fun thread(repository: String, number: Int, refresh: Boolean = false): Loaded<Thread> {
+    /** the first hundred comments and the newest 900, [whole] up to 10,000 */
+    suspend fun thread(repository: String, number: Int, refresh: Boolean = false, whole: Boolean = false): Loaded<Thread> {
         require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
-        val issuePage = get("$api/repos/$repository/issues/$number", refresh, FULL)
+        val base = "$api/repos/$repository/issues/$number"
+        // both at once, waiting for the count first costs a whole round trip
+        val (issuePage, commentPages) = coroutineScope {
+            val comments = async { pages("$base/comments?per_page=100", refresh, if (whole) 100 else 10, FULL, newest = true) }
+            get(base, refresh, FULL) to comments.await()
+        }
+        return withContext(Dispatchers.Default) { thread(repository, number, issuePage, commentPages) }
+    }
+
+    private fun thread(repository: String, number: Int, issuePage: Page, commentPages: List<Page>): Loaded<Thread> {
         val issue = json.decodeFromString<IssueDto>(issuePage.body)
-        val commentPages = if (issue.comments == 0) emptyList()
-        else pages("$api/repos/$repository/issues/$number/comments?per_page=100", refresh, 10, FULL)
-        val comments = commentPages.flatMap { json.decodeFromString<List<CommentDto>>(it.body) }
+        val byPage = commentPages.map { json.decodeFromString<List<CommentDto>>(it.body) }
+        // someone deleting one meanwhile moves a comment to the page before
+        val comments = byPage.flatten().distinctBy { it.id }
+        val missing = 1 + (numberedPages(commentPages.first().headers["Link"], Int.MAX_VALUE)?.size ?: 0) - commentPages.size
         val all = listOf(issuePage) + commentPages
         val thread = Thread(
             repository = repository,
@@ -75,6 +139,7 @@ class GitHubApi(
             isPullRequest = issue.pullRequest != null,
             author = issue.user?.login ?: "ghost",
             body = Images.proxied(issue.body.orEmpty(), issue.bodyHtml),
+            raw = issue.body,
             createdAt = millis(issue.createdAt),
             labels = issue.labels.map { Label(it.name, it.color) },
             comments = comments.map {
@@ -83,25 +148,27 @@ class GitHubApi(
                     it.user?.login ?: "ghost", Images.proxied(it.body.orEmpty(), it.bodyHtml), created, it.id,
                     // ignore the small gap of the same save
                     edited = it.updatedAt?.let { u -> millis(u) - created > 60_000 } == true,
-                    association = it.authorAssociation, url = it.htmlUrl,
+                    association = it.authorAssociation, url = it.htmlUrl, raw = it.body,
                 )
             },
             webUrl = issue.htmlUrl,
             locked = issue.locked,
             authorAssociation = issue.authorAssociation,
+            leftOut = byPage.first().lastOrNull()?.takeIf { missing > 0 }?.let { LeftOut(it.id, missing * 100) },
         )
         return Loaded(thread, all.minOf { it.receivedAt }, all.firstNotNullOfOrNull { it.stale })
     }
 
-    /** newest first */
-    suspend fun search(query: String, refresh: Boolean = false): Loaded<List<WorkItem>> {
+    /** newest first, [SEARCH_PAGE] at a time */
+    suspend fun search(query: String, refresh: Boolean = false, page: Int = 1): Loaded<List<WorkItem>> {
         val url = "$api/search/issues".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("sort", "updated")
-            .addQueryParameter("per_page", "50")
+            .addQueryParameter("per_page", "$SEARCH_PAGE")
+            .apply { if (page > 1) addQueryParameter("page", "$page") }
             .build().toString()
-        val page = get(url, refresh, JSON)
-        val items = json.decodeFromString<SearchDto>(page.body).items.map { dto ->
+        val answer = get(url, refresh, JSON)
+        val items = json.decodeFromString<SearchDto>(answer.body).items.map { dto ->
             WorkItem(
                 repository = dto.repositoryUrl.substringAfter("/repos/"),
                 number = dto.number,
@@ -114,7 +181,7 @@ class GitHubApi(
                 webUrl = dto.htmlUrl,
             )
         }
-        return Loaded(items, page.receivedAt, page.stale)
+        return Loaded(items, answer.receivedAt, answer.stale)
     }
 
     /** via latest_comment_url. Null if it points at the issue itself or has no body */
@@ -132,14 +199,26 @@ class GitHubApi(
         require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
         val payload = buildJsonObject { put("body", body) }.toString()
         val request = request("$api/repos/$repository/issues/$number/comments").header("Accept", JSON)
-            .post(payload.toRequestBody(JSON_MEDIA)).build()
+            .post(Once(payload.toRequestBody(JSON_MEDIA))).build()
         return client.newCall(request).executeAsync().use { response ->
             val text = withContext(Dispatchers.IO) { response.body.string() }
             if (!response.isSuccessful) throw failure(response, text)
-            Writes.note()
+            Writes.note("/repos/$repository/issues/$number")
             val dto = json.decodeFromString<CommentDto>(text)
             Comment(dto.user?.login ?: "ghost", dto.body.orEmpty(), millis(dto.createdAt), dto.id)
         }
+    }
+
+    /** own comments since [since], as written, without the image addresses [thread] puts in */
+    suspend fun ownComments(repository: String, number: Int, since: Long): List<String> {
+        require(GitHubLinks.isRepository(repository)) { "Not a repository: $repository" }
+        val me = viewer()
+        val all = pages("$api/repos/$repository/issues/$number/comments?per_page=100&since=${Instant.ofEpochMilli(since)}", refresh = true, maxPages = 10, JSON)
+        // a saved copy can't tell
+        if (all.any { it.stale != null }) throw OfflineException()
+        return all.flatMap { json.decodeFromString<List<CommentDto>>(it.body) }
+            // since is about edits, too
+            .filter { it.user?.login == me && millis(it.createdAt) >= since }.map { it.body.orEmpty() }
     }
 
     /** [notPlanned] is issues only */
@@ -173,17 +252,19 @@ class GitHubApi(
 
     suspend fun <T> read(path: String, refresh: Boolean = false, accept: String = JSON, parse: (String) -> T): Loaded<T> {
         val page = get(url(path), refresh, accept)
-        return Loaded(parse(page.body), page.receivedAt, page.stale)
+        return Loaded(withContext(Dispatchers.Default) { parse(page.body) }, page.receivedAt, page.stale)
     }
 
     /** follows the Link header */
-    suspend fun <T> readAll(path: String, refresh: Boolean = false, maxPages: Int = 5, accept: String = JSON, parse: (String) -> List<T>): Loaded<List<T>> =
-        pages(url(path), refresh, maxPages, accept).merge(parse)
+    suspend fun <T> readAll(path: String, refresh: Boolean = false, maxPages: Int = 5, accept: String = JSON, parse: (String) -> List<T>): Loaded<List<T>> {
+        val pages = pages(url(path), refresh, maxPages, accept)
+        return withContext(Dispatchers.Default) { pages.merge(parse) }
+    }
 
     /** may return empty. Throws [GitHubException] when refused */
     suspend fun write(method: String, path: String, body: String? = null, accept: String = JSON): String {
         require(method in setOf("POST", "PATCH", "PUT", "DELETE")) { "Not a write: $method" }
-        val payload = (body ?: if (method == "DELETE") null else "{}")?.toRequestBody(JSON_MEDIA)
+        val payload = (body ?: if (method == "DELETE") null else "{}")?.toRequestBody(JSON_MEDIA)?.let(::Once)
         val request = request(url(path)).header("Accept", accept).method(method, payload).build()
         return client.newCall(request).executeAsync().use { response ->
             val text = withContext(Dispatchers.IO) { response.body.string() }
@@ -193,14 +274,17 @@ class GitHubApi(
                 val errors = runCatching { json.decodeFromString<GraphQlErrors>(text).errors }.getOrNull()
                 if (!errors.isNullOrEmpty()) throw GitHubException(422, errors.first().message)
             }
-            Writes.note()
+            Writes.note(path.takeIf { it != "/graphql" })
             text
         }
     }
 
-    /** last answer kept under [key], served offline or when rate limited */
-    suspend fun query(query: String, variables: JsonObject = buildJsonObject {}, key: String): Loaded<String> {
-        val page = graphql(query, variables, key)
+    /**
+     * last answer kept under [key], served offline or when rate limited. null = not kept.
+     * [partial]: take what came back even if some items were refused, e.g. by one organization
+     */
+    suspend fun query(query: String, variables: JsonObject = buildJsonObject {}, key: String?, partial: Boolean = false): Loaded<String> {
+        val page = graphql(query, variables, key, partial)
         return Loaded(page.body, page.receivedAt, page.stale)
     }
 
@@ -216,8 +300,13 @@ class GitHubApi(
         return absolute
     }
 
-    private suspend fun graphql(query: String, variables: JsonObject, key: String): Page {
+    private suspend fun graphql(query: String, variables: JsonObject, key: String?, partial: Boolean = false): Page {
         if (token().isNullOrBlank()) throw GitHubException(401, "Sign in to use this")
+        currentCoroutineContext()[SavedOnly]?.let { only ->
+            val saved = key?.let { withContext(Dispatchers.IO) { store?.get(it) } } ?: throw only.miss()
+            only.used(saved.savedAt, Writes.lastFor(key))
+            return Page(saved.body, saved.savedAt, null, Headers.headersOf())
+        }
         val payload = buildJsonObject {
             put("query", query)
             put("variables", variables)
@@ -227,12 +316,12 @@ class GitHubApi(
             client.newCall(request).executeAsync().use { response ->
                 val body = withContext(Dispatchers.IO) { response.body.string() }
                 if (!response.isSuccessful) throw failure(response, body)
-                val errors = json.decodeFromString<GraphQlErrors>(body).errors
-                if (!errors.isNullOrEmpty()) {
+                val errors = withContext(Dispatchers.Default) { json.decodeFromString<GraphQlErrors>(body).errors }
+                if (!errors.isNullOrEmpty() && !(partial && hasData(body))) {
                     val notFound = errors.any { it.type == "NOT_FOUND" }
                     throw GitHubException(if (notFound) 404 else 422, errors.first().message)
                 }
-                store?.put(key, body)
+                if (key != null) withContext(Dispatchers.IO) { store?.put(key, body) }
                 Page(body, clock(), null, response.headers)
             }
         } catch (e: IOException) {
@@ -241,10 +330,13 @@ class GitHubApi(
                 is OfflineException -> Staleness.OFFLINE
                 else -> throw e
             }
-            val saved = store?.get(key) ?: throw e
+            val saved = key?.let { withContext(Dispatchers.IO) { store?.get(it) } } ?: throw e
             Page(saved.body, saved.savedAt, why, Headers.headersOf())
         }
     }
+
+    private fun hasData(body: String): Boolean =
+        runCatching { (json.parseToJsonElement(body) as JsonObject)["data"] is JsonObject }.getOrDefault(false)
 
     private fun request(url: String): Request.Builder {
         val builder = Request.Builder().url(url).header("User-Agent", "Tentako")
@@ -255,19 +347,28 @@ class GitHubApi(
 
     private suspend fun get(url: String, refresh: Boolean, accept: String): Page {
         val builder = request(url).header("Accept", accept)
+        val saved = currentCoroutineContext()[SavedOnly]
+        if (saved != null) builder.cacheControl(Http.SAVED)
         // still sends the ETag, an unchanged answer costs no rate limit
-        if (refresh || clock() - Writes.lastAt < Writes.WINDOW_MS) builder.cacheControl(REVALIDATE)
+        else if (refresh || clock() - Writes.lastFor(url) < Writes.WINDOW_MS) builder.cacheControl(REVALIDATE)
         return client.newCall(builder.build()).executeAsync().use { response ->
             val body = withContext(Dispatchers.IO) { response.body.string() }
+            if (saved != null && response.code == 504) throw saved.miss()
             if (!response.isSuccessful) throw failure(response, body)
+            saved?.used(response.receivedResponseAtMillis, Writes.lastFor(url))
             val stale = response.header(Http.STALE_HEADER)?.let(Staleness::valueOf)
             Page(body, response.receivedResponseAtMillis, stale, response.headers)
         }
     }
 
-    private suspend fun pages(first: String, refresh: Boolean, maxPages: Int, accept: String): List<Page> {
-        val out = mutableListOf<Page>()
-        var url: String? = first
+    /** [newest]: when there are too many, leave out the middle instead of the end */
+    private suspend fun pages(first: String, refresh: Boolean, maxPages: Int, accept: String, newest: Boolean = false): List<Page> {
+        val start = get(first, refresh, accept)
+        // numbered pages: the last one is known, get the rest at once
+        val rest = numberedPages(start.headers["Link"], if (newest) Int.MAX_VALUE else maxPages)?.takeLast(maxPages - 1)
+        if (rest != null) return coroutineScope { listOf(start) + rest.map { async { get(it, refresh, accept) } }.awaitAll() }
+        val out = mutableListOf(start)
+        var url: String? = nextLink(start.headers["Link"])
         while (url != null && out.size < maxPages) {
             val page = get(url, refresh, accept)
             out += page
@@ -277,9 +378,10 @@ class GitHubApi(
     }
 
     private suspend fun send(builder: Request.Builder) {
-        client.newCall(builder.header("Accept", JSON).build()).executeAsync().use { response ->
+        val request = builder.header("Accept", JSON).build()
+        client.newCall(request).executeAsync().use { response ->
             if (!response.isSuccessful) throw failure(response, withContext(Dispatchers.IO) { response.body.string() })
-            Writes.note()
+            Writes.note(request.url.encodedPath)
         }
     }
 
@@ -287,8 +389,7 @@ class GitHubApi(
         Loaded(flatMap { parse(it.body) }, minOf { it.receivedAt }, firstNotNullOfOrNull { it.stale })
 
     private fun failure(response: Response, body: String): GitHubException {
-        val message = runCatching { json.decodeFromString<MessageDto>(body).message }.getOrNull()
-        return GitHubException(response.code, message ?: "GitHub answered ${response.code}")
+        return GitHubException(response.code, refusal(body) ?: "GitHub answered ${response.code}")
     }
 
     companion object {
@@ -297,8 +398,27 @@ class GitHubApi(
         const val FULL = "application/vnd.github.full+json"
         const val RAW = "application/vnd.github.raw+json"
         const val DIFF = "application/vnd.github.diff"
+        const val SEARCH_PAGE = 50
 
         val decoder = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+        /** "Validation Failed" alone helps nobody, the reasons are in `errors`: texts, or a message, or field and code */
+        internal fun refusal(body: String): String? {
+            val answer = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+            fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() }
+            val message = answer["message"].text()
+            val errors = answer["errors"]
+            val reasons = when (errors) {
+                is JsonArray -> errors.mapNotNull { e ->
+                    if (e is JsonObject) e["message"].text() ?: listOfNotNull(e["field"].text(), e["code"].text()?.replace('_', ' ')).joinToString(" ").ifEmpty { null }
+                    else e.text()
+                }
+                else -> listOfNotNull(errors.text())
+            }.distinct().filter { it != message }.take(3)
+            if (reasons.isEmpty()) return message
+            val why = reasons.joinToString("; ")
+            return if (message == null || message.startsWith("Validation Failed")) why else "$message ($why)"
+        }
 
         /** ISO 8601 -> epoch ms */
         fun time(iso: String): Long = Instant.parse(iso).toEpochMilli()
@@ -323,18 +443,36 @@ class GitHubApi(
         }
 
         /** no run URL for CI notifications, but the title names the branch, so open that branch's runs */
-        internal fun actionsUrl(base: String, title: String): String {
+        internal fun actionsUrl(base: String, title: String, endedAt: Long? = null): String {
             val branch = Regex("""for (\S+) branch$""").find(title.trim())?.groupValues?.get(1)
                 ?: return "$base/actions"
-            return "$base/actions?query=" + java.net.URLEncoder.encode("branch:$branch", "UTF-8")
+            val runs = "$base/actions?query=" + java.net.URLEncoder.encode("branch:$branch", "UTF-8")
+            // GitHub ignores the rest, here it finds the run itself
+            val workflow = Regex("""^(.+?) workflow run\b""").find(title.trim())?.groupValues?.get(1)
+            if (endedAt == null || workflow == null) return runs
+            val outcome = Regex("""workflow run\b.*?\b(failed|succeeded|cancelled)\b""").find(title)?.groupValues?.get(1)
+            return runs + "&workflow=" + java.net.URLEncoder.encode(workflow, "UTF-8") + "&ended=$endedAt" + (outcome?.let { "&outcome=$it" } ?: "")
         }
 
-        internal fun nextLink(header: String?): String? = header?.split(',')
+        internal fun nextLink(header: String?): String? = link(header, "next")
+
+        private fun link(header: String?, rel: String): String? = header?.split(',')
             ?.map { it.trim() }
-            ?.firstOrNull { it.endsWith("rel=\"next\"") }
+            ?.firstOrNull { it.endsWith("rel=\"$rel\"") }
             ?.substringAfter('<')?.substringBefore('>')
 
-        fun parseNotifications(body: String): List<Notification> =
+        /** addresses of page 2 to the last, null if the pages aren't numbered or there is only one */
+        internal fun numberedPages(header: String?, maxPages: Int): List<String>? {
+            val next = nextLink(header) ?: return null
+            val last = link(header, "last") ?: return null
+            val page = Regex("([?&]page=)(\\d+)")
+            if (page.find(next)?.groupValues?.get(2) != "2") return null
+            val count = page.find(last)?.groupValues?.get(2)?.toIntOrNull() ?: return null
+            return (2..minOf(count, maxPages)).map { n -> page.replace(next) { it.groupValues[1] + n } }
+        }
+
+        /** [api] of the account they belong to, it may not be the one on screen */
+        fun parseNotifications(body: String, api: String = Hosts.api): List<Notification> =
             json.decodeFromString<List<NotificationDto>>(body).map { dto ->
                 val repository = dto.repository.fullName
                 val kind = when (dto.subject.type) {
@@ -348,7 +486,7 @@ class GitHubApi(
                 }
                 val number = dto.subject.url?.substringAfterLast('/')?.toIntOrNull()
                     ?.takeIf { kind == SubjectKind.ISSUE || kind == SubjectKind.PULL_REQUEST }
-                val base = "${Hosts.web}/$repository"
+                val base = "${Hosts.webFor(api)}/$repository"
                 Notification(
                     id = dto.id,
                     repository = repository,
@@ -360,19 +498,22 @@ class GitHubApi(
                         "assign" -> Reason.ASSIGN
                         "author" -> Reason.AUTHOR
                         "ci_activity" -> Reason.CI
-                        "subscribed", "manual", "comment", "state_change" -> Reason.SUBSCRIBED
+                        // took part in it
+                        "comment", "state_change" -> Reason.COMMENT
+                        "subscribed", "manual" -> Reason.SUBSCRIBED
                         else -> Reason.OTHER
                     },
                     unread = dto.unread,
                     updatedAt = millis(dto.updatedAt),
                     number = number,
-                    latestCommentUrl = dto.subject.latestCommentUrl?.takeIf { it.startsWith(Hosts.api + "/") },
+                    latestCommentUrl = dto.subject.latestCommentUrl?.takeIf { it.startsWith("$api/") },
                     webUrl = when {
                         kind == SubjectKind.PULL_REQUEST && number != null -> "$base/pull/$number"
                         kind == SubjectKind.ISSUE && number != null -> "$base/issues/$number"
-                        kind == SubjectKind.RELEASE -> "$base/releases"
-                        kind == SubjectKind.DISCUSSION -> "$base/discussions"
-                        kind == SubjectKind.CHECK_SUITE -> actionsUrl(base, dto.subject.title)
+                        // on the web both show the list, the app finds the one it is about
+                        kind == SubjectKind.RELEASE -> dto.subject.url?.substringAfterLast('/')?.toLongOrNull()?.let { "$base/releases?release=$it" } ?: "$base/releases"
+                        kind == SubjectKind.DISCUSSION -> "$base/discussions?discussions_q=" + java.net.URLEncoder.encode(dto.subject.title, "UTF-8")
+                        kind == SubjectKind.CHECK_SUITE -> actionsUrl(base, dto.subject.title, millis(dto.updatedAt))
                         else -> base
                     },
                 )
@@ -398,8 +539,6 @@ class GitHubApi(
     @Serializable private data class UserDto(val login: String)
     @Serializable private data class LabelDto(val name: String, val color: String = "888888")
     @Serializable private data class PullRequestRef(@SerialName("merged_at") val mergedAt: String? = null)
-    @Serializable private data class MessageDto(val message: String? = null)
-
     @Serializable private data class IssueDto(
         val title: String,
         val state: String,
@@ -459,11 +598,19 @@ class GitHubApi(
     @Serializable private data class DayDto(val date: String, val contributionCount: Int, val contributionLevel: String)
 }
 
+/** okhttp quietly repeats a request when a connection breaks, a write must not go out twice */
+private class Once(private val body: RequestBody) : RequestBody() {
+    override fun contentType() = body.contentType()
+    override fun contentLength() = body.contentLength()
+    override fun writeTo(sink: okio.BufferedSink) = body.writeTo(sink)
+    override fun isOneShot() = true
+}
+
 private fun itemState(state: String, reason: String?, draft: Boolean, isPull: Boolean, mergedAt: String?): ItemState = when {
     state == "open" && draft -> ItemState.DRAFT
     state == "open" -> ItemState.OPEN
     isPull && mergedAt != null -> ItemState.MERGED
-    state == "closed" && reason == "not_planned" -> ItemState.NOT_PLANNED
+    state == "closed" && (reason == "not_planned" || reason == "duplicate") -> ItemState.NOT_PLANNED
     state == "closed" -> ItemState.CLOSED
     else -> ItemState.UNKNOWN
 }

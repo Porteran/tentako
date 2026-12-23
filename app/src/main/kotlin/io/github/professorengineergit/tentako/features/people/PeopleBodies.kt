@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.features.issues.Reaction
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -103,10 +104,18 @@ object PeopleBodies {
     }
 
     const val ADD_COMMENT = "mutation(\$input: AddDiscussionCommentInput!) { addDiscussionComment(input: \$input) { comment { id } } }"
+    const val EDIT_COMMENT = "mutation(\$input: UpdateDiscussionCommentInput!) { updateDiscussionComment(input: \$input) { clientMutationId } }"
+    const val DELETE_COMMENT = "mutation(\$input: DeleteDiscussionCommentInput!) { deleteDiscussionComment(input: \$input) { clientMutationId } }"
+    const val REACT = "mutation(\$input: AddReactionInput!) { addReaction(input: \$input) { clientMutationId } }"
+    const val UNREACT = "mutation(\$input: RemoveReactionInput!) { removeReaction(input: \$input) { clientMutationId } }"
     const val ADD_UPVOTE = "mutation(\$input: AddUpvoteInput!) { addUpvote(input: \$input) { clientMutationId } }"
     const val REMOVE_UPVOTE = "mutation(\$input: RemoveUpvoteInput!) { removeUpvote(input: \$input) { clientMutationId } }"
     const val MARK_ANSWER = "mutation(\$input: MarkDiscussionCommentAsAnswerInput!) { markDiscussionCommentAsAnswer(input: \$input) { clientMutationId } }"
     const val UNMARK_ANSWER = "mutation(\$input: UnmarkDiscussionCommentAsAnswerInput!) { unmarkDiscussionCommentAsAnswer(input: \$input) { clientMutationId } }"
+    const val EDIT_DISCUSSION = "mutation(\$input: UpdateDiscussionInput!) { updateDiscussion(input: \$input) { clientMutationId } }"
+    const val CLOSE_DISCUSSION = "mutation(\$input: CloseDiscussionInput!) { closeDiscussion(input: \$input) { clientMutationId } }"
+    const val REOPEN_DISCUSSION = "mutation(\$input: ReopenDiscussionInput!) { reopenDiscussion(input: \$input) { clientMutationId } }"
+    const val DELETE_DISCUSSION = "mutation(\$input: DeleteDiscussionInput!) { deleteDiscussion(input: \$input) { clientMutationId } }"
     const val CREATE_DISCUSSION = "mutation(\$input: CreateDiscussionInput!) { createDiscussion(input: \$input) { discussion { number } } }"
 
     fun discussionComment(discussionId: String, body: String, replyToId: String?): String = graphql(ADD_COMMENT, buildJsonObject {
@@ -117,8 +126,24 @@ object PeopleBodies {
         }
     })
 
+    fun editComment(id: String, body: String): String = graphql(EDIT_COMMENT, buildJsonObject {
+        putJsonObject("input") { put("commentId", id); put("body", body) }
+    })
+
+    fun react(subjectId: String, reaction: Reaction, add: Boolean): String = graphql(if (add) REACT else UNREACT, buildJsonObject {
+        putJsonObject("input") { put("subjectId", subjectId); put("content", reaction.name) }
+    })
+
     fun subject(mutation: String, idField: String, id: String): String = graphql(mutation, buildJsonObject {
         putJsonObject("input") { put(idField, id) }
+    })
+
+    fun editDiscussion(id: String, title: String, body: String): String = graphql(EDIT_DISCUSSION, buildJsonObject {
+        putJsonObject("input") { put("discussionId", id); put("title", title.trim()); put("body", body) }
+    })
+
+    fun closeDiscussion(id: String, reason: String): String = graphql(CLOSE_DISCUSSION, buildJsonObject {
+        putJsonObject("input") { put("discussionId", id); put("reason", reason) }
     })
 
     fun createDiscussion(repositoryId: String, categoryId: String, title: String, body: String): String = graphql(CREATE_DISCUSSION, buildJsonObject {

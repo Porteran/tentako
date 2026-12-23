@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.features.issues.Reaction
+import io.github.professorengineergit.tentako.features.issues.Reactions
 import io.github.professorengineergit.tentako.core.Hosts
 /** demo data, never talks to GitHub */
 object PeopleDemo {
@@ -15,6 +17,8 @@ object PeopleDemo {
             FeedEvent("demo-${n++}", kind, actor, null, repo, ago(hours), "${Hosts.web}/$repo" + (number?.let { "/issues/$it" } ?: ""), number, title, target, excerpt, count)
         if (path.startsWith(FeedOwn.PREFIX)) return listOf(
             e(FeedKind.STARRED, "coral", "you/tidepool", 2),
+            e(FeedKind.STARRED, "drift", "you/tidepool", 3),
+            e(FeedKind.STARRED, "mira", "you/tidepool", 4),
             e(FeedKind.FORKED, "kelp-bot", "you/tidepool", 5, target = "kelp-bot/tidepool"),
             e(FeedKind.STARRED, "urchin", "you/kelp-notes", 30),
         )
@@ -31,6 +35,8 @@ object PeopleDemo {
             e(FeedKind.STARRED, "jules", "example/ink", 3),
             e(FeedKind.STARRED, "jules", "example/kelp", 3),
             e(FeedKind.STARRED, "jules", "you/tidepool", 4),
+            e(FeedKind.STARRED, "jules", "example/reef", 4),
+            e(FeedKind.STARRED, "jules", "you/kelp-notes", 4),
             e(FeedKind.PUSHED, "coral", "example/ink", 5, target = "main", excerpt = "Tables scroll sideways instead of cutting off", count = 2),
             e(FeedKind.REVIEWED_PULL, "mira", "example/ink", 6, 42, "Render SVG images in markdown", target = "approved", excerpt = "Looks great, thanks!"),
             e(FeedKind.OPENED_ISSUE, "sam", "example/reef", 9, 23, "Add dark theme for code blocks"),
@@ -68,6 +74,8 @@ object PeopleDemo {
 
     fun repos(owner: String?): List<RepoSummary> = if (owner == null || owner == ME) repos
     else repos.filter { !it.isPrivate }.map { it.copy(fullName = "$owner/" + it.fullName.substringAfter('/')) }
+
+    fun card(name: String): RepoSummary? = (repos + starred).firstOrNull { it.fullName == name }
 
     val starred = listOf(
         RepoSummary("example/reef", "Coral reef simulation in the browser.", "TypeScript", "#3178c6", 5320, 410, updatedAt = ago(12)),
@@ -207,6 +215,7 @@ object PeopleDemo {
 
     fun gist(id: String): Gist? = gists.firstOrNull { it.id == id }
 
+    val followed = setOf("coral", "anemone")
     fun gistComments(id: String) = if (id.isEmpty()) emptyList() else listOf(
         GistComment(1, "hubot", "Handy, thanks! Does this work with `zsh` too?", ago(300)),
         GistComment(2, ME, "Yes, it only needs a POSIX shell.", ago(200)),
@@ -241,8 +250,8 @@ object PeopleDemo {
         val answer = DiscussionComment(
             "DC2", "drift", "Use a fenced block with `mermaid`; Tentako draws flowcharts natively:\n\n```mermaid\ngraph TD\n  A[Markdown] --> B[Diagram]\n```",
             ago(3), isAnswer = summary.answered, upvotes = 8, viewerCanUpvote = true, viewerCanMarkAsAnswer = !summary.answered,
-            viewerCanUnmarkAsAnswer = summary.answered, reactions = listOf(Reaction("🎉", 3), Reaction("❤️", 1)),
-            replies = listOf(DiscussionComment("DC3", "coral", "Thanks, that works :tada:", ago(2), viewerCanUpvote = true)),
+            viewerCanUnmarkAsAnswer = summary.answered, viewerCanReact = true, association = "MEMBER", reactions = Reactions(mapOf(Reaction.HOORAY to 3, Reaction.HEART to 1), setOf(Reaction.HEART)),
+            replies = listOf(DiscussionComment("DC3", "coral", "Thanks, that works :tada:", ago(2), viewerCanUpvote = true, viewerCanReact = true)),
         )
         return Discussion(
             id = "D_demo_$number",
@@ -260,9 +269,11 @@ object PeopleDemo {
             answerable = summary.category == "Q&A",
             answered = summary.answered,
             locked = false,
-            reactions = listOf(Reaction("👍", 5), Reaction("👀", 2)),
+            viewerCanReact = true,
+            viewerCanUpdate = summary.author == ME, viewerCanClose = summary.author == ME, viewerCanDelete = summary.author == ME,
+            reactions = Reactions(mapOf(Reaction.THUMBS_UP to 5, Reaction.EYES to 2)),
             comments = listOf(
-                DiscussionComment("DC1", "anemone", "Same question here. Did you find a way?", ago(10), upvotes = 1, viewerCanUpvote = true, viewerCanMarkAsAnswer = summary.category == "Q&A"),
+                DiscussionComment("DC1", "anemone", "Same question here. Did you find a way?", ago(10), upvotes = 1, viewerCanUpvote = true, viewerCanReact = true, viewerCanMarkAsAnswer = summary.category == "Q&A"),
                 answer,
             ),
             labels = summary.labels,
