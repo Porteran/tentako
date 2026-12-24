@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.professorengineergit.tentako"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.6.1"
+        versionCode = 12
+        versionName = "1.6.2"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${providers.gradleProperty("tentako.githubClientId").getOrElse("")}\"")
     }
 
@@ -55,6 +55,7 @@ android {
                 it.systemProperty("roborazzi.test.record", "true")
                 it.systemProperty("tentako.screenshots", providers.gradleProperty("screenshots").isPresent.toString())
                 it.maxHeapSize = "3g"
+                it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }
         }
     }
