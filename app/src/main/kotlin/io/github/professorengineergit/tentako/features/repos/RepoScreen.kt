@@ -535,10 +535,10 @@ internal fun peopleCount(people: List<Person>): String = if (people.size < Repos
 /** the ones with the most commits, by picture and name. The first page of the list behind it, so that one opens at once */
 @Composable
 private fun Contributors(repo: String, pulls: Int, onClick: () -> Unit) {
-    val model: LoadModel<List<Person>> = viewModel(key = "repos:contributors:$repo") { LoadModel { ReposSource.people(repo, RepoSection.CONTRIBUTORS, 1, it) } }
+    val model: LoadModel<Chunk<Person>> = viewModel(key = "repos:contributors:$repo") { LoadModel { ReposSource.contributors(repo, 1, it) } }
     PulledWith(pulls, model)
     val state by model.state.collectAsStateWithLifecycle()
-    val people = state.loaded?.value.orEmpty()
+    val people = state.loaded?.value?.items.orEmpty()
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
@@ -569,8 +569,10 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
     val (issues, pulls) = countState.loaded?.value ?: (null to null)
     val repo = r.fullName
     val web = "${Hosts.web}/$repo"
+    val marks = CodeBookmarks.state.collectAsStateWithLifecycle().value.count { it.isIn(repo) }
     val items = buildList {
         add(Section(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) })
+        if (marks > 0) add(Section(RepoIcons.Bookmark, stringResource(R.string.repos_bookmarks), "$marks") { main.repos(listOf("bookmarks", repo)) })
         if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { compactCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
         if (r.hasPulls) add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.let { compactCount(it) }) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
         add(Section(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) })
@@ -600,9 +602,10 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
     } else {
         // the readme says what this is, it should not start two screens down
         var all by rememberSaveable(repo) { mutableStateOf(false) }
+        val first = if (marks > 0) FIRST_SECTIONS + 1 else FIRST_SECTIONS
         GroupCard {
-            (if (all) items else items.take(FIRST_SECTIONS)).forEach { Entry(it.icon, it.title, it.detail, onClick = it.onClick) }
-            if (items.size > FIRST_SECTIONS) Entry(if (all) RepoIcons.Up else RepoIcons.Down, stringResource(if (all) R.string.repos_less else R.string.more)) { all = !all }
+            (if (all) items else items.take(first)).forEach { Entry(it.icon, it.title, it.detail, onClick = it.onClick) }
+            if (items.size > first) Entry(if (all) RepoIcons.Up else RepoIcons.Down, stringResource(if (all) R.string.repos_less else R.string.more)) { all = !all }
         }
     }
 }

@@ -89,7 +89,7 @@ internal fun WidgetsPage() {
     val settings by WidgetStore.settings.collectAsStateWithLifecycle()
     val graphs by WidgetStore.configs.collectAsStateWithLifecycle()
     val here = placed ?: return
-    SettingsGroup(title = stringResource(R.string.widgets_here)) {
+    SettingsGroup(title = stringResource(R.string.widgets_here), apart = true) {
         if (here.isEmpty()) row("widgets_none") { InfoRow(stringResource(R.string.widgets_none), stringResource(R.string.widgets_none_text)) }
         here.forEach { widget ->
             row("placed_${widget.id}") {
@@ -100,7 +100,7 @@ internal fun WidgetsPage() {
         }
     }
     val canAdd = remember { HomeScreen.canAdd(context) }
-    SettingsGroup(title = stringResource(R.string.widgets_add)) {
+    SettingsGroup(title = stringResource(R.string.widgets_add), apart = true) {
         WidgetKind.entries.forEach { kind ->
             row("widget_${kind.name}") {
                 val size = naturalSize(kind)

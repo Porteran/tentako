@@ -19,6 +19,8 @@ data class PeopleOptions(
     val showContributions: Boolean = true,
     val showProfileReadme: Boolean = true,
     val wrapCode: Boolean = false,
+    /** among the releases in the feed */
+    val feedPreReleases: Boolean = false,
 )
 
 /** own SharedPreferences, separate from the main settings */
@@ -40,6 +42,7 @@ object PeopleSettings {
                 showContributions = prefs.getBoolean("showContributions", d.showContributions),
                 showProfileReadme = prefs.getBoolean("showProfileReadme", d.showProfileReadme),
                 wrapCode = prefs.getBoolean("wrapCode", d.wrapCode),
+                feedPreReleases = prefs.getBoolean("feedPreReleases", d.feedPreReleases),
             )
         }
 
@@ -51,6 +54,7 @@ object PeopleSettings {
             putBoolean("showContributions", o.showContributions)
             putBoolean("showProfileReadme", o.showProfileReadme)
             putBoolean("wrapCode", o.wrapCode)
+            putBoolean("feedPreReleases", o.feedPreReleases)
         }
     }
 

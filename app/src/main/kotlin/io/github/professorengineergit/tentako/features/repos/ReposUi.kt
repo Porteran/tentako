@@ -280,12 +280,14 @@ fun LanguageDot(language: String, size: Dp = 10.dp) {
 fun RepoRow(
     repo: RepoSummary, pinned: Boolean = false, owner: String? = null, onForget: (() -> Unit)? = null,
     /** one place up (-1) or down (1), only what is possible here */
-    moves: Map<Int, () -> Unit> = emptyMap(), onClick: () -> Unit,
+    moves: Map<Int, () -> Unit> = emptyMap(),
+    /** the star lists it is in, where that is worth a mark */
+    inLists: List<String> = emptyList(), onClick: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     var lists by rememberSaveable(repo.fullName) { mutableStateOf(false) }
     Box {
-        RepoRowContent(repo, pinned, owner, Modifier.combinedClickable(onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.repos_row_menu), onClick = onClick))
+        RepoRowContent(repo, pinned, owner, inLists, Modifier.combinedClickable(onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.repos_row_menu), onClick = onClick))
         // under the name, not under the picture
         Box(Modifier.align(Alignment.BottomStart).padding(start = if (owner == null) 48.dp else 8.dp)) {
             RepoMenu(repo.fullName, menu, onLists = { lists = true }, onForget = onForget, moves = moves) { menu = false }
@@ -323,7 +325,7 @@ private fun MenuEntry(icon: ImageVector, @StringRes text: Int, tint: Color? = nu
     DropdownMenuItem(text = { Text(stringResource(text)) }, leadingIcon = { Icon(icon, null, Modifier.size(20.dp), tint = tint ?: LocalContentColor.current) }, onClick = onClick)
 
 @Composable
-private fun RepoRowContent(repo: RepoSummary, pinned: Boolean, owner: String?, modifier: Modifier) {
+private fun RepoRowContent(repo: RepoSummary, pinned: Boolean, owner: String?, inLists: List<String>, modifier: Modifier) {
     val name = ownName(repo.fullName, owner)
     Row(modifier.fillMaxWidth().rowPadding(), verticalAlignment = Alignment.Top) {
         if (name == repo.fullName) {
@@ -335,6 +337,7 @@ private fun RepoRowContent(repo: RepoSummary, pinned: Boolean, owner: String?, m
                 RepoName(name, Modifier.weight(1f, fill = false))
                 RepoMarks(repo.isPrivate, repo.archived, repo.isFork)
                 if (pinned) Mark(RepoIcons.PinFilled, stringResource(R.string.repos_pinned), MaterialTheme.colorScheme.primary)
+                if (inLists.isNotEmpty()) Mark(RepoIcons.Bookmark, stringResource(R.string.repos_in_lists, inLists.joinToString()), MaterialTheme.colorScheme.primary)
             }
             repo.description?.let {
                 Text(Emoji.replace(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -104,14 +104,14 @@ class GroupBuilder {
 @Composable
 private fun rowPadding(): Dp = if (LocalSettings.current.density == RowDensity.COMPACT) 10.dp else 16.dp
 
-/** outer corners large, inner small */
+/** outer corners large, inner small. [apart]: cards of their own with room between them */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, build: GroupBuilder.() -> Unit) {
+fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, apart: Boolean = false, build: GroupBuilder.() -> Unit) {
     val items = GroupBuilder().apply(build).items
     if (items.isEmpty()) return
     val big = groupCorner(LocalSettings.current.corners)
-    val small = 4.dp
+    val small = if (apart) big else 4.dp
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (title != null) {
             Text(
@@ -148,7 +148,7 @@ fun SettingsGroup(modifier: Modifier = Modifier, title: String? = null, build: G
                     modifier = Modifier.fillMaxWidth().bringIntoViewRequester(requester).animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
                 ) { item.content() }
             }
-            if (index != items.lastIndex) Spacer(Modifier.height(2.dp))
+            if (index != items.lastIndex) Spacer(Modifier.height(if (apart) 12.dp else 2.dp))
         }
     }
 }

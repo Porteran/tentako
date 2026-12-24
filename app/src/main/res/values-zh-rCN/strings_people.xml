@@ -184,7 +184,7 @@
     <string name="feed_filter_code">代码</string>
     <string name="feed_filter_issues">Issue 和 PR</string>
     <string name="feed_empty">这里还没有内容</string>
-    <string name="feed_empty_text">关注用户或为仓库加星标，即可看到他们的动态。</string>
+    <string name="feed_empty_text">关注用户，即可看到他们的动态。</string>
     <string name="feed_starred">%1$s 星标了 %2$s</string>
     <plurals name="feed_starred_people">
         <item quantity="other">%1$s 和另外 %2$d 人星标了 %3$s</item>
@@ -294,4 +294,9 @@
     <plurals name="people_searched_first">
         <item quantity="other">仅搜索了前 %1$d 位用户。</item>
     </plurals>
+    <string name="feed_source_releases">发行版</string>
+    <string name="feed_releases_empty">还没有发行版</string>
+    <string name="feed_releases_empty_text">为仓库加星标后，即可在这里看到它们的新版本。</string>
+    <string name="feed_releases_stable">稳定版</string>
+    <string name="feed_releases_pre">含预发行版</string>
 </resources>

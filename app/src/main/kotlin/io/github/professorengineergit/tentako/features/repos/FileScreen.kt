@@ -133,6 +133,9 @@ fun CodeActions(
             val saved = CodeBookmarks.state.collectAsStateWithLifecycle().value.any { it.same(mark) }
             ReposMenuItem(if (saved) R.string.repos_bookmark_remove else R.string.repos_bookmark_add) { menu = false; CodeBookmarks.toggleWithSnack(mark) }
         }
+        if (CodeBookmarks.state.collectAsStateWithLifecycle().value.any { it.isIn(repo) }) {
+            ReposMenuItem(R.string.repos_bookmarks_here) { menu = false; main.repos(listOf("bookmarks", repo)) }
+        }
         ReposMenuItem(R.string.copy_link) { menu = false; copyText(context, "link", RepoPaths.webUrl(repo, kind, ref, path)) }
         if (path.isNotEmpty()) ReposMenuItem(R.string.repos_copy_path) { menu = false; copyText(context, "path", path) }
         ReposMenuItem(R.string.share) { menu = false; shareText(context, RepoPaths.webUrl(repo, kind, ref, path)) }

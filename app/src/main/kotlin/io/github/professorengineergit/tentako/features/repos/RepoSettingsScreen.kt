@@ -216,7 +216,7 @@ fun RepoSettingsScreen(repo: String, main: MainViewModel) {
 
 @Composable
 private fun Group(@StringRes title: Int, build: GroupBuilder.() -> Unit) =
-    SettingsGroup(Modifier.widthIn(max = ReadableWidth), stringResource(title), build)
+    SettingsGroup(Modifier.widthIn(max = ReadableWidth), stringResource(title), build = build)
 
 @Composable
 private fun WebMark() = Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,5 +1,10 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.ui.KeepFresh
+import io.github.professorengineergit.tentako.features.repos.Starred
+import io.github.professorengineergit.tentako.data.Freshness
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
@@ -89,6 +94,8 @@ import io.github.professorengineergit.tentako.ui.timeText
 
 enum class FeedSource(@StringRes val label: Int) {
     FOLLOWING(R.string.feed_source_following),
+    /** not from events, see [StarReleases] */
+    RELEASES(R.string.feed_source_releases),
     MINE(R.string.feed_source_mine),
     REPOS(R.string.feed_source_repos),
     ;
@@ -97,6 +104,7 @@ enum class FeedSource(@StringRes val label: Int) {
         FOLLOWING -> "/users/$login/received_events"
         MINE -> "/users/$login/events"
         REPOS -> "${FeedOwn.PREFIX}$login"
+        RELEASES -> null
     }
 }
 
@@ -120,18 +128,34 @@ fun FeedScreen(main: MainViewModel) {
     var unfolded by rememberSaveable { mutableStateOf(listOf<String>()) }
     var people by remember { mutableStateOf<List<AccountRef>?>(null) }
     val pager = rememberPager("feed", FeedParse::events, PeopleDemo::feed, whole = FeedOwn::load)
-    LaunchedEffect(me, source) { me?.let { pager.show(source.path(it)) } }
+    LaunchedEffect(me, source) { me?.let { login -> source.path(login)?.let(pager::show) } }
     val state by pager.state.collectAsStateWithLifecycle()
     val groups = remember(state.items, filter) { FeedParse.group(state.items.distinctBy { it.id }.filter(filter::shows)) }
     val titles by rememberTitles(state.items)
     val cards by rememberCards(groups, unfolded)
     val list = rememberLazyListState()
-    LoadMoreWhenNearEnd(list, state.copy(end = state.end || state.pages >= MAX_PAGES)) { pager.more() }
+    val onReleases = source == FeedSource.RELEASES
+    val starReleases: StarReleases = viewModel(key = "feed:releases:${Starred.account()}") { StarReleases() }
+    val releases by starReleases.state.collectAsStateWithLifecycle()
+    val preReleases = PeopleSettings.state.collectAsStateWithLifecycle().value.feedPreReleases
+    val versions = remember(releases.releases, preReleases) { releases.releases.filter { preReleases || !it.pre } }
+    if (onReleases) {
+        LaunchedEffect(starReleases) { starReleases.load(false) }
+        KeepFresh(releases.fetchedAt, failed = releases.problem != null, busy = releases.loading, scopes = remember { setOf(Freshness.STARRED) }) { starReleases.load(it) }
+        LaunchedEffect(starReleases, versions) {
+            // a block at a time, not a request per row
+            snapshotFlow { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) / NOTES_AT_ONCE }.collect { block ->
+                starReleases.notes(versions.drop((block - 1).coerceAtLeast(0) * NOTES_AT_ONCE).take(3 * NOTES_AT_ONCE))
+            }
+        }
+    }
+    LoadMoreWhenNearEnd(list, state.copy(end = state.end || state.pages >= MAX_PAGES || onReleases)) { pager.more() }
 
     people?.let { PeopleSheet(it, main) { people = null } }
     ScreenScaffold(stringResource(R.string.feed_title), main) { padding ->
         RefreshBox(
-            isRefreshing = state.loading && state.items.isNotEmpty(), onRefresh = { if (me == null) meTry++ else pager.refresh() },
+            isRefreshing = if (onReleases) releases.loading && versions.isNotEmpty() else state.loading && state.items.isNotEmpty(),
+            onRefresh = { if (onReleases) starReleases.load(true) else if (me == null) meTry++ else pager.refresh() },
             modifier = Modifier.fillMaxSize().underBars(padding),
         ) {
             val readable = Modifier.widthIn(max = ReadableWidth).fillMaxWidth()
@@ -143,18 +167,16 @@ fun FeedScreen(main: MainViewModel) {
                     ) {
                         // a menu like the sorting of other lists, two rows of chips in one looked like a single choice. First, or it stands off screen
                         Box {
+                            val label = if (onReleases) releasesLabel(preReleases) else filterLabel(filter)
                             FilterChip(
-                                filter != FeedFilter.ALL, onClick = { filterMenu = true }, label = { Text(stringResource(filterLabel(filter))) },
+                                if (onReleases) preReleases else filter != FeedFilter.ALL, onClick = { filterMenu = true }, label = { Text(stringResource(label)) },
                                 leadingIcon = { Icon(RepoIcons.Filter, null, Modifier.size(18.dp)) },
                                 trailingIcon = { Icon(RepoIcons.Down, stringResource(R.string.feed_filter), Modifier.size(18.dp)) },
                             )
                             DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
-                                FeedFilter.entries.forEach { f ->
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(filterLabel(f))) }, onClick = { filter = f; filterMenu = false },
-                                        trailingIcon = if (filter == f) ({ Icon(TentakoIcons.Done, null, Modifier.size(18.dp)) }) else null,
-                                    )
-                                }
+                                if (onReleases) listOf(false, true).forEach { pre ->
+                                    FilterItem(releasesLabel(pre), preReleases == pre) { PeopleSettings.update { it.copy(feedPreReleases = pre) }; filterMenu = false }
+                                } else FeedFilter.entries.forEach { f -> FilterItem(filterLabel(f), filter == f) { filter = f; filterMenu = false } }
                             }
                         }
                         FeedSource.entries.forEach { s ->
@@ -162,8 +184,24 @@ fun FeedScreen(main: MainViewModel) {
                         }
                     }
                 }
-                item(key = "stale") { StaleBanner(state.stale, state.fetchedAt, readable.padding(horizontal = 16.dp, vertical = 4.dp)) }
-                when {
+                item(key = "stale") { StaleBanner(if (onReleases) releases.stale else state.stale, if (onReleases) releases.fetchedAt else state.fetchedAt, readable.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                if (onReleases) when {
+                    versions.isEmpty() && releases.problem != null -> item(key = "problem") {
+                        Failure(releases.problem!!, false, "${Hosts.web}/", main) { starReleases.load(true) }
+                    }
+                    versions.isEmpty() && (releases.loading || releases.fetchedAt == null) -> item(key = "loading") {
+                        Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                    }
+                    versions.isEmpty() -> item(key = "empty") { EmptyState(TentakoIcons.Release, stringResource(R.string.feed_releases_empty), stringResource(R.string.feed_releases_empty_text)) }
+                    else -> {
+                        itemsIndexed(versions, key = { _, it -> "r:${it.id}" }) { index, release ->
+                            Box(readable.grouped(index, versions.size)) { ReleaseRow(release, releases.notes[release.node], main) }
+                        }
+                        if (releases.problem != null) item(key = "retry") {
+                            TextButton(onClick = { starReleases.load(true) }, modifier = Modifier.padding(16.dp)) { Text(stringResource(R.string.retry)) }
+                        }
+                    }
+                } else when {
                     me == null && meProblem != null -> item(key = "me") {
                         Failure(meProblem!!.problem(AppGraph.context), (meProblem as? GitHubException)?.code == 403, "${Hosts.web}/", main) { meTry++ }
                     }
@@ -204,6 +242,15 @@ private fun PeopleSheet(people: List<AccountRef>, main: MainViewModel, onDismiss
         }
     }
 }
+
+@StringRes
+private fun releasesLabel(preReleases: Boolean) = if (preReleases) R.string.feed_releases_pre else R.string.feed_releases_stable
+
+@Composable
+private fun FilterItem(@StringRes label: Int, chosen: Boolean, onClick: () -> Unit) = DropdownMenuItem(
+    text = { Text(stringResource(label)) }, onClick = onClick,
+    trailingIcon = if (chosen) ({ Icon(TentakoIcons.Done, null, Modifier.size(18.dp)) }) else null,
+)
 
 @StringRes
 private fun filterLabel(filter: FeedFilter) = when (filter) {
@@ -260,6 +307,7 @@ private fun FeedRow(group: FeedGroup, titles: Map<String, String>, cards: Map<St
 }
 
 private const val CARDS = 3
+private const val NOTES_AT_ONCE = 12
 private const val FACES = 6
 
 /** everybody the sentence only counts. A tap names them */

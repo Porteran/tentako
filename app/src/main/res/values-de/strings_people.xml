@@ -190,7 +190,7 @@
     <string name="feed_filter_code">Code</string>
     <string name="feed_filter_issues">Issues und PRs</string>
     <string name="feed_empty">Noch nichts da</string>
-    <string name="feed_empty_text">Folge Leuten oder markiere Repositorys mit einem Stern, um zu sehen, was dort passiert.</string>
+    <string name="feed_empty_text">Folge Leuten, um zu sehen, was sie machen.</string>
     <string name="feed_starred">%1$s hat %2$s einen Stern gegeben</string>
     <plurals name="feed_starred_people">
         <item quantity="one">%1$s und %2$d weitere Person haben %3$s einen Stern gegeben</item>
@@ -310,4 +310,9 @@
         <item quantity="one">Nur die erste Person wurde durchsucht.</item>
         <item quantity="other">Nur die ersten %1$d Personen wurden durchsucht.</item>
     </plurals>
+    <string name="feed_source_releases">Releases</string>
+    <string name="feed_releases_empty">Noch keine Releases</string>
+    <string name="feed_releases_empty_text">Gib Repositorys einen Stern, dann siehst du ihre neuen Versionen hier.</string>
+    <string name="feed_releases_stable">Stabil</string>
+    <string name="feed_releases_pre">Mit Vorabversionen</string>
 </resources>

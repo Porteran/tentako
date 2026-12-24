@@ -565,4 +565,10 @@
     <string name="repos_list_hint_2">Tap the small arrow next to the star at the top.</string>
     <string name="repos_list_hint_3">Choose your lists. Done!</string>
     <string name="repos_list_hint_never">Don’t show again</string>
+    <string name="repos_bookmarks_here">Bookmarks in this repository</string>
+    <string name="repos_bookmark_dead">Nothing here any more</string>
+    <string name="repos_bookmark_dead_text">On %1$s this bookmark leads nowhere. It was probably moved, renamed or deleted.</string>
+    <string name="repos_in_lists">In %1$s</string>
+    <string name="repos_stars_unlisted">Not in a list</string>
+    <string name="repos_stars_all_listed">All your stars are in a list</string>
 </resources>

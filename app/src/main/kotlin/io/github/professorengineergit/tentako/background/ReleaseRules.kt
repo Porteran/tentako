@@ -4,7 +4,10 @@ import io.github.professorengineergit.tentako.core.GitHubApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-data class WatchedRelease(val repo: String, val tag: String, val name: String, val pre: Boolean, val publishedAt: Long, val url: String) {
+data class WatchedRelease(val repo: String, val tag: String, val name: String, val pre: Boolean, val publishedAt: Long, val url: String,
+    /** GitHub's own id, for its notes */
+    val node: String = "",
+) {
     val id: String get() = "$repo@$tag"
 }
 
@@ -36,7 +39,7 @@ object ReleaseRules {
     fun depth(preReleases: Boolean): Int = if (preReleases) 5 else 15
 
     private const val FIELDS = "pageInfo { hasNextPage endCursor } nodes { ... on Repository { nameWithOwner " +
-        "releases(first: \$depth, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { name tagName isPrerelease isDraft publishedAt url } } } }"
+        "releases(first: \$depth, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { id name tagName isPrerelease isDraft publishedAt url } } } }"
 
     const val STARRED = "query(\$after: String, \$depth: Int!) { viewer { items: starredRepositories(first: 100, after: \$after, orderBy: {field: STARRED_AT, direction: DESC}) { $FIELDS } } }"
     const val LIST = "query(\$id: ID!, \$after: String, \$depth: Int!) { viewer: node(id: \$id) { ... on UserList { items(first: 100, after: \$after) { $FIELDS } } } }"
@@ -50,7 +53,7 @@ object ReleaseRules {
     @Serializable private data class Releases(val nodes: List<Release?> = emptyList())
     @Serializable private data class Release(
         val name: String? = null, val tagName: String = "", val isPrerelease: Boolean = false, val isDraft: Boolean = false,
-        val publishedAt: String? = null, val url: String = "",
+        val publishedAt: String? = null, val url: String = "", val id: String = "",
     )
 
     data class Page(val releases: List<WatchedRelease>, val next: String?)
@@ -61,7 +64,7 @@ object ReleaseRules {
             val name = repo.nameWithOwner ?: return@flatMap emptyList()
             repo.releases?.nodes.orEmpty().filterNotNull().mapNotNull { r ->
                 val at = r.publishedAt ?: return@mapNotNull null
-                if (r.isDraft) null else WatchedRelease(name, r.tagName, r.name.orEmpty(), r.isPrerelease, GitHubApi.time(at), r.url)
+                if (r.isDraft) null else WatchedRelease(name, r.tagName, r.name.orEmpty(), r.isPrerelease, GitHubApi.time(at), r.url, r.id)
             }
         }
         return Page(found, items.pageInfo.endCursor.takeIf { items.pageInfo.hasNextPage })

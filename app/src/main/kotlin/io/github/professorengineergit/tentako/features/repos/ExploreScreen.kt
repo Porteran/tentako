@@ -1,5 +1,12 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.ui.GroupMargin
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -66,7 +73,6 @@ import io.github.professorengineergit.tentako.data.Tabs
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.Route
-import io.github.professorengineergit.tentako.ui.SectionHeader
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
 import io.github.professorengineergit.tentako.ui.TentakoIcons
@@ -162,13 +168,13 @@ fun ExploreScreen(main: MainViewModel) {
                 }
                 // chips at rest, full list while typing
                 val matches = history.searches.filter { query.isBlank() || it.query.contains(query.trim(), ignoreCase = true) }
-                if (searching && matches.isNotEmpty()) {
-                    item(key = "s:header") {
-                        Row(Modifier.widthIn(max = ReadableWidth).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            SectionHeader(stringResource(R.string.repos_recent_searches), Modifier.weight(1f))
-                            TextButton(onClick = { clearSearches() }, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.clear)) }
-                        }
-                    }
+                val showsSearches = if (searching) matches.isNotEmpty() else history.searches.isNotEmpty()
+                if (showsSearches) header(
+                    ExploreSection.SEARCHES, settings.folded, null,
+                    beside = { TextButton(onClick = { clearSearches() }) { Text(stringResource(R.string.clear)) } },
+                )
+                if (!showsSearches || ExploreSection.SEARCHES.name in settings.folded) Unit
+                else if (searching) {
                     items(matches, key = { "s:${it.scope}:${it.query}" }) { recent ->
                         RecentSearchRow(
                             recent, Modifier.widthIn(max = ReadableWidth).fillMaxWidth().animateItem(),
@@ -176,7 +182,7 @@ fun ExploreScreen(main: MainViewModel) {
                             onRemove = { ReposHistory.removeSearch(recent) },
                         )
                     }
-                } else if (!searching && history.searches.isNotEmpty()) {
+                } else {
                     item(key = "s:chips") {
                         LazyRow(
                             Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(top = 4.dp),
@@ -196,7 +202,6 @@ fun ExploreScreen(main: MainViewModel) {
                                     modifier = Modifier.animateItem(),
                                 )
                             }
-                            if (history.searches.size > 1) item(key = "clear") { TextButton(onClick = { clearSearches() }) { Text(stringResource(R.string.clear)) } }
                         }
                     }
                 }
@@ -319,6 +324,7 @@ fun Listed(index: Int = 0, count: Int = 1, modifier: Modifier = Modifier, conten
 internal enum class ExploreSection(@StringRes val title: Int) {
     PINNED(R.string.repos_pinned), BOOKMARKS(R.string.repos_bookmarks), STARRED(R.string.repos_starred),
     OWN(R.string.repos_your_repositories), RECENT(R.string.repos_recently_visited), DISCOVER(R.string.repos_discover),
+    SEARCHES(R.string.repos_recent_searches),
 }
 
 /** [shown] of [total] are on the page, null if there may be more but nobody knows how many */
@@ -339,21 +345,24 @@ private fun countText(count: Counted): String = when {
     else -> count.total.toString()
 }
 
-/** stays on top while its rows go by. Only the arrow folds and only [end] leads somewhere, the title is just a title */
+/** stays on top while its rows go by. A tap anywhere folds, except on [beside], right after the title, and [end], at the far side */
 @OptIn(ExperimentalFoundationApi::class)
-private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, count: Counted?, end: (@Composable () -> Unit)? = null) {
+private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, count: Counted?, beside: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
     val away = section.name in folded
     stickyHeader(key = "h:${section.name}", contentType = "header") {
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.TopCenter) {
-            Row(Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val title = stringResource(section.title)
-                val turn by animateFloatAsState(if (away) -90f else 0f)
-                IconButton(onClick = { ReposSettings.update { it.copy(folded = if (away) it.folded - section.name else it.folded + section.name) } }) {
-                    Icon(
-                        RepoIcons.Down, stringResource(if (away) R.string.repos_unfold else R.string.repos_fold, title),
-                        Modifier.size(20.dp).rotate(turn), tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+            val title = stringResource(section.title)
+            val turn by animateFloatAsState(if (away) -90f else 0f)
+            fun fold() = ReposSettings.update { it.copy(folded = if (away) it.folded - section.name else it.folded + section.name) }
+            Row(
+                Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(start = GroupMargin, end = GroupMargin, top = 8.dp, bottom = 2.dp)
+                    .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(onClickLabel = stringResource(if (away) R.string.repos_unfold else R.string.repos_fold, title), role = Role.Button) { fold() }
+                    .semantics { if (away) expand { fold(); true } else collapse { fold(); true } }
+                    .heightIn(min = 48.dp).padding(start = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(RepoIcons.Down, null, Modifier.padding(end = 10.dp).size(20.dp).rotate(turn), tint = MaterialTheme.colorScheme.primary)
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -363,6 +372,7 @@ private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, c
                         countText(count), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp),
                     )
+                    beside?.invoke()
                 }
                 end?.invoke()
             }
@@ -391,7 +401,7 @@ private fun LazyListScope.repoSection(
     end: @Composable () -> Unit,
 ) {
     val loaded: Loaded<List<RepoSummary>>? = state.loaded
-    header(section, folded, loaded?.let { countOf(it.value.size, total) }, end)
+    header(section, folded, loaded?.let { countOf(it.value.size, total) }, end = end)
     if (section.name in folded) return
     val key = section.name
     when {

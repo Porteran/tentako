@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.ui.EmptyState
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.Icons
@@ -158,6 +159,16 @@ private fun FolderScreen(repo: String, ref: String, path: String, model: LoadMod
         Column(Modifier.fillMaxSize().underBars(padding)) {
             // the title already names the folder itself
             if ('/' in path) Breadcrumbs(repo, ref, path.substringBeforeLast('/'), main)
+            val now by model.state.collectAsStateWithLifecycle()
+            val gone = now.loaded == null && now.problem?.text == R.string.problem_not_found
+            val dead = if (gone) bookmarks.firstOrNull { it.repo == repo && it.ref == ref && it.path == path } else null
+            if (dead != null) {
+                EmptyState(
+                    RepoIcons.Bookmark, stringResource(R.string.repos_bookmark_dead), stringResource(R.string.repos_bookmark_dead_text, shownRef(ref)),
+                    stringResource(R.string.repos_bookmark_remove),
+                ) { CodeBookmarks.toggleWithSnack(dead); main.back() }
+                return@Column
+            }
             Loadable(model, onWeb = { main.webLink = RepoPaths.webUrl(repo, CodeKind.TREE, ref, path) }) { contents ->
                 val entries = (contents as? Contents.Folder)?.entries.orEmpty()
                 androidx.compose.foundation.lazy.LazyColumn(
