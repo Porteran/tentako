@@ -42,6 +42,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -71,6 +72,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,6 +82,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.ItemState
 import io.github.professorengineergit.tentako.data.Freshness
+import io.github.professorengineergit.tentako.features.repos.RepoIcons
 import io.github.professorengineergit.tentako.ui.EmptyState
 import io.github.professorengineergit.tentako.ui.KeepFresh
 import io.github.professorengineergit.tentako.ui.LocalStateColors
@@ -121,6 +125,7 @@ fun IssueListScreen(repository: String, query: String?, main: MainViewModel) {
     val total = (state.total - (state.rows.size - rows.size)).coerceAtLeast(rows.size)
     val open = (main.stack.last() as? Route.Thread)?.takeIf { main.twoPane && it.repository == repository }?.number
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable(filter.text) { mutableStateOf(filter.text) }
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var bulkPicker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var closing by rememberSaveable { mutableStateOf(false) }
@@ -199,42 +204,49 @@ fun IssueListScreen(repository: String, query: String?, main: MainViewModel) {
             )
         },
     ) { padding ->
-        ScrollAway(
-            reset = listOf(filter, rows.isEmpty()), list = list, modifier = Modifier.fillMaxSize().underBars(padding),
-            header = {
-                Column {
-                    SearchBox(filter.text) { filter = filter.typed(it) }
-                    FilterChips(filter, { filter = it }, onSheet = { sheet = true }, onPicker = { picker = it })
-                    StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                    if (state.failedPage == 1 && state.loaded && state.stale == null) state.problem?.let { RefreshFailed(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { model.refresh() } }
-                }
-            },
-        ) {
-            LoadMore(list, state, rows.size, model)
-            RefreshBox(isRefreshing = state.loading && state.loaded, onRefresh = { model.refresh() }, modifier = Modifier.fillMaxSize()) {
-                when {
-                    !state.loaded && state.problem != null -> EmptyState(TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry)) { model.refresh() }
-                    !state.loaded || rows.isEmpty() && !state.end && state.problem == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
-                    rows.isEmpty() -> EmptyState(
-                        TentakoIcons.Done, stringResource(if (filter.pulls) R.string.issues_pulls_empty else R.string.issues_list_empty),
-                        action = stringResource(R.string.issues_reset).takeIf { filter != IssueFilter(pulls = filter.pulls) },
-                    ) { filter = IssueFilter(pulls = filter.pulls) }
-                    else -> LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = listEnd(88.dp)) {
-                        item {
-                            ListCount(pluralStringResource(if (filter.pulls) R.plurals.issues_pull_results else R.plurals.issues_results, total, total))
-                        }
-                        itemsIndexed(rows, key = { _, it -> it.key }) { index, row ->
-                            IssueRowItem(
-                                row, showRepository = false, selection = selection, modifier = Modifier.grouped(index, rows.size),
-                                highlighted = row.number == open, pinned = row.number in pinned, updated = filter.sort.byUpdate,
-                                onOpen = { main.navigate(Route.Thread(row.repository, row.number, row.title)) },
-                            )
-                        }
-                        listFooter(state, model)
+        val search = @Composable {
+            SearchBox(typed, { typed = it }, filtered = filter.copy(text = "") != IssueFilter(pulls = filter.pulls), onSheet = { sheet = true }) { filter = filter.typed(it) }
+        }
+        Column(Modifier.fillMaxSize().underBars(padding)) {
+            // always there, unless the window is too low to give a line away
+            if (!low) search()
+            ScrollAway(
+                reset = listOf(filter, rows.isEmpty()), list = list, modifier = Modifier.weight(1f).fillMaxWidth(),
+                header = {
+                    Column {
+                        if (low) search()
+                        FilterChips(filter, { filter = it }, onPicker = { picker = it })
+                        StaleBanner(state.stale, state.fetchedAt, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                        if (state.failedPage == 1 && state.loaded && state.stale == null) state.problem?.let { RefreshFailed(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { model.refresh() } }
                     }
+                },
+            ) {
+                LoadMore(list, state, rows.size, model)
+                RefreshBox(isRefreshing = state.loading && state.loaded, onRefresh = { model.refresh() }, modifier = Modifier.fillMaxSize()) {
+                    when {
+                        !state.loaded && state.problem != null -> EmptyState(TentakoIcons.CloudOff, state.problem!!.message(), action = stringResource(R.string.retry)) { model.refresh() }
+                        !state.loaded || rows.isEmpty() && !state.end && state.problem == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TentakoLoader() }
+                        rows.isEmpty() -> EmptyState(
+                            TentakoIcons.Done, stringResource(if (filter.pulls) R.string.issues_pulls_empty else R.string.issues_list_empty),
+                            action = stringResource(R.string.issues_reset).takeIf { filter != IssueFilter(pulls = filter.pulls) },
+                        ) { filter = IssueFilter(pulls = filter.pulls) }
+                        else -> LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = listEnd(88.dp)) {
+                            item {
+                                ListCount(pluralStringResource(if (filter.pulls) R.plurals.issues_pull_results else R.plurals.issues_results, total, total))
+                            }
+                            itemsIndexed(rows, key = { _, it -> it.key }) { index, row ->
+                                IssueRowItem(
+                                    row, showRepository = false, selection = selection, modifier = Modifier.grouped(index, rows.size),
+                                    highlighted = row.number == open, pinned = row.number in pinned, updated = filter.sort.byUpdate,
+                                    onOpen = { main.navigate(Route.Thread(row.repository, row.number, row.title)) },
+                                )
+                            }
+                            listFooter(state, model)
+                        }
+                    }
+                    // beside the button for a new one
+                    ToTop(list, Modifier.align(Alignment.BottomEnd).padding(end = if (guest || selection.active) 0.dp else 72.dp, bottom = LocalCoveredEnd.current))
                 }
-                // beside the button for a new one
-                ToTop(list, Modifier.align(Alignment.BottomEnd).padding(end = if (guest || selection.active) 0.dp else 72.dp, bottom = LocalCoveredEnd.current))
             }
         }
     }
@@ -316,29 +328,34 @@ internal fun ListCount(text: String) = Text(
 )
 
 @Composable
-private fun SearchBox(text: String, onSearch: (String) -> Unit) {
-    var typed by rememberSaveable(text) { mutableStateOf(text) }
+private fun SearchBox(typed: String, onType: (String) -> Unit, filtered: Boolean, onSheet: () -> Unit, onSearch: (String) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
-    PillField(
-        value = typed, onValueChange = { typed = it },
-        placeholder = stringResource(R.string.issues_search_hint),
-        leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = {
-            if (typed.isNotEmpty()) IconButton(onClick = { typed = ""; onSearch("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.issues_clear)) }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = {
-            keyboard?.hide()
-            onSearch(typed)
-            // qualifiers are chips now
-            typed = IssueFilter().typed(typed).text
-        }),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-    )
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        PillField(
+            value = typed, onValueChange = onType,
+            placeholder = stringResource(R.string.issues_search_hint),
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            trailingIcon = {
+                if (typed.isNotEmpty()) IconButton(onClick = { onType(""); onSearch("") }) { Icon(Icons.Filled.Clear, stringResource(R.string.issues_clear)) }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+                keyboard?.hide()
+                onSearch(typed)
+                // qualifiers are chips now
+                onType(IssueFilter().typed(typed).text)
+            }),
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onSheet, modifier = Modifier.padding(start = 4.dp).semantics { selected = filtered },
+            colors = if (filtered) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.iconButtonColors(),
+        ) { Icon(RepoIcons.Filter, stringResource(R.string.issues_all_filters)) }
+    }
 }
 
 @Composable
-private fun FilterChips(filter: IssueFilter, set: (IssueFilter) -> Unit, onSheet: () -> Unit, onPicker: (Picker) -> Unit) {
+private fun FilterChips(filter: IssueFilter, set: (IssueFilter) -> Unit, onPicker: (Picker) -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
     // the list was opened for one of these, that must be in sight
     val first = rememberSaveable { filter.labels.isNotEmpty() || filter.milestone != null }
@@ -408,7 +425,6 @@ private fun FilterChips(filter: IssueFilter, set: (IssueFilter) -> Unit, onSheet
                 }
             }
         }
-        item { FilterChip(filter.noAssignee || filter.noLabel, onSheet, label = { Text(stringResource(R.string.issues_all_filters)) }) }
     }
 }
 
@@ -426,20 +442,22 @@ fun sortText(sort: IssueSort): Int = when (sort) {
 private fun FilterSheet(filter: IssueFilter, set: (IssueFilter) -> Unit, onDismiss: () -> Unit) {
     var draft by rememberSaveable(stateSaver = FilterSaver) { mutableStateOf(filter) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.issues_all_filters), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { draft = IssueFilter(pulls = filter.pulls) }) { Text(stringResource(R.string.issues_reset)) }
-                Button(onClick = { set(draft); onDismiss() }) { Text(stringResource(R.string.issues_apply)) }
-            }
+        Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.issues_all_filters), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = { draft = IssueFilter(pulls = filter.pulls) }) { Text(stringResource(R.string.issues_reset)) }
+            Button(onClick = { set(draft); onDismiss() }) { Text(stringResource(R.string.issues_apply)) }
+        }
+        Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionTitle(stringResource(R.string.issues_state))
             listOf(StateFilter.OPEN to R.string.state_open, StateFilter.CLOSED to R.string.state_closed, StateFilter.ALL to R.string.issues_state_all).forEach { (s, label) ->
                 Choice(stringResource(label), draft.state == s) { draft = draft.copy(state = s) }
             }
             SectionTitle(stringResource(R.string.issues_people))
-            Toggle(stringResource(R.string.issues_filter_assigned), draft.assignedToMe) { draft = draft.copy(assignedToMe = it) }
-            Toggle(stringResource(R.string.issues_filter_created), draft.createdByMe) { draft = draft.copy(createdByMe = it) }
-            Toggle(stringResource(R.string.issues_filter_mentioned), draft.mentionsMe) { draft = draft.copy(mentionsMe = it) }
+            if (!AppGraph.session.guest) {
+                Toggle(stringResource(R.string.issues_filter_assigned), draft.assignedToMe) { draft = draft.copy(assignedToMe = it) }
+                Toggle(stringResource(R.string.issues_filter_created), draft.createdByMe) { draft = draft.copy(createdByMe = it) }
+                Toggle(stringResource(R.string.issues_filter_mentioned), draft.mentionsMe) { draft = draft.copy(mentionsMe = it) }
+            }
             Toggle(stringResource(R.string.issues_filter_no_assignee), draft.noAssignee) { draft = draft.copy(noAssignee = it) }
             Toggle(stringResource(R.string.issues_filter_no_label), draft.noLabel) { draft = draft.copy(noLabel = it) }
             SectionTitle(stringResource(R.string.issues_sort))
