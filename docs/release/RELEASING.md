@@ -27,7 +27,7 @@
 ## F-Droid
 
 F-Droid builds from source and signs with its own key, so its APK and the GitHub one cannot be
-installed over each other.
+installed over each other. To switch, people have to uninstall one first, and their data is not moved.
 
 1. Make sure the tag exists and builds (`./gradlew :app:assembleFdroidRelease`).
 2. Fork https://gitlab.com/fdroid/fdroiddata, copy

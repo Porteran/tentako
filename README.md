@@ -1,86 +1,105 @@
 <p align="center">
-  <img src="docs/screenshots/showcase.webp" width="420" alt="Tentako in action: pull to refresh, swipe a notification away, arrange tabs, hold to merge">
+  <img src="docs/screenshots/film.webp" width="800" alt="Tentako in action: a notification opens a pull request, a review, hold to merge, swiping the inbox, following a run live, arranging tabs, widgets and color themes">
 </p>
 
-# Tentako
+<h1 align="center">Tentako</h1>
 
-The free and open source alternative to the GitHub mobile app: fast, no forced Copilot tab, no
-tracking, and the things people have asked GitHub for over the years.
-
-**Status: 1.6.** Please open an issue if you find a bug.
-
-<p>
-  <img src="docs/screenshots/arrange.gif" width="260" alt="Dragging tabs into and out of the tab bar">
-  <img src="docs/screenshots/inbox.png" width="260" alt="Inbox with unread notifications">
-  <img src="docs/screenshots/detail.png" width="260" alt="Pull request with an SVG badge, task list, table and comments">
-  <img src="docs/screenshots/diff.png" width="260" alt="Files changed with a review conversation">
+<p align="center">
+  <b>Your GitHub inbox, reviews, code and Actions on Android.</b><br>
+  Free and open source, no tracking.
 </p>
 
-## What currently works
+<p align="center">
+  <a href="https://github.com/ProfessorEngineergit/tentako/releases/latest"><img src="https://img.shields.io/github/v/release/ProfessorEngineergit/tentako?style=for-the-badge&label=Download%20APK&color=5b5bd6" alt="Download the latest APK"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/ProfessorEngineergit/tentako"><img src="https://img.shields.io/badge/Add%20to-Obtainium-2f8f5b?style=for-the-badge" alt="Add to Obtainium"></a>
+</p>
 
-- **Make it yours:** long press the tab bar and drag tabs around, pull new ones in or throw
-  them out. Pick a default, maintainer or minimal layout, bottom bar, rail or drawer
-- **Widgets** you put together yourself: contribution graph, inbox, reviews, pull requests,
-  CI status, any search. The settings list the ones on your home screen and add new ones
+<p align="center">
+  <a href="#try-it-without-an-account">Try it without an account</a> ·
+  <a href="#everything-it-can-do">All features</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
 
-  <img src="docs/screenshots/widgets.png" width="300" alt="Contribution graph, inbox and shortcut widgets">
-- **Inbox:** "needs you" first, swipe for done or read (the row crumbles into a colored grid you
-  can tune), long press to select several, mute, filters, undo, snooze, works offline, system
-  notifications with reply and actions
-- **Several accounts:** switch at the top of the You tab, and one inbox for all of them.
-  GitHub Enterprise Server accounts work too (sign in with a token)
-- **Home feed:** activity of the people and repositories you follow, as its own optional tab
-- **Issues:** lists with GitHub's search syntax, a triage queue, issue forms, comments, reactions,
-  labels and milestones (create and edit them too), assignees, sub-issues and blocking, close, lock, pin, transfer
-- **Pull requests:** diff with viewed files, side by side view and expandable context, line
-  comments and suggestions, saved replies, reviews, hold to merge, auto-merge and merge queue, revert, draft and
-  ready, create a pull request. The diff opens where you stopped reading
-- **Code and repositories:** browse, bookmark, edit, rename, move and upload files (several in one commit),
-  branches, tags, history, blame, download as ZIP, create releases (and get the APK that fits your phone), star,
-  watch, fork, create a repository, settings
-- **Search:** repositories, issues and pull requests, code, commits, discussions and people
-- **Actions:** runs, logs, re-run, cancel, approve deployments, start workflows with inputs, follow a
-  running run as a live notification (a Live Update on Android 16)
-- **Discussions, gists, profiles:** read and write discussions, create and edit gists and comment
-  on them, edit your profile, follow people
-- **Wiki, projects, security, insights:** read wikis, find the projects of a repository or organization and move their cards, see
-  Dependabot, code scanning and secret alerts, commit activity and traffic
-- **Stars:** search your stars, make star lists and sort repos into them, rename and delete them, new and rising repositories by language,
-  notifications about new releases of all your stars, chosen lists or single repositories
-- **Languages:** English, German and Simplified Chinese, chosen in settings or per app on Android 13+. Translations live in `app/src/main/res/values-*/` and corrections are very welcome
-- **App lock** with fingerprint, face or screen lock
-- **Copilot, only if you want it:** off by default; when on, hand an issue to the Copilot agent,
-  ask Copilot for a review, open Copilot chat, see its pull requests. It never gets a tab
-- **Markdown** with SVG images, Mermaid and LaTeX; relative or exact dates
-- **Links:** github.com and gist links open in the app (share them or allow Tentako under "Open by default")
-- **Demo mode** with made-up data, and a **guest mode** for public repositories without an account
-  (GitHub allows 60 requests an hour without one)
+## Why Tentako
 
-Everything that changes something on GitHub can be undone for a few seconds and is sent once,
-even if you close the app.
-See the [roadmap](docs/ROADMAP.md) for what is missing compared to github.com.
+I got fed up with GitHub's own app. Notifications sometimes never arrived, and there was too little I could change. So I built the one I wanted.
+
+- **It tells you what needs you.** Review requests, mentions and assignments come first in the inbox. Swipe for done or read, snooze, mute, or reply right from the notification.
+- **Real reviews.** Comment on lines, suggest changes, tick off files, pick up where you stopped reading. You hold the button to merge, so a stray tap does nothing.
+- **Watch a run live.** Follow an Actions run in a notification, read the logs, run it again or approve a deployment.
+- **Arrange it your way.** Drag tabs in and out, build your own widgets, pick a theme from GitHub's own colors to Catppuccin, Dracula and Nord.
+- **It works offline.** What you opened before stays readable, and you can save whole repositories. Most changes can be undone for a few seconds, and they wait until you are back online.
+- **It leaves you alone.** No ads, no analytics, no server of mine in between. Copilot is off until you turn it on, and it never gets a tab.
+
+<p align="center">
+  <img src="docs/screenshots/inbox.png" width="23%" alt="Inbox with the notifications that need you first">
+  <img src="docs/screenshots/detail.png" width="23%" alt="Pull request with an SVG badge, task list, table and comments">
+  <img src="docs/screenshots/diff.png" width="23%" alt="Files changed with a review conversation">
+  <img src="docs/screenshots/widgets.png" width="23%" alt="Contribution graph, inbox and shortcut widgets">
+</p>
 
 ## Install
 
-- **GitHub:** download the APK from [Releases](https://github.com/ProfessorEngineergit/tentako/releases). It tells you when a new version is out and updates itself
-- **F-Droid:** search for "Tentako" once it is listed
+You need Android 7 or newer.
 
-F-Droid signs its builds with its own key, so the two cannot update each other. Uninstall one
-before installing the other (your data is not moved).
+- **APK:** download it from the [latest release](https://github.com/ProfessorEngineergit/tentako/releases/latest). Tentako tells you when a new version is out and can update itself.
+- **Obtainium:** [add Tentako](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/ProfessorEngineergit/tentako) and let Obtainium handle the updates.
+- **F-Droid and Google Play:** planned, not there yet.
 
-## Sign in
+### Try it without an account
 
-Sign in with your browser, or paste a classic personal access token with the `notifications`, `repo`, `read:org`, `user`, `gist`,
-`workflow`, `security_events` and `project` scopes (`security_events` lets the Security screen list
-alerts of private repositories, `project` lets you move cards on project boards). Tentako does not ask for `delete_repo`: deleting a repository opens GitHub's
-settings page.
-The token is encrypted with a key from the Android Keystore and sent to GitHub only.
+On the first screen, tap **Try the demo** to look around with made-up data. Nothing is sent to GitHub.
 
-Browser sign-in (OAuth device flow) is built in. The official builds use Tentako's own OAuth app
-(its client ID is public and set in `gradle.properties`). To use your own, register an OAuth app on
-GitHub with device flow turned on and change `tentako.githubClientId` there.
+Or tap **Without account** to browse public repositories. GitHub allows 60 requests an hour that way.
 
-Note that Markdown images load from the hosts named in the text, so those hosts can see your IP address.
+### Sign in
+
+Sign in with your browser, or paste a classic token. The token is encrypted on your phone and only sent to GitHub. [Which permissions Tentako asks for, and why](docs/SIGN-IN.md).
+
+## Everything it can do
+
+<details>
+<summary><b>Show the full list</b></summary>
+
+<br>
+
+- **Make it yours:** long press the tab bar and drag tabs around, pull new ones in or throw them out. Pick a default, maintainer or minimal layout, bottom bar, rail, top tabs or drawer
+- **Themes:** light, dark or like the system, with the colors of your wallpaper, Tentako, GitHub (also dimmed, high contrast and colorblind) or an editor theme such as Catppuccin, Dracula, Gruvbox, Nord, Solarized or Tokyo Night
+- **Widgets** you put together yourself: contribution graph, inbox, reviews, pull requests, CI status, any search. The settings list the ones on your home screen and add new ones
+- **Inbox:** "needs you" first, swipe for done or read (the row crumbles into a colored grid you can tune), long press to select several, mute, filters, undo, snooze, works offline, system notifications with reply and actions. GitHub sends no push messages to other apps, so Tentako checks in the background, every 30 minutes unless you change it
+- **Several accounts:** switch at the top of the You tab, and one inbox for all of them. GitHub Enterprise Server accounts work too (sign in with a token)
+- **Home feed:** activity of the people and repositories you follow, as its own optional tab
+- **Issues:** lists with GitHub's search syntax, a triage queue, issue forms, comments, reactions, labels and milestones (create and edit them too), assignees, sub-issues and blocking, close, lock, pin, transfer
+- **Pull requests:** diff with viewed files, side by side view and expandable context, line comments and suggestions, saved replies, reviews, hold to merge, auto-merge and merge queue, revert, draft and ready, create a pull request. The diff opens where you stopped reading
+- **Code and repositories:** browse, bookmark, edit, rename, move and upload files (several in one commit), branches, tags, history, blame, download as ZIP, create releases (and get the APK that fits your phone), star, watch, fork, create a repository, settings
+- **Offline copies:** save a repository, then read and search all files of the branch without a connection
+- **Search:** repositories, issues and pull requests, code, commits, discussions and people
+- **Actions:** runs, logs, re-run, cancel, approve deployments, start workflows with inputs, follow a running run as a live notification (a Live Update on Android 16)
+- **Discussions, gists, profiles:** read and write discussions, create and edit gists and comment on them, edit your profile, follow people
+- **Wiki, projects, security, insights:** read wikis, find the projects of a repository or organization and move their cards, see Dependabot, code scanning and secret alerts, commit activity and traffic
+- **Stars:** search your stars, make star lists and sort repos into them, rename and delete them, new and rising repositories by language, notifications about new releases of all your stars, chosen lists or single repositories
+- **Languages:** English, German and Simplified Chinese, chosen in settings or per app on Android 13+. Translations live in `app/src/main/res/values-*/` and corrections are very welcome
+- **App lock** with fingerprint, face or screen lock
+- **Copilot, only if you want it:** off by default; when on, hand an issue to the Copilot agent, ask Copilot for a review, open Copilot chat, see its pull requests. It never gets a tab
+- **Markdown** with SVG images, Mermaid and LaTeX; relative or exact dates
+- **Links:** github.com and gist links open in the app (share them or allow Tentako under "Open by default")
+- **Demo mode** with made-up data, and a **guest mode** for public repositories without an account (GitHub allows 60 requests an hour without one)
+
+Most things that change something on GitHub can be undone for a few seconds. They are sent once, even if you close the app.
+
+</details>
+
+The [roadmap](docs/ROADMAP.md) compares Tentako with github.com, area by area, and says what is missing and what comes next.
+
+## Help out
+
+Found a bug, or miss something? [Open an issue](https://github.com/ProfessorEngineergit/tentako/issues). Pull requests are welcome too. For larger changes, please open an issue first. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
+
+If Tentako is useful to you, a star helps other people find it.
+
+### Contributors
+
+A big thank you to [lone-blank](https://github.com/lone-blank), who had 9 ideas, all of which I implemented, and found 4 bugs.
 
 ## Build
 
@@ -90,24 +109,16 @@ You need Android Studio (or JDK 21 and the Android SDK).
 ./gradlew :core:test :app:assembleFdroidDebug
 ```
 
-Screenshots of every screen in demo mode, dark, light, German, Chinese, tablet and large text, without a
-device: `./gradlew :app:testFdroidDebugUnitTest -Pscreenshots` (they land in
-`app/build/outputs/roborazzi`). CI also runs the minified release build on an emulator.
+<details>
+<summary>Screenshots and flavors</summary>
 
-There are two flavors: `fdroid` stays free of proprietary libraries, `play` is for Google Play.
+<br>
 
-## Plans
+Screenshots of every screen in demo mode, dark, light, German, Chinese, tablet and large text, without a device: `./gradlew :app:testFdroidDebugUnitTest -Pscreenshots` (they land in `app/build/outputs/roborazzi`). CI also runs the minified release build on an emulator.
 
-See the [roadmap](docs/ROADMAP.md).
+There are three flavors. `fdroid` stays free of proprietary libraries, `github` is the same plus the built-in updater and is what you get from Releases, `play` is for Google Play.
 
-## Contributing
-
-Issues and pull requests are welcome. For larger changes, please open an issue first.
-
-### Contributors
-
-A big thank you to [lone-blank](https://github.com/lone-blank), who had 9 ideas, all of which I implemented, and found
-4 bugs.
+</details>
 
 ## License
 
