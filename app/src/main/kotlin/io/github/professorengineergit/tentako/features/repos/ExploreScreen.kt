@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
+import io.github.professorengineergit.tentako.ui.WrapLines
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -124,6 +126,7 @@ fun ExploreScreen(main: MainViewModel) {
     io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(likely) { owner -> likely.forEach { io.github.professorengineergit.tentako.ui.Prefetch.repo(owner, it) } }
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(settings.defaultScope) }
+    var allSearches by rememberSaveable { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
 
     fun search(q: String = query, s: SearchScope = scope) {
@@ -171,7 +174,7 @@ fun ExploreScreen(main: MainViewModel) {
                 val showsSearches = if (searching) matches.isNotEmpty() else history.searches.isNotEmpty()
                 if (showsSearches) header(
                     ExploreSection.SEARCHES, settings.folded, null,
-                    beside = { TextButton(onClick = { clearSearches() }) { Text(stringResource(R.string.clear)) } },
+                    end = { TextButton(onClick = { clearSearches() }) { Text(stringResource(R.string.clear)) } },
                 )
                 if (!showsSearches || ExploreSection.SEARCHES.name in settings.folded) Unit
                 else if (searching) {
@@ -184,12 +187,16 @@ fun ExploreScreen(main: MainViewModel) {
                     }
                 } else {
                     item(key = "s:chips") {
-                        LazyRow(
-                            Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(top = 4.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        WrapLines(
+                            open = allSearches,
+                            button = {
+                                TextButton(onClick = { allSearches = !allSearches }) {
+                                    Text(stringResource(if (allSearches) R.string.people_show_less else R.string.people_show_more))
+                                }
+                            },
+                            modifier = Modifier.widthIn(max = ReadableWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         ) {
-                            items(history.searches, key = { "${it.scope}:${it.query}" }) { recent ->
+                            history.searches.forEach { recent -> key(recent.scope, recent.query) {
                                 androidx.compose.material3.InputChip(
                                     selected = false, onClick = { query = recent.query; scope = recent.scope; search(recent.query, recent.scope) },
                                     label = { Text(recent.query, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp)) },
@@ -199,9 +206,8 @@ fun ExploreScreen(main: MainViewModel) {
                                             Icon(Icons.Outlined.Clear, stringResource(R.string.repos_remove_search, recent.query), Modifier.size(16.dp))
                                         }
                                     },
-                                    modifier = Modifier.animateItem(),
                                 )
-                            }
+                            } }
                         }
                     }
                 }
@@ -345,9 +351,9 @@ private fun countText(count: Counted): String = when {
     else -> count.total.toString()
 }
 
-/** stays on top while its rows go by. A tap anywhere folds, except on [beside], right after the title, and [end], at the far side */
+/** stays on top while its rows go by. A tap anywhere folds, except on [end], at the far side */
 @OptIn(ExperimentalFoundationApi::class)
-private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, count: Counted?, beside: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null) {
+private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, count: Counted?, end: (@Composable () -> Unit)? = null) {
     val away = section.name in folded
     stickyHeader(key = "h:${section.name}", contentType = "header") {
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.TopCenter) {
@@ -372,7 +378,6 @@ private fun LazyListScope.header(section: ExploreSection, folded: Set<String>, c
                         countText(count), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp),
                     )
-                    beside?.invoke()
                 }
                 end?.invoke()
             }

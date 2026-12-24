@@ -3,3 +3,5 @@ Checkboxes can be ticked with a tap everywhere now: in reviews, in comments on c
 The messages at the bottom are no longer white in dark mode.
 
 In lists of issues and pull requests the search stays at the top, with the filters right next to it. In the filters, Apply is always in reach.
+
+Recent searches fill several lines instead of one.

@@ -3,3 +3,5 @@ Checkboxen hakst du jetzt überall mit einem Tipp ab, auch in Reviews, in Kommen
 Die Hinweise unten sind im dunklen Design nicht mehr weiß.
 
 In den Listen der Issues und Pull Requests bleibt die Suche oben stehen, die Filter sind direkt daneben. Dort ist „Übernehmen“ immer erreichbar.
+
+Die letzten Suchen stehen in mehreren Zeilen statt in einer.
