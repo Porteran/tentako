@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tentako, an open source GitHub app for Android</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free, open source Android app for GitHub: an inbox that puts what needs you first, reviews and merges on the phone, live Actions runs, widgets and themes. No tracking.">
+<meta name="theme-color" content="#0a0e13">
+<link rel="icon" href="i/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="f/roboto-Black.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tentako, an open source GitHub app for Android">
+<meta property="og:description" content="An inbox that puts what needs you first, reviews and merges on the phone, live Actions runs, widgets and themes.">
+<meta property="og:image" content="https://tentako.org/i/preview.png">
+<meta property="og:url" content="https://tentako.org/">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <canvas id="tiles" aria-hidden="true"></canvas>
+  <nav aria-label="Main">
+    <a class="home" href="./"><img src="i/icon.svg" alt="">Tentako</a>
+    <a href="#film">Film</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/ProfessorEngineergit/tentako">Source</a>
+  </nav>
+  <div class="heroband"><div class="hero">
+    <div>
+      <h1>GitHub on your phone, the way I wanted it.</h1>
+      <p class="lead">Tentako is a free, open source Android app for GitHub. I got fed up with notifications that never arrived and with how little I could change, so I built my own.</p>
+      <div class="get">
+        <a class="btn main" href="https://github.com/ProfessorEngineergit/tentako/releases/latest">Download the APK</a>
+        <a class="btn" href="https://github.com/ProfessorEngineergit/tentako">See the source</a>
+      </div>
+      <p class="small">8 MB, Android 7 or newer. No ads, no tracking.</p>
+    </div>
+    <div class="phone"><video data-loop muted playsinline preload="metadata" poster="v/swipe.jpg" src="v/swipe.mp4" aria-label="Swiping a notification away in the Tentako inbox"></video></div>
+  </div></div>
+</header>
+
+<main>
+<section class="film band" id="film"><div class="in">
+  <video controls playsinline preload="none" poster="v/film.jpg" src="v/film.mp4" aria-label="The Tentako film, 45 seconds, with music"></video>
+</div></section>
+
+<section class="steps band"><div class="in three">
+  <div class="txt">
+    <h2>From the notification to the merge.</h2>
+    <p class="lead">Someone asks for your review while you are on the bus.</p>
+    <h3>It tells you</h3>
+    <p>Reply, mark it done or open it, right from the notification.</p>
+    <h3>You read the change</h3>
+    <p>Comments on lines, suggestions, files you have seen. The diff opens where you stopped reading.</p>
+  </div>
+  <div class="phone"><video data-loop muted playsinline preload="none" poster="v/notify.jpg" src="v/notify.mp4" aria-label="A notification arrives and opens the pull request"></video></div>
+  <div class="phone"><video data-loop muted playsinline preload="none" poster="v/review.jpg" src="v/review.mp4" aria-label="Scrolling through a diff with a review conversation"></video></div>
+</div></section>
+
+<section class="merge band" id="merge"><canvas class="field" aria-hidden="true"></canvas><div class="in two">
+  <div class="phone"><video data-loop muted playsinline preload="none" poster="v/merge.jpg" src="v/merge.mp4" aria-label="Holding the button until the pull request is merged"></video></div>
+  <div class="txt">
+    <h2>Hold to merge.</h2>
+    <p class="lead">Hold, not tap, so it never happens in your pocket. And you can still undo it for a few seconds.</p>
+  </div>
+</div></section>
+
+<section class="runs band"><div class="in two">
+  <div class="txt">
+    <h2>Watch the run without watching it.</h2>
+    <p class="lead">Follow a workflow run and it stays in your notifications, step by step, until it is through.</p>
+    <p>In the app you see every job and its log. You can run it again, cancel it, approve a deployment or start a workflow with its inputs.</p>
+  </div>
+  <div class="pair">
+    <div class="phone"><video data-loop muted playsinline preload="none" poster="v/live.jpg" src="v/live.mp4" aria-label="A running workflow as a live notification"></video></div>
+    <div class="phone"><video data-loop muted playsinline preload="none" poster="v/checks.jpg" src="v/checks.mp4" aria-label="Checks of a pull request turning green"></video></div>
+  </div>
+</div></section>
+
+<section class="band" id="themes"><canvas class="field" aria-hidden="true"></canvas><div class="in">
+  <div class="two">
+    <div class="txt">
+      <h2>Make it yours.</h2>
+      <p class="lead">Take the colors from your editor, from GitHub or from your wallpaper. Try some:</p>
+      <div class="pick" role="group" aria-label="Theme"></div>
+    </div>
+    <div class="phone"><img id="shot" src="i/DRACULA.webp" width="640" height="1387" alt="The Tentako inbox in the chosen theme"></div>
+  </div>
+  <div class="two" style="margin-top:clamp(56px,8vw,110px)">
+    <div class="pair">
+      <div class="phone"><video data-loop muted playsinline preload="none" poster="v/tabs.jpg" src="v/tabs.mp4" aria-label="Dragging a tab into the tab bar"></video></div>
+      <div class="phone"><video data-loop muted playsinline preload="none" poster="v/widgets.jpg" src="v/widgets.mp4" aria-label="Placing widgets on the home screen"></video></div>
+    </div>
+    <div class="txt">
+      <h3>Tabs you arrange</h3>
+      <p>Hold the tab bar, then drag in what you use and throw out what you don't.</p>
+      <h3>Widgets you put together</h3>
+      <p>Contribution graph, inbox, reviews, pull requests, CI, or any search you like.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="all band"><div class="in">
+  <h2>And much more of GitHub.</h2>
+  <dl>
+    <div><dt>Issues</dt><dd>GitHub's search syntax, a triage queue, labels, milestones, sub-issues, and drafts that are still there tomorrow.</dd></div>
+    <div><dt>Code</dt><dd>Browse, edit, move and upload files, with branches, history and blame. Bookmark what you keep going back to.</dd></div>
+    <div><dt>Several accounts</dt><dd>One inbox for all of them. GitHub Enterprise Server works too.</dd></div>
+    <div><dt>Offline</dt><dd>Read what you opened before. What you write is sent once, when you are back online.</dd></div>
+    <div><dt>Releases of your stars</dt><dd>Get told when a project you starred has a new version.</dd></div>
+    <div><dt>Private</dt><dd>There is no server in between. Your token is encrypted on the phone and goes to GitHub only.</dd></div>
+    <div><dt>Discussions, gists, wikis, projects</dt><dd>Write in discussions and gists, read wikis, move cards on project boards.</dd></div>
+    <div><dt>Copilot, only if you want it</dt><dd>It is off until you turn it on, and it never gets a tab.</dd></div>
+  </dl>
+</div></section>
+
+<section class="install band" id="install"><canvas class="field" aria-hidden="true"></canvas><div class="in">
+  <h2>Try it.</h2>
+  <p class="lead">No account needed to look around: demo mode has made-up data, guest mode opens public repositories.</p>
+  <div class="row">
+    <div><h3>APK</h3><p>Tentako tells you when there is a new version and updates itself.</p>
+      <div class="get"><a class="btn main" href="https://github.com/ProfessorEngineergit/tentako/releases/latest">Download</a></div></div>
+    <div><h3>Obtainium</h3><p>If you already keep your apps there.</p>
+      <div class="get"><a class="btn main" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/ProfessorEngineergit/tentako">Add Tentako</a></div></div>
+    <div><h3>F-Droid and Google Play</h3><p>Planned. They are not there yet, so if you find a Tentako in a store today, it is not from me.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <a href="https://github.com/ProfessorEngineergit/tentako">Source on GitHub</a>
+  <a href="https://github.com/ProfessorEngineergit/tentako/blob/main/docs/ROADMAP.md">Roadmap</a>
+  <a href="https://github.com/ProfessorEngineergit/tentako/blob/main/LICENSE">GPL-3.0</a>
+  <a href="privacy/">Privacy</a>
+  <a href="impressum/">Impressum</a>
+  <p>Tentako is an independent project and is not affiliated with or endorsed by GitHub. The recordings show the app with made-up data. Music in the film: Notize, Alone.</p>
+</div></footer>
+<script src="site.js"></script>
+</body>
+</html>
