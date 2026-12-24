@@ -97,6 +97,8 @@ import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
+import io.github.professorengineergit.tentako.ui.floatingAction
+import io.github.professorengineergit.tentako.ui.floatingSurface
 import io.github.professorengineergit.tentako.ui.TentakoIcons
 import kotlinx.coroutines.launch
 
@@ -146,6 +148,7 @@ fun FilesScreen(repository: String, number: Int, main: MainViewModel) {
     }
 
     val actions = DiffActions(
+        repository, number,
         selection = selection,
         onLine = { view, line -> model.selection = selection.tapped(view.path, line) },
         onGutter = { view, line ->
@@ -259,11 +262,11 @@ fun FilesScreen(repository: String, number: Int, main: MainViewModel) {
                             state.newHead != null, Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
                             enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut(),
                         ) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
+                            Surface(shape = CircleShape, color = floatingSurface(), shadowElevation = 6.dp) {
                                 Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(stringResource(R.string.pulls_new_commits), style = MaterialTheme.typography.labelLarge)
                                     TextButton(onClick = { model.selection = null; model.load(true) }) {
-                                        Text(stringResource(R.string.pulls_new_commits_show), color = MaterialTheme.colorScheme.inversePrimary)
+                                        Text(stringResource(R.string.pulls_new_commits_show), color = floatingAction())
                                     }
                                 }
                             }

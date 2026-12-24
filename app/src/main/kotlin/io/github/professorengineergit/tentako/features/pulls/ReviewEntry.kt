@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Thread
+import io.github.professorengineergit.tentako.features.issues.mayEdit
+import io.github.professorengineergit.tentako.features.issues.rememberTextTicks
+import io.github.professorengineergit.tentako.features.issues.tickedText
 import io.github.professorengineergit.tentako.features.repos.Avatar
 import io.github.professorengineergit.tentako.features.repos.profileTap
 import io.github.professorengineergit.tentako.ui.MainViewModel
@@ -62,7 +66,7 @@ fun ReviewEntry(review: ReviewInfo, thread: Thread, main: MainViewModel) {
             }
             review.submittedAt?.let { Text(" · " + timeText(it), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
         }
-        if (review.body.isNotBlank()) MarkdownText(review.body)
+        if (review.body.isNotBlank()) ReviewText(thread.repository, thread.number, review.nodeId, review.author, review.body, comment = false)
         val model = pullModel(thread.repository, thread.number)
         val state by model.state.collectAsStateWithLifecycle()
         val counts = review.state == ReviewState.APPROVED || review.state == ReviewState.CHANGES_REQUESTED
@@ -78,6 +82,21 @@ fun ReviewEntry(review: ReviewInfo, thread: Thread, main: MainViewModel) {
         }
         if (asking) DismissDialog(review, onDismiss = { asking = false }) { reason -> asking = false; model.dismissReview(review, reason) }
     }
+}
+
+/** the text of a review or of a comment in it, with boxes to tap */
+@Composable
+internal fun ReviewText(repository: String, number: Int, node: String, author: String, loaded: String, comment: Boolean, modifier: Modifier = Modifier) {
+    val text = tickedText(node, loaded)
+    val send = remember(repository, number, node, comment) {
+        { body: String, _: String? ->
+            if (!AppGraph.session.demo) {
+                val edit = if (comment) PullsQueries.editReviewComment(node, body) else PullsQueries.editReview(node, body)
+                PullsOutbox.mutation(Change.EDIT_TEXT, "$repository#$number", edit, R.string.issues_snack_comment_saved)
+            }
+        }
+    }
+    MarkdownText(text, modifier, ticks = rememberTextTicks(node, text, mayEdit(repository, number, author), send))
 }
 
 @Composable

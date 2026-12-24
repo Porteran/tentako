@@ -27,6 +27,7 @@ enum class Change(@StringRes val label: Int, val undoable: Boolean) {
     DELETE_BRANCH(R.string.pulls_change_delete_branch, true),
     CREATE(R.string.pulls_change_create, true),
     LABELS(R.string.pulls_change_labels, false),
+    EDIT_TEXT(R.string.issues_edit_comment, false),
 }
 
 /** never resent when [idempotent] is false */
