@@ -46,8 +46,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.core.Thread
+import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.features.repos.LoadModel
 import io.github.professorengineergit.tentako.ui.TentakoLoader
+import io.github.professorengineergit.tentako.ui.Ticks
 
 /** `- [ ] text`. [at] is the place of the mark between the brackets */
 internal data class TaskItem(val text: String, val done: Boolean, val at: Int)
@@ -59,11 +61,22 @@ internal object TaskList {
     fun of(body: String): List<TaskItem> {
         var at = 0
         var code: String? = null
+        var hidden = false
         return buildList {
             for (row in body.split('\n')) {
-                val mark = fence.find(row)?.groupValues?.get(1)
-                if (mark != null) code = if (code == null) mark else code.takeIf { it != mark }
-                else if (code == null) line.find(row)?.let { add(TaskItem(plain(it.groupValues[2]), it.groupValues[1] != " ", at + it.groups[1]!!.range.first)) }
+                if (hidden) hidden = "-->" !in row
+                else {
+                    val mark = fence.find(row)?.groupValues?.get(1)
+                    if (mark != null) code = if (code == null) mark else code.takeIf { it != mark }
+                    else if (code == null) {
+                        line.find(row)?.let { found ->
+                            val text = plain(found.groupValues[2])
+                            if (text.isNotEmpty()) add(TaskItem(text, found.groupValues[1] != " ", at + found.groups[1]!!.range.first))
+                        }
+                        // the rest of a remark over several lines, templates have tasks in them
+                        hidden = "<!--" in withoutRemarks(row)
+                    }
+                }
                 at += row.length + 1
             }
         }
@@ -76,8 +89,56 @@ internal object TaskList {
         return out.toString()
     }
 
+    /** [shown] with the ticks of [now], if that is all that differs from [before]. Keeps the picture addresses of [shown] */
+    fun follow(shown: String, before: String, now: String): String {
+        val done = of(now)
+        val boxes = of(shown)
+        if (boxes.size != done.size || ticked(before, done.filter { it.done }.map { it.at }.toSet()) != now) return now
+        return ticked(shown, boxes.filterIndexed { i, _ -> done[i].done }.map { it.at }.toSet())
+    }
+
+    /** the same task in a text that may have changed since, null if it is gone, not clear or ticked the other way by now */
+    fun find(body: String, task: TaskItem, index: Int): TaskItem? {
+        val all = of(body)
+        val same = all.getOrNull(index)?.takeIf { it.text == task.text } ?: all.singleOrNull { it.text == task.text }
+        return same?.takeIf { it.done == task.done }
+    }
+
+    fun toggled(body: String, task: TaskItem): String = StringBuilder(body).also { it[task.at] = if (task.done) ' ' else 'x' }.toString()
+
+    /** one that is not closed stays */
+    private fun withoutRemarks(text: String): String {
+        if ("<!--" !in text) return text
+        val out = StringBuilder()
+        var at = 0
+        while (true) {
+            val from = text.indexOf("<!--", at)
+            val to = if (from < 0) -1 else text.indexOf("-->", from + 4)
+            if (to < 0) return out.append(text, at, text.length).toString()
+            out.append(text, at, from)
+            at = to + 3
+        }
+    }
+
     /** without the most common marks, for one line in a list */
-    private fun plain(text: String) = text.replace(Regex("!?\\[([^]]*)]\\([^)]*\\)"), "$1").replace(Regex("\\*\\*|__|`|~~"), "")
+    private fun plain(text: String) = withoutRemarks(text).trim().replace(Regex("!?\\[([^]]*)]\\([^)]*\\)"), "$1").replace(Regex("\\*\\*|__|`|~~"), "")
+}
+
+/** the boxes of a description, or of the comment [commentId], for whoever may edit it. null for everybody else */
+@Composable
+internal fun rememberTicks(repository: String, number: Int, commentId: Long?, author: String, written: String): Ticks? {
+    val tasks = remember(written) { TaskList.of(written) }
+    if (tasks.isEmpty() || commentId == 0L || AppGraph.session.guest) return null
+    LaunchedEffect(Unit) { IssuesStore.loadViewer() }
+    val me by IssuesStore.viewer.collectAsState()
+    val meta by remember(repository, number) { IssuesStore.meta(repository, number) }.collectAsState(IssuesStore.MetaState())
+    if (author != me && !(meta.loaded?.value?.permission ?: IssuesStore.knownPermission(repository)).canWrite) return null
+    val busy by IssuesStore.ticking.collectAsState()
+    return remember(tasks, busy, repository, number, commentId) {
+        Ticks(tasks, busy.filter { it.repository == repository && it.number == number && it.commentId == commentId }.map { it.index }.toSet()) { index ->
+            IssuesStore.tick(IssuesStore.Tick(repository, number, commentId, index), tasks[index], written)
+        }
+    }
 }
 
 /** how far the task list in the description is. Whoever may edit it gets to the tasks with a tap */

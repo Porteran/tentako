@@ -285,6 +285,8 @@
     <string name="issues_mark_list">列表</string>
     <string name="issues_mark_tasks">任务列表</string>
     <string name="issues_mark_heading">标题</string>
+    <string name="issues_snack_tick_failed">无法连接 GitHub，复选框保持不变</string>
+    <string name="issues_snack_tick_changed">此列表在 GitHub 上已更改，请刷新后重试</string>
     <string name="issues_tasks">任务</string>
     <string name="issues_use_typed">使用“%1$s”</string>
     <string name="issues_author">作者</string>

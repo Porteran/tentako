@@ -40,6 +40,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class CodeBookmark(val repo: String, val ref: String, val path: String, val folder: Boolean) {
     val name: String get() = path.substringAfterLast('/')
+    fun isIn(name: String) = repo.equals(name, ignoreCase = true)
     fun same(other: CodeBookmark) = repo == other.repo && ref == other.ref && path == other.path
     fun route() = RepoPaths.code(repo, if (folder) CodeKind.TREE else CodeKind.BLOB, ref, path)
 }
@@ -80,9 +81,10 @@ object CodeBookmarks {
 }
 
 @Composable
-fun BookmarksScreen(main: MainViewModel) {
-    val items by CodeBookmarks.state.collectAsStateWithLifecycle()
-    ScreenScaffold(stringResource(R.string.repos_bookmarks), main) { padding ->
+fun BookmarksScreen(main: MainViewModel, repo: String? = null) {
+    val all by CodeBookmarks.state.collectAsStateWithLifecycle()
+    val items = if (repo == null) all else all.filter { it.isIn(repo) }
+    ScreenScaffold(stringResource(R.string.repos_bookmarks), main, subtitle = repo) { padding ->
         if (items.isEmpty()) {
             Column(Modifier.fillMaxSize().underBars(padding)) {
                 EmptyState(RepoIcons.Bookmark, stringResource(R.string.repos_bookmarks_empty), stringResource(R.string.repos_bookmarks_empty_text))
@@ -91,14 +93,14 @@ fun BookmarksScreen(main: MainViewModel) {
         }
         LazyColumn(Modifier.fillMaxSize().underBars(padding), contentPadding = listEnd(), horizontalAlignment = Alignment.CenterHorizontally) {
             itemsIndexed(items, key = { _, it -> "${it.repo}:${it.ref}:${it.path}" }) { i, item ->
-                Listed(i, items.size) { BookmarkRow(item, main, onRemove = { CodeBookmarks.toggleWithSnack(item) }) }
+                Listed(i, items.size) { BookmarkRow(item, main, named = repo == null, onRemove = { CodeBookmarks.toggleWithSnack(item) }) }
             }
         }
     }
 }
 
 @Composable
-fun BookmarkRow(item: CodeBookmark, main: MainViewModel, onRemove: (() -> Unit)? = null) {
+fun BookmarkRow(item: CodeBookmark, main: MainViewModel, named: Boolean = true, onRemove: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().combinedClickable(onLongClick = { CodeBookmarks.toggleWithSnack(item) }, onLongClickLabel = stringResource(R.string.repos_bookmark_remove)) { main.repos(item.route()) }
             .padding(start = 20.dp, end = if (onRemove == null) 20.dp else 8.dp, top = 10.dp, bottom = 10.dp),
@@ -111,7 +113,7 @@ fun BookmarkRow(item: CodeBookmark, main: MainViewModel, onRemove: (() -> Unit)?
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${item.repo} · ${shownRef(item.ref)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (named) "${item.repo} · ${shownRef(item.ref)}" else shownRef(item.ref), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if ('/' in item.path) Text(
                 item.path.substringBeforeLast('/'), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.StartEllipsis,

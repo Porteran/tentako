@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -81,6 +82,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -104,6 +106,8 @@ import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.rememberMarkdownState
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.MotionLevel
+import io.github.professorengineergit.tentako.features.issues.TaskItem
+import io.github.professorengineergit.tentako.features.issues.TaskList
 import io.github.professorengineergit.tentako.features.people.PeopleSettings
 import io.github.professorengineergit.tentako.features.people.markdown.AlertKind
 import io.github.professorengineergit.tentako.features.people.markdown.Diagram
@@ -124,6 +128,27 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.intellij.markdown.MarkdownElementTypes
+
+/** makes the boxes of a text tappable. [tasks] are those of the text as written, [waiting] the ones on their way */
+class Ticks internal constructor(internal val tasks: List<TaskItem>, val waiting: Set<Int>, val toggle: (index: Int) -> Unit)
+
+/** [from] = number of the first box of a piece of the text */
+private class Boxes(val ticks: Ticks, val from: Int = 0)
+
+private val LocalBoxes = androidx.compose.runtime.compositionLocalOf<Boxes?> { null }
+
+private fun texts(blocks: List<MdBlock>): List<MdBlock.Text> = blocks.flatMap {
+    when (it) {
+        is MdBlock.Text -> listOf(it)
+        is MdBlock.Alert -> texts(it.blocks)
+        is MdBlock.Details -> texts(it.blocks)
+        else -> emptyList()
+    }
+}
+
+/** false if the boxes on the screen are not the ones of the text as written, a tap could hit the wrong one */
+internal fun sameBoxes(blocks: List<MdBlock>, tasks: List<TaskItem>): Boolean =
+    texts(blocks).flatMap { TaskList.of(it.markdown) }.map { it.done } == tasks.map { it.done }
 
 // for #123 links
 val LocalMarkdownRepository = androidx.compose.runtime.compositionLocalOf<String?> { null }
@@ -154,12 +179,15 @@ private fun rememberBlocks(markdown: String, options: MdOptions): List<MdBlock>?
     LaunchedEffect(markdown, options) {
         if (blocks == null) blocks = withContext(Dispatchers.Default) { ParsedTexts.parse(markdown, options) }
     }
-    return blocks
+    // a tick changes one letter, the text must not vanish for it
+    var last by remember { mutableStateOf<Pair<Int, List<MdBlock>>?>(null) }
+    SideEffect { blocks?.let { if (last?.second !== it) last = markdown.length to it } }
+    return blocks ?: last?.takeIf { it.first == markdown.length }?.second
 }
 
 /** GFM plus GitHub's extras (alerts, details, Mermaid, math, footnotes, ...). With [repository], `#123` links to its issues/PRs */
 @Composable
-fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: String? = LocalMarkdownRepository.current) {
+fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: String? = LocalMarkdownRepository.current, ticks: Ticks? = null) {
     val options by PeopleSettings.state.collectAsStateWithLifecycle()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val blocks = rememberBlocks(markdown, MdOptions(repository, dark, options.mermaid, options.math, options.smartText))
@@ -184,7 +212,10 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: St
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides handler) { SelectionContainer {
+    // while a new text is still being read the old one stays, but not tappable
+    val same = remember(blocks, ticks?.tasks) { ticks != null && sameBoxes(blocks, ticks.tasks) }
+    val boxes = if (ticks != null && same) Boxes(ticks) else null
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides handler, LocalBoxes provides boxes) { SelectionContainer {
         val only = blocks.singleOrNull() as? MdBlock.Text
         if (only != null) PlainMarkdown(only.markdown, modifier, TextAlign.Center.takeIf { only.center })
         else Blocks(blocks, options.diagramsOnTap, modifier, gradually = true)
@@ -193,9 +224,25 @@ fun MarkdownText(markdown: String, modifier: Modifier = Modifier, repository: St
 
 /** as high as a line, so a box is level with its text at any font size */
 private val boxesOnTheLine = markdownComponents(checkbox = { model ->
-    MarkdownCheckBox(model.content, model.node, model.typography.text) { checked, modifier ->
+    MarkdownCheckBox(model.content, model.node, model.typography.text) { _, modifier ->
         val line = with(LocalDensity.current) { model.typography.text.lineHeight.toDp() }
-        Box(modifier.heightIn(min = line), contentAlignment = Alignment.Center) { Checkbox(checked, onCheckedChange = null) }
+        val at = model.content.indexOf('[', model.node.startOffset) + 1
+        val done = model.content.getOrNull(at)?.lowercaseChar() == 'x'
+        val boxes = LocalBoxes.current
+        val index = remember(model.content, at, boxes?.from) { TaskList.of(model.content).indexOfFirst { it.at == at }.takeIf { it >= 0 && boxes != null }?.plus(boxes!!.from) }
+        val task = index?.let { boxes?.ticks?.tasks?.getOrNull(it) }
+        if (boxes == null || task == null) Box(modifier.heightIn(min = line), contentAlignment = Alignment.Center) { Checkbox(done, onCheckedChange = null) }
+        else {
+            val waiting = index in boxes.ticks.waiting
+            val haptic = LocalHapticFeedback.current
+            Box(
+                modifier.heightIn(min = line).semantics { contentDescription = task.text }.toggleable(done != waiting, enabled = !waiting, role = Role.Checkbox) {
+                    haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                    boxes.ticks.toggle(index)
+                },
+                contentAlignment = Alignment.Center,
+            ) { Checkbox(done != waiting, onCheckedChange = null) }
+        }
     }
 })
 
@@ -359,7 +406,9 @@ private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
     when (block) {
         is MdBlock.Text -> {
             val anchors = LocalAnchors.current
-            PlainMarkdown(
+            val boxes = LocalBoxes.current
+            val here = boxes?.let { Boxes(it.ticks, block.box) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalBoxes provides here) { PlainMarkdown(
                 block.markdown,
                 if (anchors == null || (block.anchor == null && block.ids.isEmpty())) Modifier
                 else Modifier.onGloballyPositioned { at ->
@@ -368,7 +417,7 @@ private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
                     block.ids.forEach { anchors.place(it, y) }
                 },
                 TextAlign.Center.takeIf { block.center },
-            )
+            ) }
         }
         is MdBlock.Math -> MathBlock(block.tex, fallback = { CodeBlock(MdBlock.Code("tex", block.tex)) })
         is MdBlock.Mermaid -> MermaidBlock(block.source, diagramsOnTap)

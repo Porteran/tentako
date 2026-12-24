@@ -206,6 +206,10 @@ object StarsSource {
 
     private fun demoStarred() = ReposDemo.repos.filter { it.fullName in ReposDemo.starred }
 
+    /** repository in lower case to the names of the lists it is in */
+    fun membership(lists: List<StarList>): Map<String, List<String>> =
+        lists.flatMap { l -> l.repos.map { it.fullName.lowercase() to l.name } }.groupBy({ it.first }, { it.second })
+
     fun matches(repo: RepoSummary, query: String): Boolean {
         val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val text = listOfNotNull(repo.fullName, repo.description, repo.language).joinToString(" ").lowercase()
@@ -400,13 +404,19 @@ fun StarsScreen(main: MainViewModel) {
     // the other two orders need all of them, like a search
     val everything: LoadModel<List<RepoSummary>> = viewModel(key = "repos:stars:all") { LoadModel(autoLoad = false) { StarsSource.allStarred(it) } }
     val everythingState by everything.state.collectAsStateWithLifecycle()
-    val needAll = chosen == null && (query.isNotBlank() || !paged)
+    // while a list is not fully known, nobody can say what is in none
+    val canSplit = lists.isNotEmpty() && lists.none { it.next != null }
+    val unlisted = chosen == UNLISTED && canSplit
+    val all = chosen == null || (chosen == UNLISTED && !canSplit)
+    val needAll = unlisted || (all && (query.isNotBlank() || !paged))
+    val membership = remember(lists) { StarsSource.membership(lists) }
     LaunchedEffect(needAll) { if (needAll && everythingState.loaded == null && !everythingState.loading) everything.load(false) }
     if (needAll && everythingState.loaded != null) KeepFresh(everything, remember { setOf(Freshness.STARRED) })
 
     val open = lists.firstOrNull { it.id == chosen }
     val row: @Composable (RepoSummary) -> Unit = { repo ->
-        RepoRow(repo) { main.repos(RepoPaths.repo(repo.fullName)) }
+        // inside a list all of them are in one
+        RepoRow(repo, inLists = if (all) membership[repo.fullName.lowercase()].orEmpty() else emptyList()) { main.repos(RepoPaths.repo(repo.fullName)) }
     }
 
     ScreenScaffold(
@@ -436,7 +446,8 @@ fun StarsScreen(main: MainViewModel) {
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                 )
                 if (canEdit) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(selected = chosen == null, onClick = { chosen = null }, label = { Text(stringResource(R.string.repos_stars_all)) }) }
+                    item { FilterChip(selected = all, onClick = { chosen = null }, label = { Text(stringResource(R.string.repos_stars_all)) }) }
+                    if (canSplit) item { FilterChip(selected = unlisted, onClick = { chosen = if (unlisted) null else UNLISTED }, label = { Text(stringResource(R.string.repos_stars_unlisted)) }) }
                     items(lists, key = { it.id }) { l ->
                         FilterChip(selected = chosen == l.id, onClick = { chosen = if (chosen == l.id) null else l.id }, label = { Text("${l.name} · ${compactCount(l.repos.size)}${if (l.next != null) "+" else ""}", maxLines = 1) })
                     }
@@ -459,17 +470,18 @@ fun StarsScreen(main: MainViewModel) {
                     visible = { (!settings.starHideForks || !it.isFork) && (!settings.starHideArchived || !it.archived) }, row = row,
                 )
             } else {
-                val pool = list?.repos ?: everythingState.loaded?.value
+                val stars = everythingState.loaded?.value
+                val pool = remember(list, stars, unlisted, membership) { list?.repos ?: if (unlisted) stars?.filter { it.fullName.lowercase() !in membership } else stars }
                 val shown = remember(pool, query, settings) { pool?.filter { StarsSource.matches(it, query) }?.let { StarsSource.arranged(it, sort, !settings.starHideForks, !settings.starHideArchived) } }
                 when {
                     shown == null && everythingState.problem != null -> ProblemState(everythingState.problem!!) { everything.load(true) }
                     shown == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
                     else -> RefreshBox(
                         isRefreshing = if (list == null) everythingState.loading else listsState.loading,
-                        onRefresh = { if (list == null) everything.load(true) else listsModel.load(true) }, modifier = Modifier.fillMaxSize(),
+                        onRefresh = { if (list == null) everything.load(true); if (list != null || unlisted) listsModel.load(true) }, modifier = Modifier.fillMaxSize(),
                     ) {
                         // an empty list and one where nothing fits are not the same
-                        RepoCards(shown, stringResource(if (pool.isNullOrEmpty()) R.string.repos_none_yet else R.string.repos_stars_none_match), state, row)
+                        RepoCards(shown, stringResource(if (pool.isNullOrEmpty()) { if (unlisted && !stars.isNullOrEmpty()) R.string.repos_stars_all_listed else R.string.repos_none_yet } else R.string.repos_stars_none_match), state, row)
                         ToTop(state, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalCoveredEnd.current))
                     }
                 }
@@ -492,6 +504,9 @@ fun StarsScreen(main: MainViewModel) {
         dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** in place of a list id: the stars in none */
+private const val UNLISTED = "unlisted"
 
 /** the order and what is left out, kept for next time */
 @Composable

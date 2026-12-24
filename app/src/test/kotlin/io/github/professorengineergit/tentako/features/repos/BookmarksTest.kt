@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,7 +11,9 @@ class BookmarksTest {
         assertEquals(items, CodeBookmarks.decode(CodeBookmarks.encode(items)))
         assertEquals(emptyList<CodeBookmark>(), CodeBookmarks.decode("broken"))
         assertEquals(RepoPage.Code("a/b", CodeKind.BLOB, "feature/x", listOf("src", "A.kt")), RepoPaths.decode(items[0].route()))
-        assertEquals(RepoPage.Bookmarks, RepoPaths.decode(listOf("bookmarks")))
+        assertEquals(RepoPage.Bookmarks(), RepoPaths.decode(listOf("bookmarks")))
+        assertEquals(RepoPage.Bookmarks("example/ink"), RepoPaths.decode(listOf("bookmarks", "example/ink")))
+        assertNull(RepoPaths.decode(listOf("bookmarks", "..")))
     }
 
     @Test

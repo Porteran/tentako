@@ -553,4 +553,10 @@
     <string name="repos_list_hint_2">点按顶部星标旁边的小箭头。</string>
     <string name="repos_list_hint_3">选择你的列表，完成！</string>
     <string name="repos_list_hint_never">不再显示</string>
+    <string name="repos_bookmarks_here">此仓库的书签</string>
+    <string name="repos_bookmark_dead">这里已经没有内容</string>
+    <string name="repos_bookmark_dead_text">在 %1$s 上已找不到此书签的目标，可能已被移动、重命名或删除。</string>
+    <string name="repos_in_lists">已在列表中：%1$s</string>
+    <string name="repos_stars_unlisted">未加入列表</string>
+    <string name="repos_stars_all_listed">所有星标都已加入列表</string>
 </resources>

@@ -292,6 +292,8 @@
     <string name="issues_mark_list">List</string>
     <string name="issues_mark_tasks">Task list</string>
     <string name="issues_mark_heading">Heading</string>
+    <string name="issues_snack_tick_failed">Could not reach GitHub, the box stays as it was</string>
+    <string name="issues_snack_tick_changed">This list has changed on GitHub. Refresh and try again</string>
     <string name="issues_tasks">Tasks</string>
     <string name="issues_use_typed">Use “%1$s”</string>
     <string name="issues_author">Author</string>

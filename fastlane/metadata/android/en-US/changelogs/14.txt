@@ -1,0 +1,3 @@
+The feed shows new versions of everything you starred. A repository has its own bookmarks, right below the code. Checkboxes in descriptions and comments can be ticked with a tap.
+
+Your stars have a filter for those not in a list. In Explore, a tap anywhere on a section folds it, recent searches too.

@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.Json
 import io.github.professorengineergit.tentako.core.GitHubApi
 import io.github.professorengineergit.tentako.core.GitHubException
@@ -286,6 +287,43 @@ object ReposSource {
             RepoSection.STARGAZERS -> api.read("/repos/$repo/stargazers?per_page=$PAGE&page=$page", refresh, parse = ReposJson::people)
             else -> api.read("/repos/$repo/contributors?per_page=$PAGE&page=$page", refresh, parse = ReposJson::people)
         }
+    }
+
+    /** with everybody named in a commit at the end of the last page. Whoever is on an earlier one is left out by the list */
+    suspend fun contributors(repo: String, page: Int, refresh: Boolean): Loaded<Chunk<Person>> {
+        val loaded = people(repo, RepoSection.CONTRIBUTORS, page, refresh)
+        val more = loaded.value.size >= PAGE
+        return Loaded(Chunk(if (more || demo) loaded.value else withCoAuthors(loaded.value, coAuthors(repo)), more = more), loaded.fetchedAt, loaded.stale)
+    }
+
+    private const val AUTHORS = "query(\$owner: String!, \$name: String!, \$after: String) { repository(owner: \$owner, name: \$name) { defaultBranchRef { target { ... on Commit { " +
+        "history(first: 100, after: \$after) { pageInfo { hasNextPage endCursor } nodes { authors(first: 10) { nodes { user { login avatarUrl } } } } } } } } } }"
+    private const val AUTHOR_PAGES = 5
+
+    /** GitHub's own list only knows who committed, not who is named in a commit. From the newest commits, a list without them is better than none */
+    private suspend fun coAuthors(repo: String): List<Person> {
+        if (AppGraph.session.guest) return emptyList()
+        val (owner, name) = repo.split('/')
+        val pages = mutableListOf<List<Person>>()
+        var after: String? = null
+        try {
+            do {
+                val variables = buildJsonObject { put("owner", owner); put("name", name); put("after", after) }
+                val (people, next) = ReposJson.commitAuthors(api.query(AUTHORS, variables, key = "repos:authors:$repo:${after.orEmpty()}", partial = true).value)
+                pages += people
+                after = next
+            } while (after != null && pages.size < AUTHOR_PAGES)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+        // a number from only some of the commits would be wrong
+        return pages.flatten().groupBy { it.login.lowercase() }.values.map { same -> same.first().copy(contributions = same.size.takeIf { after == null }) }
+    }
+
+    internal fun withCoAuthors(people: List<Person>, authors: List<Person>): List<Person> {
+        val known = people.mapTo(HashSet()) { it.login.lowercase() }
+        return people + authors.filter { it.login.lowercase() !in known }.sortedByDescending { it.contributions ?: 0 }
     }
 
     suspend fun pulls(repo: String, state: String, sort: String, page: Int, refresh: Boolean): Loaded<List<PullItem>> {

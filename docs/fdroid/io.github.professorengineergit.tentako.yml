@@ -15,12 +15,13 @@ AutoName: Tentako
 
 RepoType: git
 Repo: https://github.com/ProfessorEngineergit/tentako.git
-Binaries: https://github.com/ProfessorEngineergit/tentako/releases/download/v%v/tentako-v%v.fdroid
+Binaries: 
+  https://github.com/ProfessorEngineergit/tentako/releases/download/v%v/tentako-v%v.fdroid
 
 Builds:
-  - versionName: 1.6.2
-    versionCode: 12
-    commit: 1b1c4ff49001bb1874a3fac0f3eeabc7673fcccb
+  - versionName: 1.6.3
+    versionCode: 13
+    commit: 103c5244a831ec76802ade7c550a4b71cf687ffc
     subdir: app
     gradle:
       - fdroid
@@ -29,5 +30,5 @@ AllowedAPKSigningKeys: c44238efa6a9e133a27b9ece045a3e355b98ab29f661761c67923d83b
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.6.2
-CurrentVersionCode: 12
+CurrentVersion: 1.6.3
+CurrentVersionCode: 13

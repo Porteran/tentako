@@ -49,8 +49,8 @@ fun List<Outbox.Pending>.stateOf(repository: String, number: Int): ItemState? =
     filter { it.isFor(repository, number) }.mapNotNull { it.nextState() }.lastOrNull()
 
 fun Change.applyTo(thread: Thread): Thread = when (this) {
-    is Change.EditThread -> thread.copy(title = title ?: thread.title, body = body ?: thread.body, raw = body ?: thread.raw)
-    is Change.EditComment -> thread.copy(comments = thread.comments.map { if (it.id == commentId) it.copy(body = body, raw = body, edited = true) else it })
+    is Change.EditThread -> thread.copy(title = title ?: thread.title, body = body?.let { TaskList.follow(thread.body, thread.written, it) } ?: thread.body, raw = body ?: thread.raw)
+    is Change.EditComment -> thread.copy(comments = thread.comments.map { if (it.id == commentId) it.copy(body = TaskList.follow(it.body, it.written, body), raw = body, edited = true) else it })
     is Change.DeleteComment -> thread.copy(comments = thread.comments.filterNot { it.id == commentId })
     is Change.SetLabels -> thread.copy(labels = labels.mapIndexed { i, name -> thread.labels.firstOrNull { it.name == name } ?: Label(name, colors.getOrElse(i) { "888888" }) })
     is Change.AddLabels -> thread.copy(labels = thread.labels + labels.filter { n -> thread.labels.none { it.name.equals(n, true) } }.map { Label(it, colorOf(it)) })

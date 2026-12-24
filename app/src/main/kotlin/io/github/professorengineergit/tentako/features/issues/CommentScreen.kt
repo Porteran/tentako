@@ -90,7 +90,12 @@ fun CommentScreen(repository: String, number: Int, ref: String, mode: String?, m
         }.also { it.load(refresh = mode == "edit") }
     }
     val state by model.state.collectAsStateWithLifecycle()
-    val comment = state.loaded?.value
+    val own by remember { OwnChanges.flow }.collectAsState(OwnChanges.now)
+    // a box ticked here shows at once
+    val comment = state.loaded?.let { loaded ->
+        val edit = own.since(loaded.fetchedAt).mapNotNull { Change.fromTag(it.tag) as? Change.EditComment }.lastOrNull { it.commentId == loaded.value.id && it.repository == repository }
+        if (edit == null || demo) loaded.value else loaded.value.copy(body = edit.body)
+    }
     val problem = state.problem
     LaunchedEffect(Unit) {
         IssuesStore.loadViewer()
@@ -129,7 +134,7 @@ fun CommentScreen(repository: String, number: Int, ref: String, mode: String?, m
                                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        MarkdownText(c.body)
+                        MarkdownText(c.body, ticks = rememberTicks(repository, number, c.id, c.author, c.body))
                         when {
                             extra != null && meta != null -> ReactionBar(extra.reactions, enabled = !meta.locked || meta.permission.canWrite, showAll = true) { r, add ->
                                 IssuesStore.change(

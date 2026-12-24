@@ -164,6 +164,25 @@ object ReposJson {
 
     fun people(body: String): List<Person> = json.decodeFromString<List<UserDto>>(list(body)).map(::person)
 
+    /** everybody named in a commit, once per commit, and where the next page starts */
+    fun commitAuthors(body: String): Pair<List<Person>, String?> {
+        val history = json.decodeFromString<AuthorsDto>(body).data?.repository?.branch?.target?.history ?: return emptyList<Person>() to null
+        val people = history.nodes.flatMap { commit -> commit.authors.nodes.mapNotNull { it.user }.distinctBy { it.login }.map { Person(it.login, it.avatarUrl) } }
+        return people to history.pageInfo.endCursor.takeIf { history.pageInfo.hasNextPage }
+    }
+
+    @Serializable private data class AuthorsDto(val data: AuthorsData? = null)
+    @Serializable private data class AuthorsData(val repository: AuthorsRepo? = null)
+    @Serializable private data class AuthorsRepo(@SerialName("defaultBranchRef") val branch: AuthorsBranch? = null)
+    @Serializable private data class AuthorsBranch(val target: AuthorsTarget? = null)
+    @Serializable private data class AuthorsTarget(val history: AuthorsHistory? = null)
+    @Serializable private data class AuthorsHistory(val pageInfo: AuthorsPage = AuthorsPage(), val nodes: List<AuthorsCommit> = emptyList())
+    @Serializable private data class AuthorsPage(val hasNextPage: Boolean = false, val endCursor: String? = null)
+    @Serializable private data class AuthorsCommit(val authors: AuthorsList = AuthorsList())
+    @Serializable private data class AuthorsList(val nodes: List<AuthorsActor> = emptyList())
+    @Serializable private data class AuthorsActor(val user: AuthorsUser? = null)
+    @Serializable private data class AuthorsUser(val login: String, val avatarUrl: String? = null)
+
     fun invitations(body: String): List<Invited> = json.decodeFromString<List<InvitationDto>>(list(body)).mapNotNull { d -> d.invitee?.let { Invited(d.id, person(it)) } }
 
     /** list shows the owners */

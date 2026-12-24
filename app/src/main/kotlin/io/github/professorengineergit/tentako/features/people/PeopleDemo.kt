@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.people
 
+import io.github.professorengineergit.tentako.background.WatchedRelease
 import io.github.professorengineergit.tentako.features.issues.Reaction
 import io.github.professorengineergit.tentako.features.issues.Reactions
 import io.github.professorengineergit.tentako.core.Hosts
@@ -47,6 +48,21 @@ object PeopleDemo {
             e(FeedKind.ADDED_MEMBER, "coral", "example/ink", 60, target = "mira"),
         )
     }
+
+    fun releases(): List<WatchedRelease> {
+        fun r(repo: String, tag: String, name: String, hours: Int, pre: Boolean = false) =
+            WatchedRelease(repo, tag, name, pre, ago(hours), "${Hosts.web}/$repo/releases/tag/$tag", "$repo@$tag")
+        return listOf(
+            r("example/ink", "v2.1.0", "Ink 2.1", 50), r("example/ink", "v2.1.0-rc1", "", 100, pre = true),
+            r("example/kelp", "v5.4.0", "", 20), r("example/reef", "1.12.0", "Calmer swipes", 190),
+        )
+    }
+
+    fun releaseNotes(): Map<String, String> = mapOf(
+        "example/ink@v2.1.0" to "SVG images render everywhere, and task lists look like task lists.",
+        "example/kelp@v5.4.0" to "Large diffs open without a crash.",
+        "example/reef@1.12.0" to "A swipe has to be a little longer now before it counts.",
+    )
 
     private val RETRY = """
         suspend fun <T> retry(times: Int = 3, first: Long = 500, block: suspend () -> T): T {

@@ -58,4 +58,10 @@ class StarsTest {
         assertNull(StarsSource.refusal(Problem(R.string.problem_offline), "why", "big-corp/tool").action)
         assertNull(StarsSource.refusal(blocked, "why", null).web)
     }
+
+    @Test fun knowsWhatIsInAList() {
+        fun repo(name: String) = RepoSummary(name, null, null, 0, 0, 0)
+        val lists = listOf(StarList("Compose", listOf(repo("A/a"), repo("b/b"))), StarList("Tools", listOf(repo("a/A"))))
+        assertEquals(mapOf("a/a" to listOf("Compose", "Tools"), "b/b" to listOf("Compose")), StarsSource.membership(lists))
+    }
 }

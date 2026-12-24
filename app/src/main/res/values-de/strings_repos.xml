@@ -565,4 +565,10 @@
     <string name="repos_list_hint_2">Tippe oben auf den kleinen Pfeil neben dem Stern.</string>
     <string name="repos_list_hint_3">Wähle deine Listen. Fertig!</string>
     <string name="repos_list_hint_never">Nicht mehr anzeigen</string>
+    <string name="repos_bookmarks_here">Lesezeichen in diesem Repo</string>
+    <string name="repos_bookmark_dead">Hier ist nichts mehr</string>
+    <string name="repos_bookmark_dead_text">Auf %1$s führt dieses Lesezeichen ins Leere. Wahrscheinlich wurde das Ziel verschoben, umbenannt oder gelöscht.</string>
+    <string name="repos_in_lists">In %1$s</string>
+    <string name="repos_stars_unlisted">Ohne Liste</string>
+    <string name="repos_stars_all_listed">Alle deine Sterne sind in einer Liste</string>
 </resources>

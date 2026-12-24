@@ -190,7 +190,7 @@
     <string name="feed_filter_code">Code</string>
     <string name="feed_filter_issues">Issues and PRs</string>
     <string name="feed_empty">Nothing here yet</string>
-    <string name="feed_empty_text">Follow people or star repositories to see what they do.</string>
+    <string name="feed_empty_text">Follow people to see what they do.</string>
     <string name="feed_starred">%1$s starred %2$s</string>
     <plurals name="feed_starred_people">
         <item quantity="one">%1$s and %2$d other starred %3$s</item>
@@ -310,4 +310,9 @@
         <item quantity="one">Only the first person was searched.</item>
         <item quantity="other">Only the first %1$d people were searched.</item>
     </plurals>
+    <string name="feed_source_releases">Releases</string>
+    <string name="feed_releases_empty">No releases yet</string>
+    <string name="feed_releases_empty_text">Star repositories to see their new versions here.</string>
+    <string name="feed_releases_stable">Stable</string>
+    <string name="feed_releases_pre">With pre-releases</string>
 </resources>

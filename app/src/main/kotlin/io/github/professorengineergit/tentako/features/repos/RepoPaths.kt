@@ -70,7 +70,8 @@ sealed interface RepoPage {
     data object Rising : RepoPage
     /** [owner] is an account, or a repository if there is a slash. null = your own and your organizations' */
     data class Projects(val owner: String? = null, val org: Boolean = false) : RepoPage
-    data object Bookmarks : RepoPage
+    /** all of them, or those in one repository */
+    data class Bookmarks(val repo: String? = null) : RepoPage
     data class Project(val id: String) : RepoPage
     data class ProjectLink(val owner: String, val number: Int, val org: Boolean) : RepoPage
     data object Settings : RepoPage
@@ -121,7 +122,8 @@ object RepoPaths {
             path[1] in setOf("org", "user") && GitHubLinks.isLogin(path[2]) -> RepoPage.Projects(path[2], path[1] == "org")
             else -> null
         }
-        if (head == "bookmarks" && path.size == 1) return RepoPage.Bookmarks
+        if (head == "bookmarks" && path.size == 1) return RepoPage.Bookmarks()
+        if (head == "bookmarks" && path.size == 2 && GitHubLinks.isRepository(path[1])) return RepoPage.Bookmarks(path[1])
         if (head == "project" && path.size == 2 && path[1].matches(Regex("[A-Za-z0-9_=-]+"))) return RepoPage.Project(path[1])
         if (head == "project" && path.size == 4 && path[1] in setOf("org", "user") && GitHubLinks.isLogin(path[2])) {
             path[3].toIntOrNull()?.takeIf { it > 0 }?.let { return RepoPage.ProjectLink(path[2], it, path[1] == "org") }

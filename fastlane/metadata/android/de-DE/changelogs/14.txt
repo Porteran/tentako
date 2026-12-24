@@ -1,0 +1,3 @@
+Der Feed zeigt neue Versionen von allem, was du mit einem Stern markiert hast. Ein Repo hat seine eigenen Lesezeichen, direkt unter dem Code. Checkboxen in Beschreibungen und Kommentaren hakst du mit einem Tipp ab.
+
+Deine Sterne haben einen Filter für alles ohne Liste. In Entdecken klappt ein Tipp irgendwo auf die Zeile den Bereich zu, auch die letzten Suchen.

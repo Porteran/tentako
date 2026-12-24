@@ -116,6 +116,7 @@ import io.github.professorengineergit.tentako.features.issues.ThreadReactions
 import io.github.professorengineergit.tentako.features.issues.copyText
 import io.github.professorengineergit.tentako.features.issues.isFor
 import io.github.professorengineergit.tentako.features.issues.readable
+import io.github.professorengineergit.tentako.features.issues.rememberTicks
 import io.github.professorengineergit.tentako.features.pulls.Change as PullChange
 import io.github.professorengineergit.tentako.features.pulls.PullsOutbox
 import io.github.professorengineergit.tentako.features.repos.Avatar
@@ -474,13 +475,14 @@ private fun Opening(state: DetailState, thread: Thread, model: DetailViewModel, 
             },
         )
         ThreadLabels(thread, main)
+        val ticks = rememberTicks(thread.repository, thread.number, null, thread.author, thread.written)
         if (thread.body.isBlank()) Text(stringResource(R.string.no_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
         else if (thread.isPullRequest && isLong(thread.body)) {
             // merge state and reviews come below, don't bury them
             var all by rememberSaveable { mutableStateOf(false) }
-            Box(if (all) Modifier else Modifier.heightIn(max = 360.dp).clipToBounds()) { MarkdownText(thread.body) }
+            Box(if (all) Modifier else Modifier.heightIn(max = 360.dp).clipToBounds()) { MarkdownText(thread.body, ticks = ticks) }
             TextButton(onClick = { all = !all }) { Text(stringResource(if (all) R.string.threads_show_less else R.string.threads_show_all)) }
-        } else MarkdownText(thread.body)
+        } else MarkdownText(thread.body, ticks = ticks)
         TaskProgress(thread)
         ThreadReactions(thread)
     }
@@ -532,7 +534,9 @@ private fun CommentRow(thread: Thread, comment: Comment, focusComment: Long?, ma
             // just sent, GitHub's version with its id follows in a moment
             menu = if (comment.id == 0L && !AppGraph.session.demo) null else ({ CommentMenu(Features.all.flatMap { it.commentActions(thread, comment) }, main, onSheet) }),
         )
-        val body: @Composable () -> Unit = { MarkdownText(comment.body) }
+        val body: @Composable () -> Unit = {
+            MarkdownText(comment.body, ticks = rememberTicks(thread.repository, thread.number, comment.id, comment.author, comment.written))
+        }
         if (Features.all.none { it.CommentBody(thread, comment, body) }) body()
         Features.all.forEach { it.CommentFooter(thread, comment, main) }
     }

@@ -186,7 +186,7 @@ fun ReleasesScreen(repo: String, main: MainViewModel) {
 private fun latestModel(repo: String): LoadModel<String?> = viewModel(key = "repos:latest:$repo") { LoadModel { ReposSource.latestTag(repo, it) } }
 
 /** orange on github.com too, readable on both themes */
-private val PrereleaseColor @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFE3A05C) else Color(0xFF9A5B00)
+internal val PrereleaseColor @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFE3A05C) else Color(0xFF9A5B00)
 
 @Composable
 private fun ReleaseBadges(release: Release, latest: String?) {
@@ -534,7 +534,7 @@ private fun NewBranchDialog(repo: String, branches: List<Branch>, default: Strin
 
 @Composable
 fun PeopleScreen(repo: String, section: RepoSection, main: MainViewModel) {
-    val model: PagedModel<Person> = viewModel(key = "repos:people:$repo:${section.key}") { PagedModel { p, r -> ReposSource.people(repo, section, p, r).chunk() } }
+    val model: PagedModel<Person> = viewModel(key = "repos:people:$repo:${section.key}") { PagedModel { p, r -> if (section == RepoSection.CONTRIBUTORS) ReposSource.contributors(repo, p, r) else ReposSource.people(repo, section, p, r).chunk() } }
     val title = when (section) {
         RepoSection.FORKS -> R.string.repos_forks
         RepoSection.STARGAZERS -> R.string.repos_stargazers
