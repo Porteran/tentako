@@ -1,12 +1,13 @@
 package io.github.professorengineergit.tentako.features.people.markdown
 
+import io.github.professorengineergit.tentako.features.issues.TaskList
 import io.github.professorengineergit.tentako.core.Hosts
 
 enum class AlertKind { NOTE, TIP, IMPORTANT, WARNING, CAUTION }
 
 sealed interface MdBlock {
-    /** [anchor] = id of the heading the block starts with, [ids] = other names links can jump to */
-    data class Text(val markdown: String, val anchor: String? = null, val center: Boolean = false, val ids: List<String> = emptyList()) : MdBlock
+    /** [anchor] = id of the heading the block starts with, [ids] = other names links can jump to, [box] = number of its first task */
+    data class Text(val markdown: String, val anchor: String? = null, val center: Boolean = false, val ids: List<String> = emptyList(), val box: Int = 0) : MdBlock
     data class Mermaid(val source: String) : MdBlock
     data class Math(val tex: String) : MdBlock
     data class Alert(val kind: AlertKind, val blocks: List<MdBlock>) : MdBlock
@@ -80,8 +81,21 @@ object RichMarkdown {
     fun parse(markdown: String, options: MdOptions = MdOptions()): List<MdBlock> {
         val clean = controls.replace(markdown, "").replace("\r\n", "\n").replace('\r', '\n')
         val state = State(options, options.repository)
-        val blocks = blocks(resolveReferences(html(clean, options.dark)).split('\n'), state, 0, false)
+        val blocks = numberTasks(blocks(resolveReferences(html(clean, options.dark)).split('\n'), state, 0, false))
         return if (state.notes.isEmpty()) blocks else numberFootnotes(blocks, state.notes) + MdBlock.Footnotes(state.notes)
+    }
+
+    private fun numberTasks(blocks: List<MdBlock>): List<MdBlock> {
+        var next = 0
+        fun number(all: List<MdBlock>): List<MdBlock> = all.map { b ->
+            when (b) {
+                is MdBlock.Text -> TaskList.of(b.markdown).size.let { if (it == 0) b else b.copy(box = next).also { _ -> next += it } }
+                is MdBlock.Alert -> b.copy(blocks = number(b.blocks))
+                is MdBlock.Details -> b.copy(blocks = number(b.blocks))
+                else -> b
+            }
+        }
+        return number(blocks)
     }
 
     private val referenceDef = Regex("^ {0,3}\\[([^\\]^][^\\]]*)]:\\s*<?([^\\s>]+)>?(\\s+[\"'(].*)?\\s*$")

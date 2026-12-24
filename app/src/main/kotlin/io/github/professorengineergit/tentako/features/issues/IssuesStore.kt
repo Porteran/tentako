@@ -29,9 +29,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -334,6 +337,51 @@ object IssuesStore {
         else graph.api.read("/repos/$repository/issues/$number", refresh) { IssuesParsing.parseIssue(it) }
         val edits = graph.outbox.state.value.filter { it.error == null }.mapNotNull { Change.fromTag(it.tag) as? Change.EditThread }.filter { it.repository == repository && it.number == number }
         return loaded.copy(value = edits.fold(loaded.value) { raw, edit -> raw.copy(title = edit.title ?: raw.title, body = edit.body ?: raw.body) })
+    }
+
+    /** a box that was just tapped. [commentId] is null for the description */
+    data class Tick(val repository: String, val number: Int, val commentId: Long?, val index: Int)
+
+    private val tapped = MutableStateFlow<Set<Tick>>(emptySet())
+    val ticking: StateFlow<Set<Tick>> = tapped.asStateFlow()
+    private val oneTick = Mutex()
+
+    /** Ticks a box in the text GitHub has now, bots rewrite theirs all the time. [task] and [written] are what was on the screen */
+    internal fun tick(box: Tick, task: TaskItem, written: String) {
+        if (box in tapped.getAndUpdate { it + box }) return
+        graph.scope.launch {
+            try {
+                oneTick.withLock { sendTick(box, task, written) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Snacks.show(Snack(R.string.issues_snack_tick_failed))
+            } finally {
+                tapped.update { it - box }
+            }
+        }
+    }
+
+    private suspend fun sendTick(box: Tick, task: TaskItem, written: String) {
+        fun Change?.newBody(): String? = when (this) {
+            is Change.EditComment -> body.takeIf { commentId == box.commentId }
+            is Change.EditThread -> body.takeIf { box.commentId == null }
+            else -> null
+        }
+        // an edit of ours on its way is newer than what GitHub has
+        val mine = graph.outbox.state.value.filter { it.error == null && it.repository == box.repository && it.number == box.number && Change.fromTag(it.tag).newBody() != null }
+        val now = if (demo) written else mine.lastOrNull()?.let { Change.fromTag(it.tag).newBody() } ?: run {
+            val path = "/repos/${box.repository}/issues/" + (box.commentId?.let { "comments/$it" } ?: "${box.number}")
+            val loaded = graph.api.read(path, refresh = true) { if (box.commentId != null) IssuesParsing.parseComment(it).body else IssuesParsing.parseIssue(it).body }
+            if (loaded.stale != null) return Snacks.show(Snack(R.string.issues_snack_tick_failed))
+            loaded.value
+        }
+        val found = TaskList.find(now, task, box.index) ?: return Snacks.show(Snack(R.string.issues_snack_tick_changed))
+        val body = TaskList.toggled(now, found)
+        // still in their undo time they would go out after this one and take the tick back
+        val title = mine.mapNotNull { graph.outbox.cancel(it.id) }.mapNotNull { (Change.fromTag(it.tag) as? Change.EditThread)?.title }.lastOrNull()
+        if (box.commentId != null) change(Change.EditComment(box.repository, box.number, box.commentId, body), R.string.issues_snack_comment_saved, undo = false)
+        else change(Change.EditThread(box.repository, box.number, title, body), R.string.issues_snack_edit_saved, undo = false)
     }
 
     /** numbers of the pinned issues. Search answers don't say it */

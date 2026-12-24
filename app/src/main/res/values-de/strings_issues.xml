@@ -292,6 +292,8 @@
     <string name="issues_mark_list">Liste</string>
     <string name="issues_mark_tasks">Aufgabenliste</string>
     <string name="issues_mark_heading">Überschrift</string>
+    <string name="issues_snack_tick_failed">GitHub ist nicht erreichbar, das Kästchen bleibt, wie es war</string>
+    <string name="issues_snack_tick_changed">Diese Liste hat sich auf GitHub geändert. Lade neu und versuch es noch mal</string>
     <string name="issues_tasks">Aufgaben</string>
     <string name="issues_use_typed">„%1$s“ verwenden</string>
     <string name="issues_author">Verfasst von</string>
