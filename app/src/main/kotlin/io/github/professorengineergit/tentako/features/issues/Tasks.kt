@@ -129,10 +129,7 @@ internal object TaskList {
 internal fun rememberTicks(repository: String, number: Int, commentId: Long?, author: String, written: String): Ticks? {
     val tasks = remember(written) { TaskList.of(written) }
     if (tasks.isEmpty() || commentId == 0L || AppGraph.session.guest) return null
-    LaunchedEffect(Unit) { IssuesStore.loadViewer() }
-    val me by IssuesStore.viewer.collectAsState()
-    val meta by remember(repository, number) { IssuesStore.meta(repository, number) }.collectAsState(IssuesStore.MetaState())
-    if (author != me && !(meta.loaded?.value?.permission ?: IssuesStore.knownPermission(repository)).canWrite) return null
+    if (!mayEdit(repository, number, author)) return null
     val busy by IssuesStore.ticking.collectAsState()
     return remember(tasks, busy, repository, number, commentId) {
         Ticks(tasks, busy.filter { it.repository == repository && it.number == number && it.commentId == commentId }.map { it.index }.toSet()) { index ->

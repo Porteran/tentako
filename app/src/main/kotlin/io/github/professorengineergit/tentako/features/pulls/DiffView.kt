@@ -181,6 +181,8 @@ internal fun LineSelection?.tapped(path: String, line: DiffLine): LineSelection?
 
 /** read-only diffs (commits, comparisons) pass none */
 class DiffActions(
+    val repository: String,
+    val number: Int,
     val selection: LineSelection?,
     val onLine: (FileView, DiffLine) -> Unit,
     val onLongLine: (FileView, DiffLine) -> Unit,
@@ -781,7 +783,8 @@ fun ThreadCard(thread: ReviewThread, actions: DiffActions?, showHunk: Boolean) {
                                 Text(c.author, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
                                 Text(" · " + timeText(c.createdAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            MarkdownText(c.body, Modifier.padding(top = 4.dp))
+                            if (actions == null) MarkdownText(c.body, Modifier.padding(top = 4.dp))
+                            else ReviewText(actions.repository, actions.number, c.nodeId, c.author, c.body, comment = true, Modifier.padding(top = 4.dp))
                         }
                     }
                     if (actions != null && actions.canWrite) {

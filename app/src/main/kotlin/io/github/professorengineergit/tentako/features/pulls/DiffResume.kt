@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.pulls
 
+import io.github.professorengineergit.tentako.ui.floatingAction
+import io.github.professorengineergit.tentako.ui.floatingSurface
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -107,7 +109,7 @@ internal fun BoxScope.ResumeDiff(key: String?, pane: DiffPaneState, quiet: Boole
         pane.resumedAt != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
         enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
     ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 6.dp) {
+        Surface(shape = CircleShape, color = floatingSurface(), shadowElevation = 6.dp) {
             Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.pulls_resumed_at, pane.resumedAt.orEmpty()), style = MaterialTheme.typography.labelLarge,
@@ -116,7 +118,7 @@ internal fun BoxScope.ResumeDiff(key: String?, pane: DiffPaneState, quiet: Boole
                 TextButton(onClick = {
                     pane.resumedAt = null
                     scope.launch { pane.list.animateScrollToItem(0) }
-                }) { Text(stringResource(R.string.pulls_resumed_top), color = MaterialTheme.colorScheme.inversePrimary) }
+                }) { Text(stringResource(R.string.pulls_resumed_top), color = floatingAction()) }
             }
         }
     }

@@ -53,6 +53,11 @@ object PullsQueries {
         put("variables", buildJsonObject { put("input", input) })
     }.toString()
 
+    fun editReview(id: String, body: String) = mutation("updatePullRequestReview", buildJsonObject { put("pullRequestReviewId", id); put("body", body) })
+
+    fun editReviewComment(id: String, body: String) =
+        mutation("updatePullRequestReviewComment", buildJsonObject { put("pullRequestReviewCommentId", id); put("body", body) })
+
     fun viewed(pullId: String, path: String, viewed: Boolean) = mutation(
         if (viewed) "markFileAsViewed" else "unmarkFileAsViewed",
         buildJsonObject {

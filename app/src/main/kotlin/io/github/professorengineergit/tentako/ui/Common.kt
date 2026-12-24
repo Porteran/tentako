@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -103,6 +104,13 @@ object Snacks {
         (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)?.isTouchExplorationEnabled == true
 }
 
+/** behind messages that float over the page: dark in the light, but not glaring white in the dark */
+@Composable
+fun floatingSurface() = androidx.compose.material3.MaterialTheme.colorScheme.run { if (surface.luminance() < 0.5f) surfaceContainerHighest else inverseSurface }
+
+@Composable
+fun floatingAction() = androidx.compose.material3.MaterialTheme.colorScheme.run { if (surface.luminance() < 0.5f) primary else inversePrimary }
+
 @androidx.compose.runtime.Composable
 fun SwipeSnackbarHost(state: androidx.compose.material3.SnackbarHostState, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
     androidx.compose.material3.SnackbarHost(state, modifier) { data ->
@@ -110,7 +118,9 @@ fun SwipeSnackbarHost(state: androidx.compose.material3.SnackbarHostState, modif
         androidx.compose.runtime.LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled) data.dismiss()
         }
-        androidx.compose.material3.SwipeToDismissBox(swipe, backgroundContent = {}) { androidx.compose.material3.Snackbar(data) }
+        androidx.compose.material3.SwipeToDismissBox(swipe, backgroundContent = {}) { androidx.compose.material3.Snackbar(
+            data, containerColor = floatingSurface(), contentColor = androidx.compose.material3.contentColorFor(floatingSurface()), actionColor = floatingAction(),
+        ) }
     }
 }
 

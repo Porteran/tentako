@@ -138,8 +138,9 @@ object PeopleBodies {
         putJsonObject("input") { put(idField, id) }
     })
 
-    fun editDiscussion(id: String, title: String, body: String): String = graphql(EDIT_DISCUSSION, buildJsonObject {
-        putJsonObject("input") { put("discussionId", id); put("title", title.trim()); put("body", body) }
+    /** without [title] it stays as it is */
+    fun editDiscussion(id: String, title: String?, body: String): String = graphql(EDIT_DISCUSSION, buildJsonObject {
+        putJsonObject("input") { put("discussionId", id); if (title != null) put("title", title.trim()); put("body", body) }
     })
 
     fun closeDiscussion(id: String, reason: String): String = graphql(CLOSE_DISCUSSION, buildJsonObject {

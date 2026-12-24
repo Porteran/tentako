@@ -291,6 +291,10 @@ object PeopleDemo {
             comments = listOf(
                 DiscussionComment("DC1", "anemone", "Same question here. Did you find a way?", ago(10), upvotes = 1, viewerCanUpvote = true, viewerCanReact = true, viewerCanMarkAsAnswer = summary.category == "Q&A"),
                 answer,
+                DiscussionComment(
+                    "DC4", ME, "What works so far:\n\n- [x] Flowcharts\n- [ ] Sequence diagrams\n- [ ] Gantt charts", ago(1),
+                    viewerCanUpvote = true, viewerCanReact = true, viewerCanUpdate = true, viewerCanDelete = true,
+                ),
             ),
             labels = summary.labels,
             poll = if (summary.category == "Polls") Poll("Which platform do you use most?", listOf("Android" to 12, "iOS" to 5, "Web" to 9), 26) else null,

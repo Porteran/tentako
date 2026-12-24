@@ -28,7 +28,7 @@ object PullsDemo {
     )
 
     fun reviews() = listOf(
-        ReviewInfo(1, "drift", ReviewState.COMMENTED, ago(20.0), "A few small things."),
+        ReviewInfo(1, "drift", ReviewState.COMMENTED, ago(20.0), "A few small things.\n\n- [x] Cache the proxy address\n- [ ] Try a very wide badge", nodeId = "R_1"),
         ReviewInfo(2, "reef", ReviewState.CHANGES_REQUESTED, ago(6.0), "Please handle SVGs without a size."),
         ReviewInfo(3, "drift", ReviewState.APPROVED, ago(2.0), ""),
     )
@@ -57,7 +57,7 @@ object PullsDemo {
     )
 
     fun comments(): List<ReviewComment> = listOf(
-        comment(101, "app/src/main/kotlin/ink/Markdown.kt", 23, Side.RIGHT, "reef", "Should this use the proxy for **all** images, or only SVG?", 6.0),
+        comment(101, "app/src/main/kotlin/ink/Markdown.kt", 23, Side.RIGHT, "reef", "Should this use the proxy for **all** images, or only SVG?\n\n- [ ] Try it with a PNG", 6.0),
         comment(102, "app/src/main/kotlin/ink/Markdown.kt", 23, Side.RIGHT, "coral", "Only SVG for now; PNGs already go through it.", 5.0, reply = 101),
         comment(103, "app/src/main/kotlin/ink/SvgImages.kt", 11, Side.RIGHT, "drift", "```suggestion\n        val size = svg.intrinsicSize ?: DEFAULT_SIZE\n```", 20.0, start = 10),
         comment(104, "app/src/main/kotlin/ink/Markdown.kt", null, Side.RIGHT, "drift", "Typo: \"imagse\".", 22.0),

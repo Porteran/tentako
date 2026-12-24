@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.Outbox
+import io.github.professorengineergit.tentako.features.issues.rememberTextTicks
 import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.ui.LocalStateColors
 import io.github.professorengineergit.tentako.ui.MainViewModel
@@ -215,6 +216,11 @@ private fun CommentBar(d: Discussion, draftKey: String, write: () -> Unit) {
 
 private typealias Send = (body: String, snack: Int, idempotent: Boolean, onUndo: () -> Unit) -> Unit
 
+/** at once, a second tap takes a tick back */
+private fun sendTick(body: String, tag: String, snack: Int, send: Send) {
+    if (PeopleApi.demo) send(body, snack, true) {} else PeopleWrites.graphql(body, tag, snack, idempotent = true, undo = false)
+}
+
 private fun vote(id: String, up: Boolean, send: Send) = send(
     PeopleBodies.subject(if (up) PeopleBodies.ADD_UPVOTE else PeopleBodies.REMOVE_UPVOTE, "subjectId", id),
     if (up) R.string.people_snack_upvoted else R.string.people_snack_upvote_removed, true,
@@ -310,7 +316,8 @@ private fun Head(d: Discussion, tag: String, main: MainViewModel, send: Send) {
                 Text(stringResource(closedText(d.closeReason)), color = muted, modifier = Modifier.padding(start = 6.dp))
             }
         }
-        if (d.body.isNotBlank()) MarkdownText(d.body, repository = d.repository)
+        val save = remember(d.id, tag) { { body: String, title: String? -> sendTick(PeopleBodies.editDiscussion(d.id, title, body), tag, R.string.people_snack_discussion_saved, send) } }
+        if (d.body.isNotBlank()) MarkdownText(d.body, repository = d.repository, ticks = rememberTextTicks(d.id, d.body, d.viewerCanUpdate, save))
         d.poll?.let { Poll(it, main, d.url) }
         FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Upvote(d.upvotes, d.viewerHasUpvoted, d.viewerCanUpvote) { vote(d.id, it, send) }
@@ -377,7 +384,8 @@ private fun CommentItem(c: DiscussionComment, d: Discussion, parent: DiscussionC
             TextButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.issues_hide_again else R.string.issues_show_hidden)) }
         }
         if (c.hidden == null || open) {
-            Box(Modifier.padding(end = 12.dp)) { MarkdownText(c.body, repository = d.repository) }
+            val save = remember(c.id) { { body: String, _: String? -> sendTick(PeopleBodies.editComment(c.id, body), "discussion:${d.repository}#${d.number}", R.string.issues_snack_comment_saved, send) } }
+            Box(Modifier.padding(end = 12.dp)) { MarkdownText(c.body, repository = d.repository, ticks = rememberTextTicks(c.id, c.body, c.viewerCanUpdate, save)) }
             FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!reply) Upvote(c.upvotes, c.viewerHasUpvoted, c.viewerCanUpvote) { vote(c.id, it, send) }
                 ReactionBar(c.reactions, enabled = c.viewerCanReact) { r, add -> react(c.id, r, add, send) }
