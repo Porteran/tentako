@@ -293,6 +293,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val snackOnTop = WindowInsets.isImeVisible || top is Route.Thread
     val winter = winter().effects
     val powder = remember { PowderState() }
+    val drift = remember { SnowDrift() }
     val content = @Composable {
         Scaffold(
             contentWindowInsets = WindowInsets(0),
@@ -311,7 +312,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
             },
             bottomBar = {
                 BarVisibility(!guest && nav == NavKind.BAR && onTab) {
-                    Box(if (WinterEffect.DRIFT in winter) Modifier.snowDrift() else Modifier) { TabBar(tabs, selected, settings.tabLabels, select, openSheet) }
+                    Box(if (WinterEffect.DRIFT in winter) Modifier.snowDrift(drift) else Modifier) { TabBar(tabs, selected, settings.tabLabels, select, openSheet) }
                 }
             },
         ) { padding ->
@@ -336,7 +337,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
         }
     }
     val frame = @Composable {
-        Box(if (WinterEffect.TOUCH in winter) Modifier.powder(powder) else Modifier) {
+        Box((if (WinterEffect.TOUCH in winter) Modifier.powder(powder) else Modifier).then(if (WinterEffect.DRIFT in winter && settings.motion != MotionLevel.OFF) Modifier.brushes(drift) else Modifier)) {
             Box(if (NewYearShow.playing) Modifier.background(FlightSky).graphicsLayer { scaleX = NewYearShow.arrival; scaleY = NewYearShow.arrival } else Modifier) { content() }
             val snowing = !NewYearShow.playing
             if (WinterEffect.FROST in winter) Frost(Modifier.matchParentSize())
