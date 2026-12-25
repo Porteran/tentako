@@ -47,6 +47,7 @@ internal fun spots(page: Page): List<Spot> = when (page) {
         Spot("winterNewYear", R.string.winter_new_year, R.string.winter_new_year_summary),
         Spot("winterNewYearWatch", R.string.winter_new_year_watch, R.string.winter_new_year_watch_text),
         Spot("winterNewYearFlight", R.string.winter_new_year_flight, R.string.winter_new_year_flight_text),
+        Spot("winterRecap", R.string.recap_channel, R.string.recap_card_text),
     ) + WinterEffect.entries.map { Spot("winter_${it.name}", it.title(), it.summary()) }
     Page.GENERAL -> listOf(
         Spot("layout", R.string.layout_title, R.string.set_layout_summary),

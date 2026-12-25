@@ -74,6 +74,15 @@
             android:name=".background.NotificationActions"
             android:exported="false" />
 
+        <!-- lends the finished year in review to the app it is shared with -->
+        <provider
+            android:name=".features.recap.RecapFiles"
+            android:authorities="${applicationId}.recap"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/recap_paths" />
+        </provider>
+
         <!-- Home screen widgets -->
         <activity
             android:name=".widget.WidgetBuilderActivity"
