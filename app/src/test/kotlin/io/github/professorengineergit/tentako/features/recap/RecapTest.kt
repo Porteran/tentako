@@ -61,4 +61,35 @@ class RecapTest {
             assertEquals(RecapScene.FINALE, track.at(track.length).first)
         }
     }
+
+    private val order = RecapOrder("sam-w", 2026, 812, RecapLook.SPACE, RecapTrack.BORN_OF_THE_SKY, RecapTongue.DE, names = false, own = false)
+
+    @Test fun `a folder name says everything about its video`() {
+        assertEquals(order, RecapOrder.parse(order.key, RecapTongue.EN))
+        val before = RecapOrder.parse("sam-w-2026-812-tiles-night_owl", RecapTongue.ZH)!!
+        assertEquals(RecapOrder("sam-w", 2026, 812, RecapLook.TILES, RecapTrack.NIGHT_OWL, RecapTongue.ZH), before)
+        assertNull(RecapOrder.parse("something", RecapTongue.EN))
+    }
+
+    @Test fun `only the same video with other numbers is replaced`() {
+        assertTrue(order.copy(total = 900).replaces(order))
+        assertFalse(order.replaces(order))
+        assertFalse(order.copy(total = 900, tongue = RecapTongue.EN).replaces(order))
+    }
+
+    @Test fun `somebody else is asked for by name and nothing else gets in`() {
+        assertTrue("user(login: \"sam-w\")" in Recap.query(2026, "sam-w"))
+        assertTrue("{ viewer {" in Recap.query(2026))
+        assertEquals("sam-w", Recap.login(" https://github.com/sam-w/ "))
+        assertEquals("sam", Recap.login("@sam"))
+        assertNull(Recap.login("sam\") { x }"))
+        assertNull(Recap.login(""))
+    }
+
+    @Test fun `an answer about somebody else is not my year`() {
+        val other = Recap.parse(answer.replace("\"viewer\"", "\"user\""), 2026)!!
+        assertFalse(other.own)
+        assertTrue(Recap.parse(answer, 2026)!!.own)
+        assertTrue(other.shown(names = false).repos.isEmpty())
+    }
 }

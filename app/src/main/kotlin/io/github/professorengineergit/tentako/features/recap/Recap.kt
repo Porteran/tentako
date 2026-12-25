@@ -1,5 +1,9 @@
 package io.github.professorengineergit.tentako.features.recap
 
+import java.util.Locale
+import android.os.LocaleList
+import android.content.res.Configuration
+import android.content.Context
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import io.github.professorengineergit.tentako.R
@@ -32,10 +36,17 @@ data class Recap(
     val languages: List<RecapLanguage>,
     /** public ones only, the video is made to be shown around */
     val repos: List<RecapRepo>,
+    /** the first year on GitHub */
+    val since: Int = year,
+    /** false: made for somebody else, so it does not say "my" */
+    val own: Boolean = true,
 ) {
     val best: RecapDay? = days.maxByOrNull { it.count }?.takeIf { it.count > 0 }
     val activeDays: Int = days.count { it.count > 0 }
     val streak: IntRange = longestStreak(days)
+    /** without the names of repositories if somebody would rather not show them */
+    fun shown(names: Boolean): Recap = if (names) this else copy(repos = emptyList())
+
     val streakDays: Int get() = if (streak.isEmpty()) 0 else streak.last - streak.first + 1
     val weekday: DayOfWeek? = days.groupBy { it.date.dayOfWeek }.mapValues { (_, d) -> d.sumOf { it.count } }.maxByOrNull { it.value }?.takeIf { it.value > 0 }?.key
 
@@ -54,13 +65,20 @@ data class Recap(
         /** when the card shows above the profile */
         fun season(today: LocalDate): Boolean = today.monthValue == 12 && today.dayOfMonth >= 25 || today.monthValue == 1 && today.dayOfMonth <= 15
 
-        fun query(year: Int) = "query { viewer { login avatarUrl(size: 400) contributionsCollection(from: \"$year-01-01T00:00:00Z\", to: \"$year-12-31T23:59:59Z\") { " +
+        /** what GitHub allows as a name, so nothing else gets into the query */
+        fun login(text: String): String? = text.trim().removePrefix("https://github.com/").removePrefix("@").trimEnd('/').takeIf { LOGIN.matches(it) }
+        private val LOGIN = Regex("[A-Za-z0-9](?:[A-Za-z0-9_-]{0,38})")
+
+        /** [who] null: the account that asks */
+        fun query(year: Int, who: String? = null) = "query { ${who?.let { "user(login: \"${requireNotNull(login(it))}\")" } ?: "viewer"} { login createdAt avatarUrl(size: 400) contributionsCollection(from: \"$year-01-01T00:00:00Z\", to: \"$year-12-31T23:59:59Z\") { " +
             "totalCommitContributions totalPullRequestContributions totalIssueContributions totalPullRequestReviewContributions totalRepositoriesWithContributedCommits " +
             "contributionCalendar { totalContributions weeks { contributionDays { date contributionCount contributionLevel } } } " +
             "commitContributionsByRepository(maxRepositories: 100) { contributions { totalCount } repository { nameWithOwner isPrivate stargazerCount primaryLanguage { name color } } } } } }"
 
         fun parse(body: String, year: Int): Recap? {
-            val viewer = json.parseToJsonElement(body).at("data", "viewer") as? JsonObject ?: return null
+            val data = json.parseToJsonElement(body).at("data")
+            val own = data.at("viewer") is JsonObject
+            val viewer = data.at(if (own) "viewer" else "user") as? JsonObject ?: return null
             val all = viewer["contributionsCollection"] as? JsonObject ?: return null
             val calendar = all["contributionCalendar"]
             val days = calendar.list("weeks").flatMap { it.list("contributionDays") }.mapNotNull { d ->
@@ -79,6 +97,7 @@ data class Recap(
                 repos.filter { (r) -> (r.at("isPrivate") as? JsonPrimitive)?.booleanOrNull == false }
                     .mapNotNull { (r, n) -> r.text("nameWithOwner")?.let { RecapRepo(it, n, r.int("stargazerCount")) } }
                     .sortedByDescending { it.commits }.take(3),
+                viewer.text("createdAt")?.take(4)?.toIntOrNull()?.coerceAtMost(year) ?: year, own,
             )
         }
 
@@ -138,3 +157,15 @@ enum class RecapTrack(@StringRes val mood: Int, val title: String, val artist: S
 }
 
 enum class RecapScene { OPENING, SKYLINE, LANGUAGES, YEAR, WORK, REPOS, FINALE }
+
+/** what the video speaks, whatever the app is set to */
+enum class RecapTongue(val tag: String, val label: String) {
+    EN("en", "English"), DE("de", "Deutsch"), ZH("zh-CN", "\u7B80\u4F53\u4E2D\u6587");
+
+    fun context(base: Context): Context =
+        base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(Locale.forLanguageTag(tag))) })
+
+    companion object {
+        fun of(context: Context): RecapTongue = context.resources.configuration.locales[0].language.let { l -> entries.firstOrNull { it.tag.startsWith(l) } ?: EN }
+    }
+}

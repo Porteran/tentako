@@ -53,4 +53,28 @@
     <plurals name="recap_repo_commits"><item quantity="one">%1$s commit</item><item quantity="other">%1$s commits</item></plurals>
     <string name="recap_saved_there">Video saved</string>
     <string name="recap_credit">%1$s · %2$s, shortened</string>
+    <string name="recap_opening_other">A year on GitHub</string>
+    <string name="recap_languages_other">Top languages</string>
+    <string name="recap_language_other">Top language</string>
+    <string name="recap_made_other">Made on a phone with Tentako</string>
+    <string name="recap_shared_other">%1$s in %2$d on GitHub, made with Tentako. Music: %3$s</string>
+    <string name="recap_who">Whose year</string>
+    <string name="recap_who_you">Yours</string>
+    <string name="recap_who_title">Whose year on GitHub?</string>
+    <string name="recap_who_field">GitHub username</string>
+    <string name="recap_who_text">Any public profile works. Leave it empty for your own year</string>
+    <string name="recap_who_missing">Nobody on GitHub has this name</string>
+    <string name="recap_who_make">Use</string>
+    <string name="recap_year">Year</string>
+    <string name="recap_tongue">Language of the video</string>
+    <string name="recap_names">Show repository names</string>
+    <string name="recap_names_text">Off: only how many there were</string>
+    <string name="recap_adjust">What it shows</string>
+    <string name="recap_videos">Your videos · %1$s</string>
+    <string name="recap_videos_hint">Tap to watch and share, hold to delete</string>
+    <string name="recap_video_open">Watch</string>
+    <string name="recap_video_delete">Delete</string>
+    <string name="recap_video_delete_title">Delete this video?</string>
+    <string name="recap_video_delete_text">It frees up %1$s. Videos you saved to your phone stay</string>
+    <string name="recap_close">Close</string>
 </resources>

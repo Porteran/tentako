@@ -53,4 +53,28 @@
     <plurals name="recap_repo_commits"><item quantity="other">%1$s 次提交</item></plurals>
     <string name="recap_saved_there">视频已保存</string>
     <string name="recap_credit">%1$s · %2$s，有删减</string>
+    <string name="recap_opening_other">GitHub 年度回顾</string>
+    <string name="recap_languages_other">最常用的语言</string>
+    <string name="recap_language_other">最常用的语言</string>
+    <string name="recap_made_other">用 Tentako 在手机上制作</string>
+    <string name="recap_shared_other">%1$s 的 %2$d 年 GitHub 回顾，由 Tentako 制作。音乐：%3$s</string>
+    <string name="recap_who">谁的年度</string>
+    <string name="recap_who_you">你的</string>
+    <string name="recap_who_title">想看谁的 GitHub 年度？</string>
+    <string name="recap_who_field">GitHub 用户名</string>
+    <string name="recap_who_text">任何公开的个人主页都可以。留空则为你自己</string>
+    <string name="recap_who_missing">GitHub 上没有这个用户</string>
+    <string name="recap_who_make">使用</string>
+    <string name="recap_year">年份</string>
+    <string name="recap_tongue">视频语言</string>
+    <string name="recap_names">显示仓库名称</string>
+    <string name="recap_names_text">关闭后只显示数量</string>
+    <string name="recap_adjust">显示内容</string>
+    <string name="recap_videos">你的视频 · %1$s</string>
+    <string name="recap_videos_hint">点按观看和分享，长按删除</string>
+    <string name="recap_video_open">观看</string>
+    <string name="recap_video_delete">删除</string>
+    <string name="recap_video_delete_title">删除这个视频？</string>
+    <string name="recap_video_delete_text">可释放 %1$s。已保存到手机的视频不受影响</string>
+    <string name="recap_close">关闭</string>
 </resources>

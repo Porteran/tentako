@@ -6,8 +6,8 @@ import kotlin.random.Random
 
 /** a made-up year for the demo account */
 internal object RecapDemo {
-    fun recap(year: Int): Recap {
-        val random = Random(year)
+    fun recap(year: Int, who: String? = null): Recap {
+        val random = Random(year + (who?.hashCode() ?: 0))
         val first = LocalDate.of(year, 1, 1)
         val days = (0 until first.lengthOfYear()).map { i ->
             val date = first.plusDays(i.toLong())
@@ -20,9 +20,10 @@ internal object RecapDemo {
         }
         val total = days.sumOf { it.count }
         return Recap(
-            year, "you", null, total, commits = total * 7 / 10, pulls = 184, issues = 73, reviews = 129, repositories = 21, days = days,
+            year, who ?: "you", null, total, commits = total * 7 / 10, pulls = 184, issues = 73, reviews = 129, repositories = 21, days = days,
             languages = listOf(RecapLanguage("Kotlin", 0xA97BFF, 0.58f), RecapLanguage("TypeScript", 0x3178C6, 0.24f), RecapLanguage("Rust", 0xDEA584, 0.11f)),
             repos = listOf(RecapRepo("you/tidepool", 612, 1280), RecapRepo("example/ink", 341, 5400), RecapRepo("you/kelp-notes", 97, 42)),
+            since = 2021, own = who == null,
         )
     }
 }

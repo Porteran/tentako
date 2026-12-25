@@ -16,11 +16,11 @@ import io.github.professorengineergit.tentako.data.AppGraph
 import java.time.LocalDate
 
 internal object RecapApi {
-    /** [account] null: whoever is signed in now */
-    suspend fun load(year: Int, account: String? = null, refresh: Boolean = false): Loaded<Recap> {
-        if (AppGraph.session.demo) return Loaded(RecapDemo.recap(year), System.currentTimeMillis(), null)
+    /** always asks GitHub, a kept answer is only for offline. [who] null: the account itself, [account] null: the one signed in now */
+    suspend fun load(year: Int, who: String? = null, account: String? = null): Loaded<Recap> {
+        if (AppGraph.session.demo) return Loaded(RecapDemo.recap(year, who), System.currentTimeMillis(), null)
         val api: GitHubApi = if (account != null && account != AppGraph.session.active.value) AppGraph.apiFor(account) else AppGraph.api
-        val page = api.query(Recap.query(year), key = "recap:$year", partial = true)
+        val page = api.query(Recap.query(year, who), key = "recap:$year" + who?.let { ":${it.lowercase()}" }.orEmpty(), partial = true)
         return Loaded(Recap.parse(page.value, year) ?: throw GitHubException(404, "No contributions"), page.fetchedAt, page.stale)
     }
 
