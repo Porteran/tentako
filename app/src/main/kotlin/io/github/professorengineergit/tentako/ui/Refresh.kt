@@ -133,6 +133,8 @@ fun RefreshBox(
 }
 
 private val PullPalette = listOf(Color(0xFF2DA44E), Color(0xFF14A3A3), Color(0xFF4F6EF7), Color(0xFF8B5CF6), Color(0xFFDB4FD0))
+// ice: deep blue over glacier to frost
+private val IcePalette = listOf(Color(0xFF3D63C9), Color(0xFF4F8FE0), Color(0xFF63B7E8), Color(0xFF9AD8F0), Color(0xFF8AA8EE))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,6 +158,9 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
     val markSize = 34.dp
     val heightDp = with(density) { (PullToRefreshDefaults.PositionalThreshold.toPx() * 1.15f * 1.8f).toDp() }
     val surface = MaterialTheme.colorScheme.background
+    val winter = winterNow()
+    val palette = if (winter) IcePalette else PullPalette
+    val flake = snowColor()
     Box(modifier.height(heightDp)) {
         Canvas(Modifier.matchParentSize()) {
             val gap = depth()
@@ -238,7 +243,7 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
                     val dx = sin(phase + r * 0.6f) * sway * loose + knockX
                     val dy = sin(phase * 1.27f + c * 0.45f) * sway * loose + knockY
                     val g = (x / size.width * 0.8f + v.coerceIn(0f, 1f) * 0.2f + (hash(c + 7, r + 3) - 0.5f) * 0.18f * loose).coerceIn(0f, 1f)
-                    val color = sample(g)
+                    val color = sample(palette, g)
                     val rad = corner * (1f - grow)
                     drawRoundRect(
                         color.copy(alpha = alpha),
@@ -247,6 +252,8 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
                     )
                 }
             }
+            // flakes fall through the grid, only as far as the screen has moved
+            if (winter) snow(time, 22, flake, alpha = p, bottom = gap)
             // a soft halo so the octopus reads on any part of the gradient
             drawCircle(surface.copy(alpha = 0.85f * p), clearing * 0.95f, Offset(markX, markY))
         }
@@ -264,10 +271,10 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
     }
 }
 
-private fun sample(at: Float): Color {
-    val x = at.coerceIn(0f, 1f) * (PullPalette.size - 1)
-    val i = floor(x).toInt().coerceAtMost(PullPalette.size - 2)
-    return lerp(PullPalette[i], PullPalette[i + 1], x - i)
+private fun sample(palette: List<Color>, at: Float): Color {
+    val x = at.coerceIn(0f, 1f) * (palette.size - 1)
+    val i = floor(x).toInt().coerceAtMost(palette.size - 2)
+    return lerp(palette[i], palette[i + 1], x - i)
 }
 
 private fun hash(a: Int, b: Int): Float {

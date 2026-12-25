@@ -65,6 +65,8 @@
     <string name="motion_full">完整</string>
     <string name="motion_reduced">减弱</string>
     <string name="motion_off">关闭</string>
+    <string name="set_winter">冬季模式</string>
+    <string name="set_winter_summary">12 月到次年 2 月飘雪：下拉刷新、加载和收件箱清空时</string>
     <string name="set_haptics">触摸振动</string>
     <string name="set_haptics_summary">开关、滑动和滑块的短促振动反馈</string>
 

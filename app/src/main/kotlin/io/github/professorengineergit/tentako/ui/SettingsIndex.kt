@@ -37,6 +37,7 @@ internal fun spots(page: Page): List<Spot> = when (page) {
     Page.TEXT -> listOf(
         Spot("textScale", R.string.set_text_scale, R.string.search_terms_text),
         Spot("motion", R.string.set_motion, R.string.search_terms_motion),
+        Spot("winter", R.string.set_winter, R.string.set_winter_summary),
         Spot("haptics", R.string.set_haptics, R.string.set_haptics_summary),
     )
     Page.GENERAL -> listOf(

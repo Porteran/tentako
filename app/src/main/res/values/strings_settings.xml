@@ -65,6 +65,8 @@
     <string name="motion_full">Full</string>
     <string name="motion_reduced">Reduced</string>
     <string name="motion_off">Off</string>
+    <string name="set_winter">Winter mode</string>
+    <string name="set_winter_summary">Snow from December to February, when you pull, load or reach an empty inbox</string>
     <string name="set_haptics">Vibration on touch</string>
     <string name="set_haptics_summary">Short taps for switches, swipes and sliders</string>
 

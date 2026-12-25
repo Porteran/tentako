@@ -52,7 +52,7 @@ object SettingsJson {
     private val SHAPES: Map<String, Map<String, Shape>> = mapOf(
         "settings" to switches(
             "pureBlack", "showRead", "openMarksRead", "combinedInbox", "linksInApp", "toTop", "copilot", "reasonsV2", "reasonsV3",
-            "notifyOwnRepos", "quietBots", "onlyUnmetered", "haptics", "confirmBulk", "confirmSend", "appLock",
+            "notifyOwnRepos", "quietBots", "onlyUnmetered", "haptics", "winter", "confirmBulk", "confirmSend", "appLock",
         ) + words(
             "theme", "palette", "density", "dates", "startTab", "layout", "tabs", "tabLabels", "grouping", "swipeRight", "swipeLeft",
             "images", "preload", "web", "corners", "motion", "accent",

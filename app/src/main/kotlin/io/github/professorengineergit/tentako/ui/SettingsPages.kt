@@ -203,6 +203,9 @@ internal fun TextPage() {
                 s.motion, MotionLevel.entries, { stringResource(motionText(it)) },
             ) { v -> set { it.copy(motion = v) } }
         }
+        row("winter") {
+            ToggleRow(stringResource(R.string.set_winter), stringResource(R.string.set_winter_summary), s.winter) { v -> set { it.copy(winter = v) } }
+        }
         row("haptics") {
             ToggleRow(stringResource(R.string.set_haptics), stringResource(R.string.set_haptics_summary), s.haptics) { v -> set { it.copy(haptics = v) } }
         }
