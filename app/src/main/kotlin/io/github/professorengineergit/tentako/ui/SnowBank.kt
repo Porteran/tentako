@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 internal object SnowBank {
     /** dp above and below the edge it lies on */
     const val UP = 22f
-    const val DOWN = 7f
+    const val DOWN = 11f
 
     fun draw(width: Int, density: Float, dark: Boolean): ImageBitmap {
         val height = ((UP + DOWN) * density).roundToInt()
@@ -27,9 +27,9 @@ internal object SnowBank {
             val inside = crest[x] - v + crumbs
             val below = v - hem[x] + crumbs * 0.4f
             val cover = smooth(-0.25f, 0.6f, inside) * smooth(-0.2f, 0.5f, below)
+            // the bank throws a soft shadow on what it lies on
+            val shadow = if (v < hem[x] + 1f) (1f - (hem[x] - v) / 3.5f).coerceIn(0f, 1f) * 0.22f else 0f
             if (cover <= 0f) {
-                // the bank throws a soft shadow on what it lies on
-                val shadow = if (v < hem[x]) (1f - (hem[x] - v) / 3.5f).coerceIn(0f, 1f) * 0.22f else 0f
                 pixels[y * width + x] = (shadow * 255).roundToInt() shl 24
                 continue
             }
@@ -45,10 +45,12 @@ internal object SnowBank {
             bright = bright.coerceIn(0f, 1f)
             // shadows in snow are only a touch cooler than its light
             val cool = (1f - bright) * 0.16f
+            val alpha = cover + shadow * (1f - cover)
+            bright *= cover / alpha
             val r = ((bright - cool) * 253).roundToInt().coerceIn(0, 255)
             val g = ((bright - cool * 0.45f) * 254).roundToInt().coerceIn(0, 255)
             val b = (bright * 255).roundToInt().coerceIn(0, 255)
-            pixels[y * width + x] = ((cover * 255).roundToInt() shl 24) or (r shl 16) or (g shl 8) or b
+            pixels[y * width + x] = ((alpha * 255).roundToInt() shl 24) or (r shl 16) or (g shl 8) or b
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
