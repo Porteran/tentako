@@ -111,7 +111,7 @@
     <string name="winter_frost">Eisblumen</string>
     <string name="winter_frost_text">Wachsen in den oberen Ecken</string>
     <string name="winter_drift">Schnee auf der Tableiste</string>
-    <string name="winter_drift_text">Sammelt sich, solange die App offen ist</string>
+    <string name="winter_drift_text">Wird mehr, solange die App offen ist. Wisch ihn mit dem Finger weg</string>
     <string name="winter_tilt">Neigen</string>
     <string name="winter_tilt_text">Der Schnee treibt dahin, wohin du das Handy neigst</string>
     <string name="winter_graph">Beitragsgraph</string>
@@ -249,4 +249,6 @@
     <string name="palette_monokai">Monokai</string>
     <string name="update_allow">Nach dem Laden öffnet Android eine Seite, auf der du Tentako erlaubst, Apps zu installieren. Ohne das kann es sein eigenes Update nicht installieren.</string>
     <string name="search_terms_account">wechseln anmelden Login Benutzer mehrere</string>
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updates_summary">Neue Versionen von Tentako</string>
 </resources>

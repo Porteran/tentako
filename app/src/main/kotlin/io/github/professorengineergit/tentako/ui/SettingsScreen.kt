@@ -1,5 +1,12 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.features.recap.RecapCard
+import io.github.professorengineergit.tentako.features.people.PeopleFeature
+import io.github.professorengineergit.tentako.data.Session
+import io.github.professorengineergit.tentako.data.AppGraph
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.professorengineergit.tentako.BuildConfig
+import io.github.professorengineergit.tentako.data.Updates
 import androidx.compose.foundation.layout.PaddingValues
 import io.github.professorengineergit.tentako.data.Tabs
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +68,7 @@ internal enum class Page(val key: String, @StringRes val title: Int, @StringRes 
     DATA("data", R.string.settings_data, R.string.settings_data_summary),
     ACCOUNT("account", R.string.settings_account, R.string.settings_account_summary),
     ABOUT("about", R.string.settings_about, R.string.settings_about_summary),
+    UPDATES("updates", R.string.settings_updates, R.string.settings_updates_summary),
 }
 
 internal fun Page.icon(): ImageVector = when (this) {
@@ -75,6 +83,7 @@ internal fun Page.icon(): ImageVector = when (this) {
     Page.DATA -> TentakoIcons.Storage
     Page.ACCOUNT -> Icons.Outlined.AccountCircle
     Page.ABOUT -> Icons.Outlined.Info
+    Page.UPDATES -> TentakoIcons.Release
 }
 
 internal enum class AreaSettings(val feature: String, @StringRes val title: Int, @StringRes val summary: Int) {
@@ -209,6 +218,20 @@ private fun Overview(
 
 @Composable
 private fun Categories(selected: Page?, open: (Page, String?) -> Unit, main: MainViewModel) {
+    val context = LocalContext.current
+    val session by AppGraph.session.state.collectAsStateWithLifecycle()
+    if (session == Session.Kind.ACCOUNT || session == Session.Kind.DEMO) RecapCard(stays = true) { main.navigate(PeopleFeature.screen("recap")) }
+    if (remember { Updates.supported(context) }) {
+        val newest by Updates.newest.collectAsStateWithLifecycle()
+        SettingsGroup {
+            row {
+                NavRow(
+                    stringResource(Page.UPDATES.title), newest?.let { stringResource(R.string.update_title, it) } ?: stringResource(R.string.update_from, BuildConfig.VERSION_NAME),
+                    Page.UPDATES.icon(), Page.UPDATES.ordinal, tone = 0, selected = selected == Page.UPDATES,
+                ) { open(Page.UPDATES, null) }
+            }
+        }
+    }
     var badge = 0
     GROUPS.forEachIndexed { section, (heading, entries) ->
         val start = badge
@@ -246,7 +269,7 @@ private fun Results(query: String, open: (Page, String?) -> Unit, main: MainView
         found.take(40).forEach { entry ->
             val target = byId.getValue(entry.id)
             row {
-                NavRow(entry.title, entry.where, target.icon, target.badge, tone = GROUPS.indexOfFirst { target.target in it.second }) {
+                NavRow(entry.title, entry.where, target.icon, target.badge, tone = GROUPS.indexOfFirst { target.target in it.second }.coerceAtLeast(0)) {
                     when (val to = target.target) {
                         is Page -> open(to, target.key)
                         is AreaSettings -> main.navigate(to.route)
@@ -273,6 +296,7 @@ internal fun PageContent(page: Page, main: MainViewModel) {
         Page.DATA -> DataPage()
         Page.ACCOUNT -> AccountPage(main)
         Page.ABOUT -> AboutPage(main)
+        Page.UPDATES -> UpdatesPage(main)
     }
 }
 

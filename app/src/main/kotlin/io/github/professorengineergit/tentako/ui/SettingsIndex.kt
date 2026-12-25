@@ -112,9 +112,13 @@ internal fun spots(page: Page): List<Spot> = when (page) {
         Spot("addAccount", R.string.accounts_add, R.string.sign_in),
         Spot("signOut", R.string.sign_out, R.string.leave_demo),
     )
+    Page.UPDATES -> listOf(
+        Spot("updates", R.string.update_check),
+        Spot("updates_auto", R.string.update_auto, R.string.update_auto_summary),
+        Spot("updates_notes", R.string.update_notes, R.string.update_notes_summary),
+    )
     Page.ABOUT -> listOf(
         Spot("version", R.string.search_version),
-        Spot("updates", R.string.update_check, R.string.update_auto),
         Spot("news", R.string.about_news, R.string.about_news_summary),
         Spot("source", R.string.about_source),
         Spot("status", R.string.more_status, R.string.about_status_summary),
@@ -152,7 +156,6 @@ private fun areaSpots(area: AreaSettings): List<Int> = when (area) {
 /** rows that some phones, builds or settings don't have */
 private fun present(context: Context, key: String): Boolean = when (key) {
     "openByDefault" -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    "updates" -> Updates.supported(context)
     "releases_pre", "releases_hours" -> ReleaseWatch.state.value.active
     "accounts" -> AppGraph.session.state.value == Session.Kind.ACCOUNT
     "signOut" -> AppGraph.session.state.value.let { it == Session.Kind.ACCOUNT || it == Session.Kind.DEMO }
@@ -165,6 +168,7 @@ private fun present(context: Context, key: String): Boolean = when (key) {
 internal fun searchEntries(context: Context): List<Findable> {
     val list = mutableListOf<Findable>()
     Page.entries.forEachIndexed { index, page ->
+        if (page == Page.UPDATES && !Updates.supported(context)) return@forEachIndexed
         val where = context.getString(page.title)
         list += Findable(SettingsSearch.Entry("page:${page.key}", where, context.getString(page.summary)), page, null, page.icon(), index)
         spots(page).filter { present(context, it.key) }.forEach { spot ->
