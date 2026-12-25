@@ -1,17 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -123,34 +112,6 @@ internal fun DrawScope.drift(base: Float, tall: Float, seed: Float, path: Path):
     }
     lineTo(size.width, base)
     close()
-}
-
-/** snow that settles along the top edge of a bar while the app is open */
-@Composable
-fun Modifier.snowDrift(): Modifier {
-    val dark = onDark()
-    val density = LocalDensity.current.density
-    val grown = remember { Animatable(0f) }
-    val still = LocalSettings.current.motion == MotionLevel.OFF
-    var width by remember { mutableIntStateOf(0) }
-    val snow by produceState<ImageBitmap?>(null, width, density, dark) {
-        if (width > 0) value = withContext(Dispatchers.Default) { SnowBank.draw(width, density, dark) }
-    }
-    val there = snow != null
-    LaunchedEffect(there) { if (there) { if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(5200, 300, FastOutSlowInEasing)) } }
-    return onSizeChanged { width = it.width }.drawWithContent {
-        drawContent()
-        val picture = snow ?: return@drawWithContent
-        val g = grown.value
-        if (g <= 0f) return@drawWithContent
-        val up = SnowBank.UP * density
-        // grows out of the edge, thin at first
-        val tall = picture.height * (0.12f + 0.88f * g)
-        drawImage(
-            picture, dstOffset = IntOffset(0, (-up * tall / picture.height).roundToInt()),
-            dstSize = IntSize(picture.width, tall.roundToInt()), alpha = min(1f, g * 3f),
-        )
-    }
 }
 
 /** where the last snow burst was thrown from, in window pixels. [count] starts a new one */

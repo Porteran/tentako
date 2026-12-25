@@ -40,13 +40,59 @@ import kotlinx.coroutines.withContext
 /** its own class, the updater already has the plain one */
 class RecapFiles : FileProvider()
 
-/** what a video depends on, also the name of its folder */
-internal data class RecapOrder(val login: String, val year: Int, val total: Int, val look: RecapLook, val track: RecapTrack) {
-    val key: String get() = "$login-$year-$total-${look.name}-${track.name}".lowercase()
+/** what a video depends on. All of it is in the name of its folder, so finished ones can be listed */
+internal data class RecapOrder(
+    val login: String, val year: Int, val total: Int, val look: RecapLook, val track: RecapTrack, val tongue: RecapTongue,
+    val names: Boolean = true, val own: Boolean = true,
+) {
+    val key: String get() = "$login-$year-$total-${look.name}-${track.name}-${tongue.name}-${if (names) "names" else "quiet"}-${if (own) "own" else "other"}"
     fun file(context: Context) = File(File(folder(context), key), "github-$year.mp4")
 
+    /** the same video with older numbers */
+    fun replaces(other: RecapOrder) = other != this && other.copy(total = total) == this
+
     companion object {
+        /** videos are large, the oldest go */
+        const val KEEP = 8
+        private val KEY = Regex("(.+)-(\\d{4})-(\\d+)-([A-Za-z]+)-([A-Za-z_]+)(?:-([A-Z]+)-(names|quiet)-(own|other))?")
+
         fun folder(context: Context) = File(context.cacheDir, "recap")
+
+        /** [spoken]: for names from 1.8.0, which did not say it */
+        fun parse(key: String, spoken: RecapTongue): RecapOrder? {
+            val (login, year, total, look, track, tongue, names, own) = KEY.matchEntire(key)?.destructured ?: return null
+            return RecapOrder(
+                login, year.toInt(), total.toIntOrNull() ?: return null,
+                RecapLook.entries.find { it.name.equals(look, true) } ?: return null, RecapTrack.entries.find { it.name.equals(track, true) } ?: return null,
+                if (tongue.isEmpty()) spoken else RecapTongue.entries.find { it.name == tongue } ?: return null, names != "quiet", own != "other",
+            )
+        }
+
+        fun of(recap: Recap, look: RecapLook, track: RecapTrack, tongue: RecapTongue, names: Boolean) =
+            RecapOrder(recap.login, recap.year, recap.total, look, track, tongue, names, recap.own)
+    }
+}
+
+/** a finished one */
+internal class RecapVideo(val order: RecapOrder, val file: File) {
+    val bytes = file.length()
+    val made = file.lastModified()
+
+    fun delete() = file.parentFile?.deleteRecursively()
+
+    companion object {
+        /** newest first */
+        fun all(context: Context): List<RecapVideo> = RecapOrder.folder(context).listFiles().orEmpty().mapNotNull { folder ->
+            val file = folder.listFiles()?.firstOrNull { it.extension == "mp4" } ?: return@mapNotNull null
+            RecapOrder.parse(folder.name, RecapTongue.of(context))?.let { RecapVideo(it, file) }
+        }.sortedByDescending { it.made }
+
+        fun makeRoom(context: Context, order: RecapOrder) {
+            val (old, others) = all(context).filter { it.order.key != order.key }.partition { order.replaces(it.order) }
+            (old + others.drop(RecapOrder.KEEP - 1)).forEach { it.delete() }
+            // half-made ones
+            RecapOrder.folder(context).listFiles()?.filter { f -> f.listFiles().orEmpty().none { it.extension == "mp4" } }?.forEach { it.deleteRecursively() }
+        }
     }
 }
 
@@ -65,14 +111,13 @@ class RecapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         }
         val file = order.file(context)
         val made = try {
-            val recap = RecapApi.load(order.year, inputData.getString(ACCOUNT)).value
+            val recap = RecapApi.load(order.year, order.login.takeUnless { order.own }, inputData.getString(ACCOUNT)).value.shown(order.names)
             val avatar = RecapApi.avatar(context, recap)
             withContext(Dispatchers.Default) {
-                // one video is large enough, the last one goes
-                RecapOrder.folder(context).listFiles()?.filter { it.name != order.key }?.forEach { it.deleteRecursively() }
+                RecapVideo.makeRoom(context, order)
                 file.parentFile?.mkdirs()
                 var shown = 0
-                RecapFile.render(context, recap, order.look, order.track, avatar, file) { part ->
+                RecapFile.render(order.tongue.context(context), recap, order.look, order.track, avatar, file) { part ->
                     val percent = (part * 100).toInt()
                     if (percent > shown) {
                         shown = percent
@@ -97,11 +142,7 @@ class RecapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (Notifier(applicationContext).canPost()) NotificationManagerCompat.from(applicationContext).notify(id, n)
     }
 
-    private fun order(): RecapOrder? {
-        val look = RecapLook.entries.find { it.name == inputData.getString(LOOK) } ?: return null
-        val track = RecapTrack.entries.find { it.name == inputData.getString(TRACK) } ?: return null
-        return RecapOrder(inputData.getString(LOGIN) ?: return null, inputData.getInt(YEAR, 0), inputData.getInt(TOTAL, 0), look, track)
-    }
+    private fun order(): RecapOrder? = inputData.getString(ORDER)?.let { RecapOrder.parse(it, RecapTongue.EN) }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         ensureChannel(applicationContext)
@@ -134,11 +175,7 @@ class RecapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     companion object {
-        private const val LOGIN = "login"
-        private const val YEAR = "year"
-        private const val TOTAL = "total"
-        private const val LOOK = "look"
-        private const val TRACK = "track"
+        private const val ORDER = "order"
         private const val ACCOUNT = "account"
         private const val PROGRESS = "progress"
         private const val WORK = "recap"
@@ -150,9 +187,7 @@ class RecapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
         internal fun make(context: Context, order: RecapOrder) {
             val request = OneTimeWorkRequestBuilder<RecapWorker>()
-                .setInputData(
-                    workDataOf(LOGIN to order.login, YEAR to order.year, TOTAL to order.total, LOOK to order.look.name, TRACK to order.track.name, ACCOUNT to AppGraph.session.active.value),
-                )
+                .setInputData(workDataOf(ORDER to order.key, ACCOUNT to AppGraph.session.active.value))
                 .addTag(order.key)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
@@ -183,10 +218,15 @@ internal object RecapSharing {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.recap", order.file(context))
         val send = Intent(Intent.ACTION_SEND).setType("video/mp4")
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_TEXT, context.getString(R.string.recap_shared_text, order.year, order.track.credit))
+            .putExtra(Intent.EXTRA_TEXT, words(context, order))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri(null, uri)
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** in the language of the video */
+    private fun words(context: Context, order: RecapOrder): String = order.tongue.context(context).run {
+        if (order.own) getString(R.string.recap_shared_text, order.year, order.track.credit) else getString(R.string.recap_shared_other, "@" + order.login, order.year, order.track.credit)
     }
 
     /** into Movies/Tentako, no permission needed */
@@ -194,7 +234,7 @@ internal object RecapSharing {
     suspend fun save(context: Context, order: RecapOrder): Boolean = withContext(Dispatchers.IO) {
         val files = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "github-${order.year}-${order.look.name.lowercase()}.mp4")
+            put(MediaStore.Video.Media.DISPLAY_NAME, "${order.login}-${order.year}-${order.look.name.lowercase()}.mp4")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
             put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/Tentako")
             put(MediaStore.Video.Media.IS_PENDING, 1)

@@ -63,6 +63,24 @@ internal class RecapPlayer(private val context: Context, private val recap: Reca
         audio.abandonAudioFocus(this)
     }
 
+    private var goesOn = false
+
+    fun grab() {
+        goesOn = playing
+        pause()
+    }
+
+    /** to a place in the video, 0..1 */
+    fun seek(to: Float) {
+        part = to.coerceIn(0.001f, 0.995f)
+        held = part * track.length
+    }
+
+    fun letGo() {
+        if (goesOn) play()
+        goesOn = false
+    }
+
     fun again() {
         pause()
         part = 0f

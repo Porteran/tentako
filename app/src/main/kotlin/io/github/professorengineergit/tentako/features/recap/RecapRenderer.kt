@@ -353,7 +353,7 @@ internal class RecapRenderer(
                 val last = bars - 2f
                 if (tiles == null) put(mark, LEFT + 62f, 318f, 150f, 150f, ease(last / 0.25f))
                 line("Tentako", 150, if (tiles != null) 300f else 520f, last - 0.12f, 1f)
-                line(words.goodbye, 60, if (tiles != null) 420f else 640f, last - 0.4f, 1f)
+                if (words.goodbye.isNotEmpty()) line(words.goodbye, 60, if (tiles != null) 420f else 640f, last - 0.4f, 1f)
                 line(words.made, 40, 1742f, last - 0.6f, 1f, bold = false, color = SOFT)
                 line(words.music, 34, 1800f, last - 0.6f, 1f, bold = false, color = SOFT)
             }

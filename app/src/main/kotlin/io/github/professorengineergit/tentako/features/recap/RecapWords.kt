@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.recap
 
+import java.time.LocalDate
 import android.content.Context
 import android.text.format.DateFormat
 import io.github.professorengineergit.tentako.R
@@ -16,10 +17,13 @@ internal class RecapWords(context: Context, recap: Recap, track: RecapTrack) {
 
     val year = recap.year.toString()
     val login = "@" + recap.login
-    val opening = context.getString(R.string.recap_opening)
+    val opening = context.getString(if (recap.own) R.string.recap_opening else R.string.recap_opening_other)
     val contributions = context.resources.getQuantityString(R.plurals.recap_contributions, recap.total)
     val activeDays = context.resources.getQuantityString(R.plurals.recap_active_days, recap.activeDays, number(recap.activeDays))
-    val languages = context.getString(if (recap.languages.size > 1) R.string.recap_languages else R.string.recap_language)
+    val languages = context.getString(
+        if (recap.languages.size > 1) if (recap.own) R.string.recap_languages else R.string.recap_languages_other
+        else if (recap.own) R.string.recap_language else R.string.recap_language_other,
+    )
     val shares = recap.languages.map { NumberFormat.getPercentInstance(locale).format(it.share.toDouble()) }
     val days = context.getString(R.string.recap_every_day)
     val bestTitle = context.getString(R.string.recap_best_day)
@@ -32,8 +36,8 @@ internal class RecapWords(context: Context, recap: Recap, track: RecapTrack) {
     val repositories = context.resources.getQuantityString(R.plurals.recap_repositories, recap.repositories, number(recap.repositories))
     val reposTitle = context.getString(R.string.recap_repos)
     val repos = recap.repos.map { it.name.substringAfter('/') to context.resources.getQuantityString(R.plurals.recap_repo_commits, it.commits, number(it.commits)) }
-    val goodbye = context.getString(R.string.recap_goodbye, (recap.year + 1).toString())
-    val made = context.getString(R.string.recap_made)
+    val goodbye = if (recap.year == Recap.year(LocalDate.now())) context.getString(R.string.recap_goodbye, (recap.year + 1).toString()) else ""
+    val made = context.getString(if (recap.own) R.string.recap_made else R.string.recap_made_other)
     val music = context.getString(R.string.recap_music, track.credit)
 }
 

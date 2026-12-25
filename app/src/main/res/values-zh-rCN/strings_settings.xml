@@ -111,7 +111,7 @@
     <string name="winter_frost">霜花</string>
     <string name="winter_frost_text">在上方角落生长</string>
     <string name="winter_drift">标签栏积雪</string>
-    <string name="winter_drift_text">应用打开时慢慢堆积</string>
+    <string name="winter_drift_text">应用打开越久积得越厚，用手指就能拂开</string>
     <string name="winter_tilt">倾斜</string>
     <string name="winter_tilt_text">雪随手机倾斜的方向飘动</string>
     <string name="winter_graph">贡献图</string>
@@ -246,4 +246,6 @@
     <string name="palette_monokai">Monokai</string>
     <string name="update_allow">下载完成后，Android 会打开一个页面，请在那里允许 Tentako 安装应用，否则它无法安装自己的更新。</string>
     <string name="search_terms_account">切换 登录 用户 多账户</string>
+    <string name="settings_updates">更新</string>
+    <string name="settings_updates_summary">Tentako 的新版本</string>
 </resources>
