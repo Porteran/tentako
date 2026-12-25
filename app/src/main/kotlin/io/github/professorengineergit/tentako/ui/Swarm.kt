@@ -17,6 +17,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -28,7 +30,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.data.MotionLevel
+import io.github.professorengineergit.tentako.data.WinterEffect
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -76,6 +80,12 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
         private set
     var shape = -1
         private set
+    /** snowfall instead of a current: most rest unseen until a symbol needs them */
+    var snow = false
+    /** 0..1, how much of a flake is there */
+    val seen: FloatArray
+    /** 0..1, the same for a flake all along */
+    val luck: FloatArray
     private var clock = 0f
     private var time = 0f
     private var targets = Targets(FloatArray(0), FloatArray(0), FloatArray(0), 0f)
@@ -103,6 +113,8 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
         va = FloatArray(count); homeX = FloatArray(count); homeY = FloatArray(count); restLength = FloatArray(count)
         wiggle = FloatArray(count); target = IntArray(count) { -1 }; wait = FloatArray(count)
         arrived = BooleanArray(count); touched = BooleanArray(count)
+        seen = FloatArray(count)
+        luck = Random(seed + 1).let { r -> FloatArray(count) { r.nextFloat() } }
         for (i in 0 until count) {
             val c = i % cols
             val r = i / cols
@@ -135,7 +147,8 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
 
     private fun gather(index: Int) {
         shape = index
-        targets = Symbols.targets(index, centerX, centerY, size, 5.5f * unit, (count * 0.45f).toInt(), lanes = 3, laneGap = 3.6f * unit)
+        targets = if (snow) Symbols.targets(index, centerX, centerY, size, 3.1f * unit, (count * 0.6f).toInt(), lanes = 6, laneGap = 2.1f * unit)
+        else Symbols.targets(index, centerX, centerY, size, 5.5f * unit, (count * 0.45f).toInt(), lanes = 3, laneGap = 3.6f * unit)
         target.fill(-1)
         arrived.fill(false)
         arrivedCount = 0
@@ -237,6 +250,7 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
         val reach = 70f * unit
         val maxSpeed = 1100f * unit
         for (i in 0 until count) {
+            if (snow) fall(i, dt)
             val t = target[i]
             val going = t >= 0 && wait[i] <= 0f
             if (t >= 0 && wait[i] > 0f) wait[i] -= dt
@@ -309,6 +323,22 @@ class Swarm(private val fieldWidth: Float, private val fieldHeight: Float, priva
             phase = Phase.HOLD
             clock = 0f
             completed = true
+        }
+    }
+
+    fun free(i: Int) = luck[i] < 0.36f
+
+    /** a flake in the air, for a picture that stands still */
+    fun showAll() { for (i in 0 until count) seen[i] = if (assigned(i) || free(i)) 1f else 0f }
+
+    private fun fall(i: Int, dt: Float) {
+        val goal = if (assigned(i) || free(i)) 1f else 0f
+        seen[i] += (goal - seen[i]) * min(1f, dt * 2.5f)
+        homeY[i] += (14f + 62f * (depth[i] - 0.55f)) * unit * dt
+        val margin = 12f * unit
+        if (homeY[i] > fieldHeight + margin) {
+            homeY[i] -= fieldHeight + 2 * margin
+            if (!assigned(i)) { x[i] = homeX[i]; y[i] = homeY[i] }
         }
     }
 
@@ -409,16 +439,19 @@ fun SwarmScene(
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val swarm = remember(size, level, centerFraction, centerXFraction) {
+    val snow = winterHas(WinterEffect.INBOX)
+    val swarm = remember(size, level, centerFraction, centerXFraction, snow) {
         if (size == IntSize.Zero) null else Swarm(size.width.toFloat(), size.height.toFloat(), density).apply {
             centerX = size.width * centerXFraction
             centerY = size.height * centerFraction
+            this.snow = snow
             this.size = min(min(size.width * sizeFraction, 270f * density), size.height * 0.7f)
             when {
                 only != null -> hold(only, settle = level == MotionLevel.OFF)
                 level != MotionLevel.FULL -> if (symbols) hold(start, settle = true)
                 else -> startWith = start
             }
+            if (level == MotionLevel.OFF) showAll()
         }
     }
     val touch = remember { SwarmTouch() }
@@ -430,6 +463,7 @@ fun SwarmScene(
     var shown by remember { mutableStateOf(colors.primary) }
     val paint = remember(swarm) { SwarmPaint(swarm?.count ?: 0) }
     var frame by remember { mutableLongStateOf(0L) }
+    val dark = onDark()
 
     // bumped by a touch after the frames have stopped
     var wake by remember { mutableIntStateOf(0) }
@@ -441,7 +475,7 @@ fun SwarmScene(
         // one symbol that stands still needs no more frames
         val cycling = level == MotionLevel.FULL && only == null
         var calm = 0f
-        while (cycling || touch.at != null || calm < CALM_SECONDS) {
+        while (cycling || (snow && level == MotionLevel.FULL) || touch.at != null || calm < CALM_SECONDS) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0f else min(0.033f, (now - last) / 1e9f)
                 last = now
@@ -489,6 +523,7 @@ fun SwarmScene(
     ) {
         frame
         val field = swarm ?: return@Canvas
+        if (snow) return@Canvas flakes(field, paint.snow, dark)
         val idle = lerp(colors.onSurfaceVariant, colors.background, 0.55f)
         // one draw call per look bucket, thousands of particles
         for (b in 0 until BUCKETS) paint.counts[b] = 0
@@ -535,6 +570,59 @@ private class SwarmPaint(count: Int) {
     }
     val lines = Array(BUCKETS) { FloatArray(count * 4) }
     val counts = IntArray(BUCKETS)
+    val snow by lazy { SnowPaint(count) }
+}
+
+private const val DEPTHS = 3
+private const val LEVELS = 4
+
+private class SnowPaint(count: Int) {
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeCap = android.graphics.Paint.Cap.ROUND }
+    val points = Array(DEPTHS * LEVELS) { FloatArray(count * 2) }
+    val counts = IntArray(DEPTHS * LEVELS)
+}
+
+/** round flakes with crystals among them. What has gathered lies as packed snow, lit from above */
+private fun DrawScope.flakes(field: Swarm, snow: SnowPaint, dark: Boolean) {
+    val top = if (dark) Color.White else Color(0xFFE3F0FF)
+    val shade = if (dark) Color(0xFF7FA6DC) else Color(0xFF5F97D8)
+    val air = if (dark) Color(0xFFDCE9FB) else Color(0xFF8DB8E8)
+    val unit = 1.dp.toPx()
+    snow.counts.fill(0)
+    val tint = ColorFilter.tint(air)
+    for (i in 0 until field.count) {
+        val seen = field.seen[i]
+        if (seen < 0.05f) continue
+        val formed = if (field.assigned(i)) field.formed[i] else 0f
+        // melts into the page above and below
+        val edge = min((size.height - field.y[i]) / (64f * unit), field.y[i] / (36f * unit)).coerceIn(0f, 1f)
+        val z = (field.depth[i] - 0.55f) / 0.45f
+        if (formed < 0.4f && field.luck[i] < 0.009f) {
+            sprite(SnowArt.crystals[i % 3], Offset(field.x[i], field.y[i]), (12f + 10f * z) * unit, tint, seen * edge * (0.6f + 0.4f * z) * (1f - formed), field.angle[i])
+            continue
+        }
+        val depth = (z * 2.99f).toInt().coerceIn(0, DEPTHS - 1)
+        val level = if (formed > 0.5f) LEVELS - 1 else (seen * edge * (LEVELS - 1.01f)).toInt()
+        val b = depth * LEVELS + level
+        val n = snow.counts[b]++
+        // off the line a little, snow does not lie in rows
+        snow.points[b][n * 2] = field.x[i] + sin(i * 2.4f) * 1.1f * unit * formed
+        snow.points[b][n * 2 + 1] = field.y[i] + cos(i * 3.7f) * 1.1f * unit * formed
+    }
+    drawIntoCanvas { canvas ->
+        fun layer(b: Int, color: Color, across: Float) {
+            snow.paint.color = color.toArgb()
+            snow.paint.strokeWidth = across * unit
+            canvas.nativeCanvas.drawPoints(snow.points[b], 0, snow.counts[b] * 2, snow.paint)
+        }
+        for (d in 0 until DEPTHS) for (l in 0 until LEVELS - 1) layer(d * LEVELS + l, air.copy(alpha = (l + 1f) / (LEVELS - 1) * (0.34f + 0.26f * d)), 1.1f + 0.75f * d)
+        val packed = LEVELS - 1
+        if (dark) for (across in listOf(20f, 14f, 9f)) for (d in 0 until DEPTHS) layer(d * LEVELS + packed, shade.copy(alpha = 0.022f), across)
+        canvas.nativeCanvas.translate(0f, 1.3f * unit)
+        for (d in 0 until DEPTHS) layer(d * LEVELS + packed, shade, 2.4f + 0.7f * d)
+        canvas.nativeCanvas.translate(0f, -1.3f * unit)
+        for (d in 0 until DEPTHS) layer(d * LEVELS + packed, top, 1.7f + 0.7f * d)
+    }
 }
 
 // shared by touch handler and frame loop

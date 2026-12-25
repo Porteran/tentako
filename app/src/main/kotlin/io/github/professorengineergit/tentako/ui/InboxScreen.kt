@@ -524,14 +524,16 @@ internal fun SnoozeSheet(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
 // inbox zero is worth a moment: the particles fly into a check, and you can stir them
 @Composable
 private fun InboxZero(cut: Boolean, onOlder: () -> Unit) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
-        Text(stringResource(R.string.empty_inbox), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
-        Text(
-            stringResource(R.string.empty_inbox_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 6.dp, bottom = if (cut) 12.dp else 56.dp),
-        )
-        if (cut) OlderOnWeb(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 24.dp), onOlder)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
+            Text(stringResource(R.string.empty_inbox), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+            Text(
+                stringResource(R.string.empty_inbox_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 6.dp, bottom = if (cut) 12.dp else 56.dp),
+            )
+            if (cut) OlderOnWeb(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 24.dp), onOlder)
+        }
     }
 }
 

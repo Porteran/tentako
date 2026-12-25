@@ -369,6 +369,7 @@
     </plurals>
     <string name="signin_copy_code">Code kopieren</string>
     <string name="signin_waiting">Wartet auf deine Bestätigung auf GitHub</string>
+    <string name="signin_not_found">GitHub zeigt „Page not found“? Öffne es noch einmal und gib denselben Code ein, er gilt weiter.</string>
     <string name="signin_waiting_offline">Gerade keine Verbindung. Es geht weiter, sobald du wieder online bist.</string>
     <string name="signin_confirmed">Angemeldet. Dein Konto wird geladen …</string>
     <string name="demo_title">Demo-Konto</string>

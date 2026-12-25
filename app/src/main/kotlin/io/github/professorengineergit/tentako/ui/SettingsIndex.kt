@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.data.WinterEffect
 import io.github.professorengineergit.tentako.data.quietHours
 import io.github.professorengineergit.tentako.data.Updates
 import io.github.professorengineergit.tentako.data.Session
@@ -39,6 +40,14 @@ internal fun spots(page: Page): List<Spot> = when (page) {
         Spot("motion", R.string.set_motion, R.string.search_terms_motion),
         Spot("haptics", R.string.set_haptics, R.string.set_haptics_summary),
     )
+    Page.WINTER -> listOf(
+        Spot("winterMode", R.string.winter_mode, R.string.search_terms_winter),
+        Spot("winterAmount", R.string.winter_amount, R.string.set_winter),
+        Spot("winterSeason", R.string.winter_season, R.string.set_winter),
+        Spot("winterNewYear", R.string.winter_new_year, R.string.winter_new_year_summary),
+        Spot("winterNewYearWatch", R.string.winter_new_year_watch, R.string.winter_new_year_watch_text),
+        Spot("winterNewYearFlight", R.string.winter_new_year_flight, R.string.winter_new_year_flight_text),
+    ) + WinterEffect.entries.map { Spot("winter_${it.name}", it.title(), it.summary()) }
     Page.GENERAL -> listOf(
         Spot("layout", R.string.layout_title, R.string.set_layout_summary),
         Spot("startTab", R.string.set_start, R.string.search_terms_start),
