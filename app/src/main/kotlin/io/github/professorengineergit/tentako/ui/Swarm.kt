@@ -431,6 +431,8 @@ fun SwarmScene(
     start: Int = Symbols.LOGO,
     /** false: the strokes only drift, where text covers the scene */
     symbols: Boolean = true,
+    /** snow falls to the very bottom instead of melting into what comes below */
+    toFloor: Boolean = false,
     onTouched: () -> Unit = {},
 ) {
     val forming by rememberUpdatedState(symbols)
@@ -523,7 +525,7 @@ fun SwarmScene(
     ) {
         frame
         val field = swarm ?: return@Canvas
-        if (snow) return@Canvas flakes(field, paint.snow, dark)
+        if (snow) return@Canvas flakes(field, paint.snow, dark, toFloor)
         val idle = lerp(colors.onSurfaceVariant, colors.background, 0.55f)
         // one draw call per look bucket, thousands of particles
         for (b in 0 until BUCKETS) paint.counts[b] = 0
@@ -580,34 +582,59 @@ private class SnowPaint(count: Int) {
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeCap = android.graphics.Paint.Cap.ROUND }
     val points = Array(DEPTHS * LEVELS) { FloatArray(count * 2) }
     val counts = IntArray(DEPTHS * LEVELS)
+    /** a flake that has landed falls apart into [CRUMBS] grains: shaded, plain, lit */
+    val crumbs = Array(3) { FloatArray(count * CRUMBS * 2) }
+    val fallen = IntArray(3)
+}
+
+private const val CRUMBS = 7
+
+/** where the grains of a landed flake lie, in dp. A few roll away from the edge */
+private val scatter = Random(11).let { r ->
+    List(509) {
+        val a = r.nextFloat() * 2f * PI.toFloat()
+        val far = if (it % 23 == 0) 4f + 3f * r.nextFloat() else 3f * sqrt(r.nextFloat())
+        Offset(cos(a) * far, sin(a) * far)
+    }
 }
 
 /** round flakes with crystals among them. What has gathered lies as packed snow, lit from above */
-private fun DrawScope.flakes(field: Swarm, snow: SnowPaint, dark: Boolean) {
-    val top = if (dark) Color.White else Color(0xFFE3F0FF)
-    val shade = if (dark) Color(0xFF7FA6DC) else Color(0xFF5F97D8)
+private fun DrawScope.flakes(field: Swarm, snow: SnowPaint, dark: Boolean, toFloor: Boolean) {
+    // the greys of the snow on the tab bar
+    val grains = if (dark) listOf(Color(0xFF8E99A6), Color(0xFFCFD6DE), Color(0xFFF4F6F9)) else listOf(Color(0xFF93A9C2), Color(0xFFBCCDDF), Color(0xFFE6EEF6))
     val air = if (dark) Color(0xFFDCE9FB) else Color(0xFF8DB8E8)
     val unit = 1.dp.toPx()
     snow.counts.fill(0)
+    snow.fallen.fill(0)
     val tint = ColorFilter.tint(air)
     for (i in 0 until field.count) {
         val seen = field.seen[i]
         if (seen < 0.05f) continue
         val formed = if (field.assigned(i)) field.formed[i] else 0f
         // melts into the page above and below
-        val edge = min((size.height - field.y[i]) / (64f * unit), field.y[i] / (36f * unit)).coerceIn(0f, 1f)
+        val edge = min(if (toFloor) 1f else (size.height - field.y[i]) / (64f * unit), field.y[i] / (36f * unit)).coerceIn(0f, 1f)
         val z = (field.depth[i] - 0.55f) / 0.45f
         if (formed < 0.4f && field.luck[i] < 0.009f) {
             sprite(SnowArt.crystals[i % 3], Offset(field.x[i], field.y[i]), (12f + 10f * z) * unit, tint, seen * edge * (0.6f + 0.4f * z) * (1f - formed), field.angle[i])
             continue
         }
         val depth = (z * 2.99f).toInt().coerceIn(0, DEPTHS - 1)
-        val level = if (formed > 0.5f) LEVELS - 1 else (seen * edge * (LEVELS - 1.01f)).toInt()
+        if (formed > 0.5f) {
+            for (k in 0 until CRUMBS) {
+                val off = scatter[(i * CRUMBS + k) % scatter.size]
+                val light = off.y + 2.2f * sin(i * 5.1f + k * 2.3f)
+                val lot = if (light > 1.7f) 0 else if (light > -0.6f) 1 else 2
+                val n = snow.fallen[lot]++
+                snow.crumbs[lot][n * 2] = field.x[i] + off.x * unit
+                snow.crumbs[lot][n * 2 + 1] = field.y[i] + off.y * unit
+            }
+            continue
+        }
+        val level = (seen * edge * (LEVELS - 1.01f)).toInt()
         val b = depth * LEVELS + level
         val n = snow.counts[b]++
-        // off the line a little, snow does not lie in rows
-        snow.points[b][n * 2] = field.x[i] + sin(i * 2.4f) * 1.1f * unit * formed
-        snow.points[b][n * 2 + 1] = field.y[i] + cos(i * 3.7f) * 1.1f * unit * formed
+        snow.points[b][n * 2] = field.x[i]
+        snow.points[b][n * 2 + 1] = field.y[i]
     }
     drawIntoCanvas { canvas ->
         fun layer(b: Int, color: Color, across: Float) {
@@ -616,12 +643,11 @@ private fun DrawScope.flakes(field: Swarm, snow: SnowPaint, dark: Boolean) {
             canvas.nativeCanvas.drawPoints(snow.points[b], 0, snow.counts[b] * 2, snow.paint)
         }
         for (d in 0 until DEPTHS) for (l in 0 until LEVELS - 1) layer(d * LEVELS + l, air.copy(alpha = (l + 1f) / (LEVELS - 1) * (0.34f + 0.26f * d)), 1.1f + 0.75f * d)
-        val packed = LEVELS - 1
-        if (dark) for (across in listOf(20f, 14f, 9f)) for (d in 0 until DEPTHS) layer(d * LEVELS + packed, shade.copy(alpha = 0.022f), across)
-        canvas.nativeCanvas.translate(0f, 1.3f * unit)
-        for (d in 0 until DEPTHS) layer(d * LEVELS + packed, shade, 2.4f + 0.7f * d)
-        canvas.nativeCanvas.translate(0f, -1.3f * unit)
-        for (d in 0 until DEPTHS) layer(d * LEVELS + packed, top, 1.7f + 0.7f * d)
+        for (lot in 0 until 3) {
+            snow.paint.color = grains[lot].toArgb()
+            snow.paint.strokeWidth = (1.35f - 0.15f * lot) * unit
+            canvas.nativeCanvas.drawPoints(snow.crumbs[lot], 0, snow.fallen[lot] * 2, snow.paint)
+        }
     }
 }
 

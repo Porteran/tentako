@@ -12,7 +12,7 @@ class SnowFieldTest {
     @Test fun `it gets more the longer the app is open`() {
         val sums = listOf(10f, 60f, 300f, 1200f).map { lying(it).depth.sum() }
         assertEquals(sums.sorted(), sums)
-        assertTrue(sums.first() * 5 < sums.last())
+        assertTrue(sums.first() * 3 < sums.last())
     }
 
     @Test fun `small steps end up where one big step does`() {

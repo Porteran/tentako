@@ -44,6 +44,7 @@ internal fun spots(page: Page): List<Spot> = when (page) {
         Spot("winterMode", R.string.winter_mode, R.string.search_terms_winter),
         Spot("winterAmount", R.string.winter_amount, R.string.set_winter),
         Spot("winterSeason", R.string.winter_season, R.string.set_winter),
+        Spot("winterFilm", R.string.winter_film, R.string.winter_film_text),
         Spot("winterNewYear", R.string.winter_new_year, R.string.winter_new_year_summary),
         Spot("winterNewYearWatch", R.string.winter_new_year_watch, R.string.winter_new_year_watch_text),
         Spot("winterNewYearFlight", R.string.winter_new_year_flight, R.string.winter_new_year_flight_text),

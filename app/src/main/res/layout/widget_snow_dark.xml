@@ -31,9 +31,9 @@
     </ViewFlipper>
 
     <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="12dp"
-        android:layout_gravity="bottom"
+        android:layout_width="640dp"
+        android:layout_height="18dp"
+        android:layout_gravity="bottom|center_horizontal"
         android:contentDescription="@null"
         android:scaleType="fitXY"
         android:src="@drawable/widget_drift_dark" />

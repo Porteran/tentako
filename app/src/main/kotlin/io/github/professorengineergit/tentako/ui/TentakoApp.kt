@@ -173,11 +173,17 @@ private fun AppContent(main: MainViewModel, session: Session.Kind, identity: Str
         val setupDone by Onboarding.setupDone.collectAsStateWithLifecycle()
         val newsSeen by Onboarding.newsSeen.collectAsStateWithLifecycle()
         val winterSeen by Onboarding.winterSeen.collectAsStateWithLifecycle()
+        val filmSeen by Onboarding.filmSeen.collectAsStateWithLifecycle()
+        val filmAsked by Onboarding.filmAsked.collectAsStateWithLifecycle()
+        // decided when the app opens, not in the middle of the settings
+        val snows = winter().effects.isNotEmpty() && LocalSettings.current.motion == MotionLevel.FULL
+        val snowsAtStart = remember { snows }
         val first: (@Composable () -> Unit)? = when {
             session == Session.Kind.SIGNED_OUT && !welcomed -> ({ WelcomeScreen(Onboarding::finishWelcome) })
             session == Session.Kind.SIGNED_OUT -> ({ SignInScreen(main) })
             !setupDone && session != Session.Kind.GUEST -> ({ SetupScreen(main, Onboarding::finishSetup) })
             !newsSeen -> ({ NewsScreen(Onboarding::finishNews, { main.navigate(Route.SettingsPage(it)) }) })
+            (filmAsked || (!filmSeen && snowsAtStart)) && session != Session.Kind.GUEST -> ({ WinterFilm(Onboarding::finishFilm) })
             !winterSeen && session != Session.Kind.GUEST -> ({ WinterChoiceScreen(Onboarding::finishWinter) { Onboarding.finishWinter(); main.navigate(Route.SettingsPage(Page.WINTER.key)) } })
             else -> null
         }

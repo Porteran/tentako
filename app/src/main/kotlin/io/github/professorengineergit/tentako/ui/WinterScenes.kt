@@ -160,14 +160,6 @@ fun SnowBurstLayer(modifier: Modifier = Modifier) {
         val at = SnowBurst.from - origin
         val unit = 1.dp.toPx()
         val tint = ColorFilter.tint(color)
-        if (t < 0.9f) {
-            val u = t / 0.9f
-            val out = (1f - (1f - u) * (1f - u) * (1f - u)) * 340f * unit
-            drawCircle(
-                Brush.radialGradient(0.55f to Color.Transparent, 0.93f to color.copy(alpha = 0.4f * (1f - u)), 1f to Color.Transparent, center = at, radius = out.coerceAtLeast(1f)),
-                out, at,
-            )
-        }
         val drag = 3.4f
         val carried = (1f - exp(-drag * t)) / drag
         thrown.forEach { f ->

@@ -248,4 +248,11 @@
     <string name="search_terms_account">切换 登录 用户 多账户</string>
     <string name="settings_updates">更新</string>
     <string name="settings_updates_summary">Tentako 的新版本</string>
+    <string name="winter_film">观看冬季短片</string>
+    <string name="winter_film_text">几秒钟看完雪的各种效果</string>
+    <string name="winter_film_piles">雪会慢慢堆起来</string>
+    <string name="winter_film_push">用手指推开它</string>
+    <string name="winter_film_merge">合并时雪花飞舞</string>
+    <string name="winter_film_done">全部处理完？那就下雪吧</string>
+    <string name="winter_film_widgets">小组件也会下雪</string>
 </resources>
