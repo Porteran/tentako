@@ -52,6 +52,7 @@ import io.github.professorengineergit.tentako.R
 internal enum class Page(val key: String, @StringRes val title: Int, @StringRes val summary: Int) {
     APPEARANCE("appearance", R.string.settings_appearance, R.string.settings_appearance_summary),
     TEXT("text", R.string.settings_text, R.string.settings_text_summary),
+    WINTER("winter", R.string.set_winter, R.string.settings_winter_summary),
     GENERAL("general", R.string.settings_general, R.string.settings_general_summary),
     INBOX("inbox", R.string.settings_inbox, R.string.settings_inbox_summary),
     READING("reading", R.string.settings_reading, R.string.settings_reading_summary),
@@ -65,6 +66,7 @@ internal enum class Page(val key: String, @StringRes val title: Int, @StringRes 
 internal fun Page.icon(): ImageVector = when (this) {
     Page.APPEARANCE -> TentakoIcons.Palette
     Page.TEXT -> Icons.Outlined.Create
+    Page.WINTER -> TentakoIcons.Snowflake
     Page.GENERAL -> Icons.Outlined.Home
     Page.INBOX -> TentakoIcons.Inbox
     Page.READING -> TentakoIcons.OpenInNew
@@ -95,7 +97,7 @@ internal fun AreaSettings.icon(): ImageVector = when (this) {
 }
 
 private val GROUPS: List<Pair<Int, List<Any>>> = listOf(
-    R.string.settings_group_look to listOf(Page.APPEARANCE, Page.TEXT, Page.WIDGETS),
+    R.string.settings_group_look to listOf(Page.APPEARANCE, Page.TEXT, Page.WIDGETS, Page.WINTER),
     R.string.settings_group_use to listOf(Page.GENERAL, Page.INBOX, Page.READING, Page.NOTIFICATIONS),
     R.string.settings_group_areas to AreaSettings.entries,
     R.string.settings_group_app to listOf(Page.DATA, Page.ACCOUNT, Page.ABOUT),
@@ -262,6 +264,7 @@ internal fun PageContent(page: Page, main: MainViewModel) {
     when (page) {
         Page.APPEARANCE -> AppearancePage()
         Page.TEXT -> TextPage()
+        Page.WINTER -> WinterPage()
         Page.GENERAL -> GeneralPage(main)
         Page.INBOX -> InboxPage()
         Page.READING -> ReadingPage()

@@ -7,6 +7,7 @@ import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.ui.platform.LocalContext
 import android.text.format.DateUtils
 import android.content.Context
+import io.github.professorengineergit.tentako.data.WinterEffect
 import io.github.professorengineergit.tentako.features.actions.ActionsIcons
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -525,6 +526,7 @@ internal fun SnoozeSheet(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
 @Composable
 private fun InboxZero(cut: Boolean, onOlder: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
+        if (winterHas(WinterEffect.AURORA)) Aurora(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
             Text(stringResource(R.string.empty_inbox), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
@@ -534,7 +536,7 @@ private fun InboxZero(cut: Boolean, onOlder: () -> Unit) {
             )
             if (cut) OlderOnWeb(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 24.dp), onOlder)
         }
-        if (winterNow()) Snowfall(Modifier.matchParentSize(), count = 48, alpha = 1f, scale = 1.35f)
+        if (winterHas(WinterEffect.INBOX)) Snowfall(Modifier.matchParentSize(), count = 80, scale = 1.15f)
     }
 }
 

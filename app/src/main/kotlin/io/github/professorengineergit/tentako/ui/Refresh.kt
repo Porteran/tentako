@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.data.MotionLevel
+import io.github.professorengineergit.tentako.data.WinterEffect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.exp
 import kotlin.math.floor
@@ -158,7 +159,8 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
     val markSize = 34.dp
     val heightDp = with(density) { (PullToRefreshDefaults.PositionalThreshold.toPx() * 1.15f * 1.8f).toDp() }
     val surface = MaterialTheme.colorScheme.background
-    val winter = winterNow()
+    val winter = winterHas(WinterEffect.PULL)
+    val snowflakes = flakes(48)
     val palette = if (winter) IcePalette else PullPalette
     val flake = snowColor()
     Box(modifier.height(heightDp)) {
@@ -253,7 +255,7 @@ private fun PullField(state: PullToRefreshState, depth: () -> Float, finger: () 
                 }
             }
             // flakes fall through the grid, only as far as the screen has moved
-            if (winter) snow(time, 22, flake, alpha = p, bottom = gap)
+            if (winter) snow(time, snowflakes, flake, alpha = p, bottom = gap)
             // a soft halo so the octopus reads on any part of the gradient
             drawCircle(surface.copy(alpha = 0.85f * p), clearing * 0.95f, Offset(markX, markY))
         }

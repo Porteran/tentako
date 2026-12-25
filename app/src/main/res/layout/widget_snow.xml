@@ -1,0 +1,22 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="noHideDescendants">
+
+    <!-- larger than any widget and cut off, so the flakes are never stretched -->
+    <ProgressBar
+        android:layout_width="400dp"
+        android:layout_height="600dp"
+        android:layout_gravity="top|center_horizontal"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/widget_snow"
+        android:indeterminateOnly="false" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:layout_gravity="bottom"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_drift" />
+</FrameLayout>

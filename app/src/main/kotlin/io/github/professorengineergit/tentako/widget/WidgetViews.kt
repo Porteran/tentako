@@ -48,6 +48,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import io.github.professorengineergit.tentako.R
+import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.MotionLevel
 import io.github.professorengineergit.tentako.data.Palette
 import io.github.professorengineergit.tentako.ui.LocalSettings
@@ -60,7 +61,9 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 internal suspend fun drawWidget(context: Context, kind: WidgetKind, state: WidgetState, size: DpSize, palette: Palette): RemoteViews? = try {
     val widget = Widgets.widget(kind) as TentakoWidget
-    GlanceRemoteViews().compose(context, size) { WidgetTheme(state.config.style, palette) { widget.Content(state) } }.remoteViews
+    // read before: compose() waits for everything started inside, a flow collected there never ends
+    val snow = snowsOnWidgets(AppGraph.settings.state.value)
+    GlanceRemoteViews().compose(context, size) { WidgetTheme(state.config.style, palette, snow) { widget.Content(state) } }.remoteViews
 } catch (e: CancellationException) {
     throw e
 } catch (_: Exception) {

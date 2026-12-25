@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.data.MotionLevel
+import io.github.professorengineergit.tentako.data.WinterEffect
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -97,7 +98,7 @@ fun TentakoLoader(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(700)) }
     Box(modifier, contentAlignment = Alignment.Center) {
         ParticleMark(enter.value, busy = true, size = 40.dp, scatter = 20.dp)
-        if (winterNow()) Snowfall(Modifier.matchParentSize(), count = 10)
+        if (winterHas(WinterEffect.LOADING)) Snowfall(Modifier.matchParentSize(), count = 28)
     }
 }
 
