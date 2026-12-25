@@ -1,5 +1,15 @@
 package io.github.professorengineergit.tentako.ui
 
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -119,23 +129,27 @@ internal fun DrawScope.drift(base: Float, tall: Float, seed: Float, path: Path):
 @Composable
 fun Modifier.snowDrift(): Modifier {
     val dark = onDark()
-    val top = Color.White
-    val shade = if (dark) Color(0xFF9FBDE4) else Color(0xFFB4D0F0)
+    val density = LocalDensity.current.density
     val grown = remember { Animatable(0f) }
     val still = LocalSettings.current.motion == MotionLevel.OFF
-    LaunchedEffect(Unit) { if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(5200, 600, FastOutSlowInEasing)) }
-    return drawWithCache {
-        val back = Path()
-        val front = Path()
-        val unit = 1.dp.toPx()
-        val light = Brush.verticalGradient(listOf(top, shade), -8f * unit, 4f * unit)
-        onDrawWithContent {
-            drawContent()
-            val g = grown.value
-            if (g <= 0f) return@onDrawWithContent
-            drawPath(drift(3f * unit, 12f * unit * g, 1.7f, back), shade, alpha = 0.55f * g)
-            drawPath(drift(3.5f * unit, 9f * unit * g, 4.2f, front), light, alpha = min(1f, g * 1.6f))
-        }
+    var width by remember { mutableIntStateOf(0) }
+    val snow by produceState<ImageBitmap?>(null, width, density, dark) {
+        if (width > 0) value = withContext(Dispatchers.Default) { SnowBank.draw(width, density, dark) }
+    }
+    val there = snow != null
+    LaunchedEffect(there) { if (there) { if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(5200, 300, FastOutSlowInEasing)) } }
+    return onSizeChanged { width = it.width }.drawWithContent {
+        drawContent()
+        val picture = snow ?: return@drawWithContent
+        val g = grown.value
+        if (g <= 0f) return@drawWithContent
+        val up = SnowBank.UP * density
+        // grows out of the edge, thin at first
+        val tall = picture.height * (0.12f + 0.88f * g)
+        drawImage(
+            picture, dstOffset = IntOffset(0, (-up * tall / picture.height).roundToInt()),
+            dstSize = IntSize(picture.width, tall.roundToInt()), alpha = min(1f, g * 3f),
+        )
     }
 }
 
