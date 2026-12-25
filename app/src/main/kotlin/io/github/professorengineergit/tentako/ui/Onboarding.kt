@@ -106,6 +106,14 @@ object Onboarding {
 
     /** the pick between the winters was made, or there was no older version to come from */
     val winterSeen: StateFlow<Boolean> = winterFlow.asStateFlow()
+    private val filmFlow = MutableStateFlow(true)
+
+    /** false while the film about the snow has to be shown */
+    val filmSeen: StateFlow<Boolean> = filmFlow.asStateFlow()
+    private val askedFlow = MutableStateFlow(false)
+
+    /** somebody wants to see it again, that works in summer too */
+    val filmAsked: StateFlow<Boolean> = askedFlow.asStateFlow()
     val setupDone: StateFlow<Boolean> = setupFlow.asStateFlow()
 
     /** what an update brought was shown, or there was no older version */
@@ -117,9 +125,14 @@ object Onboarding {
         welcomedFlow.value = if (known) prefs.getBoolean("welcomed", false) else signedIn
         setupFlow.value = if (prefs.contains("setup")) prefs.getBoolean("setup", false) else signedIn
         newsFlow.value = !welcomedFlow.value || prefs.getInt("news", 0) >= NEWS
+        // somebody new gets it the second time, the first time has enough to show
+        filmFlow.value = !welcomedFlow.value || !setupFlow.value || prefs.getBoolean("film", false)
         // asked in the cold months only, out of season it would show nothing that is there
         winterFlow.value = !welcomedFlow.value || prefs.getBoolean("winter", false) || !io.github.professorengineergit.tentako.data.WinterSeason.NORTH.covers(java.time.LocalDate.now())
     }
+
+    fun finishFilm() { prefs.edit().putBoolean("film", true).apply(); filmFlow.value = true; askedFlow.value = false }
+    fun playFilm() { askedFlow.value = true }
 
     fun finishWelcome() { prefs.edit().putBoolean("welcomed", true).putInt("news", NEWS).putBoolean("winter", true).apply(); welcomedFlow.value = true }
 

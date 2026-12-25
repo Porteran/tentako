@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.ui
 
+import io.github.professorengineergit.tentako.data.WinterEffect
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.withFrameNanos
@@ -524,9 +525,11 @@ internal fun SnoozeSheet(onDismiss: () -> Unit, onPick: (Long) -> Unit) {
 // inbox zero is worth a moment: the particles fly into a check, and you can stir them
 @Composable
 private fun InboxZero(cut: Boolean, onOlder: () -> Unit) {
+    val snow = winterHas(WinterEffect.INBOX)
     Box(Modifier.fillMaxSize()) {
+        if (snow) SwarmScene(Modifier.fillMaxSize(), centerFraction = 0.44f, only = 3, sizeFraction = 0.42f, toFloor = true)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
+            if (snow) Spacer(Modifier.weight(1f)) else SwarmScene(Modifier.fillMaxWidth().weight(1f), centerFraction = 0.55f, only = 3, sizeFraction = 0.42f)
             Text(stringResource(R.string.empty_inbox), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
             Text(
                 stringResource(R.string.empty_inbox_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -35,7 +35,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 private class Grain(var x: Float, var y: Float, var vx: Float, var vy: Float, val size: Float, var left: Float)
 
 /** the snow on the tab bar. Lengths are in dp, y counts up from the edge of the bar */
-internal class SnowDrift {
+internal class SnowDrift(private val staged: Boolean = false) {
+    /** how fast it piles up, for the film */
+    var pace = 1f
     private val random = Random(5)
     private var field = SnowField(1)
     private var bank: SnowBank? by mutableStateOf(null)
@@ -52,7 +54,7 @@ internal class SnowDrift {
         val made = withContext(Dispatchers.Default) { SnowBank(width, density, dark) }
         this.density = density
         // stays while the app is open, whatever the bar does meanwhile
-        field = lying?.takeIf { it.width == across } ?: SnowField(across).also { lying = it }
+        field = if (staged) SnowField(across) else lying?.takeIf { it.width == across } ?: SnowField(across).also { lying = it }
         if (still) field.grow(STILL)
         made.paint(field, 0, width)
         bank = made
@@ -62,7 +64,7 @@ internal class SnowDrift {
         var last = 0L
         while (true) {
             // nobody touches it: a few times a second is plenty for snow that piles up
-            if (grains.isEmpty() && loose.isEmpty()) withTimeoutOrNull(REST_MS) { wake.receive() }
+            if (!staged && grains.isEmpty() && loose.isEmpty()) withTimeoutOrNull(REST_MS) { wake.receive() }
             withFrameNanos { now ->
                 val seconds = if (last == 0L) 0f else min(1f, (now - last) / 1e9f)
                 last = now
@@ -71,9 +73,11 @@ internal class SnowDrift {
         }
     }
 
+    private val slices = if (staged) 2 else SLICES
+
     private fun step(seconds: Float) {
         val bank = bank ?: return
-        field.grow(seconds)
+        field.grow(seconds * pace)
         if (!loose.isEmpty()) {
             var moving = false
             repeat(3) { moving = field.slide(loose) || moving }
@@ -81,9 +85,9 @@ internal class SnowDrift {
             // slides on into what lies next to it
             loose = if (moving) max(0, loose.first - 1)..min(field.width, loose.last + 1) else IntRange.EMPTY
         }
-        val part = bank.width / SLICES + 1
+        val part = bank.width / slices + 1
         bank.paint(field, slice * part, (slice + 1) * part)
-        slice = (slice + 1) % SLICES
+        slice = (slice + 1) % slices
         val short = min(seconds, 0.04f)
         grains.forEach { g ->
             g.vy -= 420f * short
@@ -153,7 +157,7 @@ internal class SnowDrift {
     private companion object {
         const val REST_MS = 250L
         const val SLICES = 8
-        const val STILL = 120f
+        const val STILL = 40f
         const val GRAINS = 160
         const val REACH_UP = 24f
         const val REACH_DOWN = 9f

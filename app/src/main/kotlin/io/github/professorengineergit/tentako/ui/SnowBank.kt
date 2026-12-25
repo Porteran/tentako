@@ -54,10 +54,10 @@ internal class SnowBank(val width: Int, private val density: Float, private val 
         val dy = (down - lumps[at]) * density * 0.7f + 0.6f * smooth(3.5f, 0f, inside)
         val lit = ((-0.5f * dx + 0.7f * dy + 0.62f) / sqrt(1f + dx * dx + dy * dy)).coerceIn(0f, 1f)
         val deep = smooth(0f, 10f, inside) * 0.1f
-        val bright = ((if (dark) 0.62f else 0.84f) + (if (dark) 0.24f else 0.17f) * lit - deep + (hash(x, y) - 0.5f) * 0.03f).coerceIn(0f, 1f)
-        val cool = (1f - bright) * (if (dark) 0.14f else 0.2f)
+        val bright = ((if (dark) 0.62f else 0.74f) + (if (dark) 0.24f else 0.28f) * lit - deep + (hash(x, y) - 0.5f) * 0.03f).coerceIn(0f, 1f)
+        val cool = (1f - bright) * (if (dark) 0.14f else 0.7f)
         val r = ((bright - cool) * 253).roundToInt().coerceIn(0, 255)
-        val g = ((bright - cool * 0.45f) * 254).roundToInt().coerceIn(0, 255)
+        val g = ((bright - cool * 0.58f) * 254).roundToInt().coerceIn(0, 255)
         val b = (bright * 255).roundToInt().coerceIn(0, 255)
         return ((cover * 246).roundToInt() shl 24) or (r shl 16) or (g shl 8) or b
     }

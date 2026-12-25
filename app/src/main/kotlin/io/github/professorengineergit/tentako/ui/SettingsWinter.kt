@@ -92,7 +92,11 @@ internal fun WinterPage(main: MainViewModel) {
 
     WinterScene(winter, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().height(208.dp).clip(RoundedCornerShape(groupCorner(settings.corners))))
     if (LocalSettings.current.motion == MotionLevel.OFF) SettingsNote(stringResource(R.string.winter_motion_off))
+    val moves = LocalSettings.current.motion != MotionLevel.OFF
     SettingsGroup {
+        if (moves) row("winterFilm") {
+            NavRow(stringResource(R.string.winter_film), stringResource(R.string.winter_film_text)) { Onboarding.playFilm() }
+        }
         row("winterMode") {
             SegmentRow(
                 stringResource(R.string.winter_mode), stringResource(if (winter.mode == null) R.string.winter_mode_own else R.string.winter_mode_summary),
@@ -120,7 +124,6 @@ internal fun WinterPage(main: MainViewModel) {
             }
         }
     }
-    val moves = LocalSettings.current.motion != MotionLevel.OFF
     SettingsGroup(title = stringResource(R.string.winter_header_new_year)) {
         row("winterNewYear") {
             ToggleRow(stringResource(R.string.winter_new_year), stringResource(R.string.winter_new_year_summary), winter.newYear) { v -> set { it.copy(newYear = v) } }

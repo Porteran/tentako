@@ -251,4 +251,11 @@
     <string name="search_terms_account">switch change login user several</string>
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_summary">New versions of Tentako</string>
+    <string name="winter_film">Watch the winter trailer</string>
+    <string name="winter_film_text">A few seconds of everything the snow can do</string>
+    <string name="winter_film_piles">Snow piles up</string>
+    <string name="winter_film_push">Push it aside</string>
+    <string name="winter_film_merge">Merge, and it flies</string>
+    <string name="winter_film_done">All done? Let it snow</string>
+    <string name="winter_film_widgets">On your widgets too</string>
 </resources>

@@ -9,7 +9,8 @@ import kotlin.math.sqrt
 /** how high the snow lies on a bar, one number per dp. It falls, slides and can be pushed around */
 internal class SnowField(val width: Int) {
     private val crest = FloatArray(width) { SnowBank.crest(it.toFloat()) }
-    val depth = FloatArray(width)
+    /** a first dusting, so that the bar is never quite bare */
+    val depth = FloatArray(width) { crest[it] * DUSTING }
 
     /** quick at first, slower the more there is. Heaps beside a swept spot sink back the same way */
     fun grow(seconds: Float) {
@@ -66,7 +67,8 @@ internal class SnowField(val width: Int) {
         const val FINGER = 16f
         const val HIGHEST = 14f
         const val HEAP = 12
-        private const val SETTLE = 150f
+        private const val SETTLE = 50f
+        private const val DUSTING = 0.14f
         private const val TIP = 9f
         private const val PUSHED = 0.6f
         private const val STEEP = 0.8f
