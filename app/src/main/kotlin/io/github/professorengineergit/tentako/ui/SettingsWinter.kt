@@ -58,7 +58,6 @@ internal fun WinterEffect.title(): Int = when (this) {
     WinterEffect.AIR -> R.string.winter_air
     WinterEffect.FROST -> R.string.winter_frost
     WinterEffect.DRIFT -> R.string.winter_drift
-    WinterEffect.AURORA -> R.string.winter_aurora
     WinterEffect.TILT -> R.string.winter_tilt
     WinterEffect.GRAPH -> R.string.winter_graph
     WinterEffect.WIDGETS -> R.string.winter_widgets
@@ -76,14 +75,13 @@ internal fun WinterEffect.summary(): Int = when (this) {
     WinterEffect.AIR -> R.string.winter_air_text
     WinterEffect.FROST -> R.string.winter_frost_text
     WinterEffect.DRIFT -> R.string.winter_drift_text
-    WinterEffect.AURORA -> R.string.winter_aurora_text
     WinterEffect.TILT -> R.string.winter_tilt_text
     WinterEffect.GRAPH -> R.string.winter_graph_text
     WinterEffect.WIDGETS -> R.string.winter_widgets_text
 }
 
 private val USING = listOf(WinterEffect.PULL, WinterEffect.LOADING, WinterEffect.INBOX, WinterEffect.MERGE, WinterEffect.SWIPES, WinterEffect.BUTTONS, WinterEffect.TOUCH)
-private val AROUND = listOf(WinterEffect.AIR, WinterEffect.FROST, WinterEffect.DRIFT, WinterEffect.AURORA, WinterEffect.TILT)
+private val AROUND = listOf(WinterEffect.AIR, WinterEffect.FROST, WinterEffect.DRIFT, WinterEffect.TILT)
 private val BEYOND = listOf(WinterEffect.GRAPH, WinterEffect.WIDGETS)
 
 @Composable
@@ -122,9 +120,16 @@ internal fun WinterPage() {
             }
         }
     }
+    val moves = LocalSettings.current.motion != MotionLevel.OFF
     SettingsGroup(title = stringResource(R.string.winter_header_new_year)) {
         row("winterNewYear") {
             ToggleRow(stringResource(R.string.winter_new_year), stringResource(R.string.winter_new_year_summary), winter.newYear) { v -> set { it.copy(newYear = v) } }
+        }
+        if (moves) row("winterNewYearWatch") {
+            NavRow(stringResource(R.string.winter_new_year_watch), stringResource(R.string.winter_new_year_watch_text)) { NewYearShow.preview(flight = false) }
+        }
+        if (moves) row("winterNewYearFlight") {
+            NavRow(stringResource(R.string.winter_new_year_flight), stringResource(R.string.winter_new_year_flight_text)) { NewYearShow.preview(flight = true) }
         }
     }
 }
@@ -143,7 +148,6 @@ internal fun WinterScene(winter: Winter, modifier: Modifier = Modifier) {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF070C1F), Color(0xFF142550), Color(0xFF2C4C86))))
             val tint = ColorFilter.tint(white)
             stars.forEach { (x, y, s) -> sprite(SnowArt.soft, Offset(x * size.width, y * size.height), (1.6f + 2f * s).dp.toPx(), tint, 0.35f + 0.3f * s + 0.25f * sin(clock.time * (0.6f + s) + s * 40f)) }
-            if (WinterEffect.AURORA in on) aurora(clock.time, 0.75f)
             drawPath(drift(size.height, size.height * 0.42f, 0.6f, path), Brush.verticalGradient(listOf(Color(0xFF6E8FC4), Color(0xFF3C5A94)), size.height * 0.58f, size.height))
             drawPath(drift(size.height, size.height * 0.3f, 2.9f, path), Brush.verticalGradient(listOf(Color(0xFFDCEAFB), Color(0xFF8FAFDC)), size.height * 0.7f, size.height))
         }

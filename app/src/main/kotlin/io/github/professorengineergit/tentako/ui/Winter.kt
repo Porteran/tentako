@@ -139,10 +139,6 @@ internal object SnowArt {
         art { drawCircle(Brush.radialGradient(0f to Color.White, 0.3f to Color.White.copy(alpha = 0.9f), 0.62f to Color.White.copy(alpha = 0.28f), 1f to Color.Transparent)) }
     }
 
-    val near by lazy {
-        art { drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.7f), 0.7f to Color.White.copy(alpha = 0.62f), 0.86f to Color.White.copy(alpha = 0.3f), 1f to Color.Transparent)) }
-    }
-
     val crystals by lazy {
         listOf(
             art { arms(listOf(0.34f to 0.34f, 0.56f to 0.27f, 0.77f to 0.15f), core = 0f) },
@@ -184,13 +180,13 @@ private class Flake(val x: Float, val y: Float, val depth: Float, val pace: Floa
 private val field = Random(24).let { r ->
     List(170) { i ->
         val depth = r.nextFloat().let { it * it }
-        Flake(r.nextFloat(), r.nextFloat(), depth, 0.85f + r.nextFloat() * 0.3f, r.nextFloat() * 6.28f, if (i % 7 == 3) i / 7 % 3 else -1)
+        Flake(r.nextFloat(), r.nextFloat(), depth, 0.85f + r.nextFloat() * 0.3f, r.nextFloat() * 6.28f, if (i % 11 == 3) i / 11 % 3 else -1)
     }
 }
 
 /**
- * [count] flakes over the area down to [bottom]. Far ones are small and slow, near ones large, fast and out of focus,
- * some in between are crystals that turn as they fall. [fade] thins them out towards the bottom, 0..1
+ * [count] flakes over the area down to [bottom]. Far ones are small and slow, near ones large and fast, a few are
+ * crystals that turn as they fall. [fade] thins them out below the top, crystals first, so that text stays clean, 0..1
  */
 fun DrawScope.snow(time: Float, count: Int, color: Color, alpha: Float = 1f, bottom: Float = size.height, scale: Float = 1f, drift: Float = 0f, fade: Float = 0f) {
     if (bottom <= 0f || alpha <= 0f) return
@@ -204,10 +200,10 @@ fun DrawScope.snow(time: Float, count: Int, color: Color, alpha: Float = 1f, bot
         val y = (f.y * height + time * f.pace * (16f + 52f * f.depth) * unit).mod(height) - margin
         val sway = sin(time * (0.5f + 0.5f * f.pace) + f.phase) * (5f + 7f * f.depth)
         val x = (f.x * width + (drift * (0.35f + f.depth) + sway) * unit).mod(width) - margin
-        val seen = alpha * (1f - fade * (y / bottom).coerceIn(0f, 1f))
+        val down = (y / bottom).coerceIn(0f, 1f)
+        val seen = alpha * (1f - fade * min(1f, down * if (f.crystal >= 0) 3.2f else 1.8f))
         when {
-            f.crystal >= 0 -> sprite(SnowArt.crystals[f.crystal], Offset(x, y), (8f + 9f * f.depth) * unit * scale, tint, seen * (0.45f + 0.45f * f.depth), f.phase + time * (0.25f + 0.3f * f.pace) * if (i % 2 == 0) 1f else -1f)
-            f.depth > 0.72f -> sprite(SnowArt.near, Offset(x, y), (9f + 7f * (f.depth - 0.72f) / 0.28f) * unit * scale, tint, seen * 0.3f)
+            f.crystal >= 0 -> sprite(SnowArt.crystals[f.crystal], Offset(x, y), (11f + 11f * f.depth) * unit * scale, tint, seen * (0.5f + 0.5f * f.depth), f.phase + time * (0.25f + 0.3f * f.pace) * if (i % 2 == 0) 1f else -1f)
             else -> sprite(SnowArt.soft, Offset(x, y), (2.8f + 5.4f * f.depth) * unit * scale, tint, seen * (0.45f + 0.7f * f.depth))
         }
     }

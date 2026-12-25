@@ -4,6 +4,8 @@ import io.github.professorengineergit.tentako.data.Winter
 import io.github.professorengineergit.tentako.data.WinterEffect
 import io.github.professorengineergit.tentako.data.WinterMode
 import io.github.professorengineergit.tentako.data.WinterSeason
+import io.github.professorengineergit.tentako.data.isFirstWeek
+import io.github.professorengineergit.tentako.data.isYoungYear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -43,5 +45,18 @@ class WinterTest {
         assertEquals("00:01", countdown(61))
         assertEquals("60", countdown(60))
         assertEquals("1", countdown(1))
+    }
+
+    @Test fun lateGreetingAndFirstWeek() {
+        val first = LocalDate.of(2027, 1, 1)
+        assertEquals((2..14).toList(), (0L..30L).map { first.plusDays(it) }.filter(::isYoungYear).map { it.dayOfMonth })
+        assertEquals((1..5).toList(), (0L..364L).map { first.plusDays(it) }.filter(::isFirstWeek).map { it.dayOfYear })
+    }
+
+    @Test fun theZeroIsOpenForTheFlight() {
+        val year = dots("2027")
+        assertEquals(0..22, year.minOf { it.first }..year.maxOf { it.first })
+        assertEquals(0..6, year.minOf { it.second }..year.maxOf { it.second })
+        for (c in 7..9) for (r in 1..5) assertEquals(false, c to r in year)
     }
 }

@@ -133,6 +133,12 @@ object Onboarding {
         return true
     }
 
+    /** true once a year, unless the new one was already greeted */
+    fun greetLate(day: java.time.LocalDate): Boolean {
+        val last = prefs.getString("greeted", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        return (last == null || last.year != day.year || last.monthValue != 1) && greet(day)
+    }
+
     fun finishWinter() { prefs.edit().putBoolean("winter", true).apply(); winterFlow.value = true }
 
     fun finishNews() { prefs.edit().putInt("news", NEWS).apply(); newsFlow.value = true }

@@ -19,6 +19,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -65,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -335,10 +337,10 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     }
     val frame = @Composable {
         Box(if (WinterEffect.TOUCH in winter) Modifier.powder(powder) else Modifier) {
-            content()
+            Box(if (NewYearShow.playing) Modifier.background(FlightSky).graphicsLayer { scaleX = NewYearShow.arrival; scaleY = NewYearShow.arrival } else Modifier) { content() }
+            val snowing = !NewYearShow.playing
             if (WinterEffect.FROST in winter) Frost(Modifier.matchParentSize())
-            // dense at the top, almost gone where the text is read
-            if (WinterEffect.AIR in winter) Snowfall(Modifier.matchParentSize(), count = 62, alpha = 0.7f, fade = 0.8f)
+            if (snowing && WinterEffect.AIR in winter) Snowfall(Modifier.matchParentSize(), count = 62, alpha = 0.8f, fade = 1f)
             if (WinterEffect.TOUCH in winter) PowderLayer(powder, Modifier.matchParentSize())
             if (WinterEffect.MERGE in winter) SnowBurstLayer(Modifier.matchParentSize())
             NewYear(Modifier.matchParentSize())

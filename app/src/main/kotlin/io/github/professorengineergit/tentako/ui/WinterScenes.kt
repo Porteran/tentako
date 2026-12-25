@@ -20,15 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Canvas as BitmapCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,24 +34,18 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.data.MotionLevel
 import kotlin.math.PI
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
 
 @Composable
-private fun onDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+internal fun onDark(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 private const val STAGES = 14
 
@@ -82,7 +72,7 @@ private fun fern(corner: Offset, heading: Float, reach: Float, seed: Int, into: 
 
 /** window frost in the upper corners. Grows once, after that nothing is drawn again */
 @Composable
-fun Frost(modifier: Modifier = Modifier, reach: Float = 118f, color: Color = snowColor()) {
+fun Frost(modifier: Modifier = Modifier, reach: Float = 88f, color: Color = snowColor()) {
     val grown = remember { Animatable(0f) }
     val still = LocalSettings.current.motion == MotionLevel.OFF
     LaunchedEffect(Unit) { if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(3600, 200, LinearOutSlowInEasing)) }
@@ -92,7 +82,7 @@ fun Frost(modifier: Modifier = Modifier, reach: Float = 118f, color: Color = sno
         fern(Offset(-2.dp.toPx(), -2.dp.toPx()), 0.8f, far, 7, stages)
         fern(Offset(size.width + 2.dp.toPx(), -2.dp.toPx()), PI.toFloat() - 0.8f, far * 0.86f, 19, stages)
         val line = Stroke(0.9.dp.toPx(), cap = StrokeCap.Round)
-        fun breath(x: Float) = Brush.radialGradient(listOf(color.copy(alpha = 0.16f), Color.Transparent), Offset(x, 0f), far)
+        fun breath(x: Float) = Brush.radialGradient(listOf(color.copy(alpha = 0.1f), Color.Transparent), Offset(x, 0f), far)
         val left = breath(0f)
         val right = breath(size.width)
         onDrawBehind {
@@ -100,7 +90,7 @@ fun Frost(modifier: Modifier = Modifier, reach: Float = 118f, color: Color = sno
             drawRect(right, Offset(size.width - far, 0f), Size(far, far), alpha = grown.value)
             stages.forEachIndexed { i, path ->
                 val there = ((grown.value - i.toFloat() / STAGES) * STAGES / 2f).coerceIn(0f, 1f)
-                if (there > 0f) drawPath(path, color, alpha = there * (0.62f - 0.42f * i / STAGES), style = line)
+                if (there > 0f) drawPath(path, color, alpha = there * (0.46f - 0.32f * i / STAGES), style = line)
             }
         }
     }) {}
@@ -147,45 +137,6 @@ fun Modifier.snowDrift(): Modifier {
             drawPath(drift(3.5f * unit, 9f * unit * g, 4.2f, front), light, alpha = min(1f, g * 1.6f))
         }
     }
-}
-
-/** one ray: a long violet fade above, a bright green lower edge, soft on both sides so that neighbours melt together */
-private val ray by lazy {
-    ImageBitmap(32, 256).also {
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, BitmapCanvas(it), Size(32f, 256f)) {
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color(0x007A5CF0), 0.35f to Color(0x557A5CF0), 0.62f to Color(0x9938B6E8), 0.86f to Color(0xFF3DE0A0), 0.94f to Color(0x883DE0A0), 1f to Color(0x003DE0A0),
-                ),
-            )
-            drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.5f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
-        }
-    }
-}
-
-internal fun DrawScope.aurora(t: Float, strength: Float) {
-    val columns = 72
-    val w = ceil(size.width / columns).toInt()
-    for (k in 0 until 3) {
-        for (i in 0 until columns) {
-            val u = i / (columns - 1f)
-            val hem = size.height * (0.4f + 0.1f * k) + (sin(u * 4.2f + t * 0.19f + k * 2.1f) * 0.085f + sin(u * 9.5f - t * 0.31f + k) * 0.03f) * size.height
-            val tall = size.height * (0.3f + 0.1f * sin(u * 6f + t * 0.22f + k * 1.7f))
-            val rays = 0.5f + 0.28f * sin(u * 23f - t * 0.7f + k * 3f) + 0.22f * sin(u * 57f + t * 1.1f + k)
-            val edge = sin(u * PI.toFloat() * 0.92f + 0.12f)
-            drawImage(
-                ray, IntOffset.Zero, IntSize(32, 256), IntOffset(i * w - w, (hem - tall).roundToInt()), IntSize(w * 3, tall.roundToInt()),
-                alpha = (strength * 0.72f * rays * edge * (1f - 0.22f * k)).coerceIn(0f, 1f),
-            )
-        }
-    }
-}
-
-@Composable
-fun Aurora(modifier: Modifier = Modifier) {
-    val clock = rememberSnowClock()
-    val strength = if (onDark()) 0.5f else 0.3f
-    Canvas(modifier) { aurora(clock.time, strength) }
 }
 
 /** where the last snow burst was thrown from, in window pixels. [count] starts a new one */
@@ -250,7 +201,6 @@ fun SnowBurstLayer(modifier: Modifier = Modifier) {
             val y = at.y + (f.vy * carried + (46f + 90f * f.depth) * (t - carried)) * unit
             when {
                 f.crystal >= 0 -> sprite(SnowArt.crystals[f.crystal], Offset(x, y), (11f + 13f * f.depth) * unit, tint, alpha * 0.95f, t * (1f + f.depth) + f.phase)
-                f.depth > 0.86f -> sprite(SnowArt.near, Offset(x, y), 18f * unit, tint, alpha * 0.32f)
                 else -> sprite(SnowArt.soft, Offset(x, y), (3.5f + 6.5f * f.depth) * unit, tint, alpha * (0.6f + 0.4f * f.depth))
             }
         }
