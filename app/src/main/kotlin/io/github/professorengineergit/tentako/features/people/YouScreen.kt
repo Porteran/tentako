@@ -43,6 +43,7 @@ import io.github.professorengineergit.tentako.ui.Route
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.SectionHeader
 import io.github.professorengineergit.tentako.ui.TentakoIcons
+import io.github.professorengineergit.tentako.features.recap.RecapCard
 
 @Composable
 fun YouScreen(main: MainViewModel) {
@@ -68,6 +69,7 @@ fun YouScreen(main: MainViewModel) {
         LoadedBody(loader, main, "${Hosts.web}/settings/profile", Modifier.underBars(padding), onRefresh = { readme?.load(true) }) { profile ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val head: @Composable () -> Unit = {
+                    RecapCard { main.navigate(PeopleFeature.screen("recap")) }
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { ProfileHeader(profile, main) { StatusButton(profile, loader) } }
                     FailedChanges("profile:", Modifier.padding(horizontal = 16.dp))
                 }

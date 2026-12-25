@@ -85,7 +85,7 @@ private val AROUND = listOf(WinterEffect.AIR, WinterEffect.FROST, WinterEffect.D
 private val BEYOND = listOf(WinterEffect.GRAPH, WinterEffect.WIDGETS)
 
 @Composable
-internal fun WinterPage() {
+internal fun WinterPage(main: MainViewModel) {
     val settings by AppGraph.settings.state.collectAsStateWithLifecycle()
     val winter = settings.winter
     fun set(change: (Winter) -> Winter) = AppGraph.settings.update { it.copy(winter = change(it.winter)) }
@@ -130,6 +130,9 @@ internal fun WinterPage() {
         }
         if (moves) row("winterNewYearFlight") {
             NavRow(stringResource(R.string.winter_new_year_flight), stringResource(R.string.winter_new_year_flight_text)) { NewYearShow.preview(flight = true) }
+        }
+        row("winterRecap") {
+            NavRow(stringResource(R.string.recap_channel), stringResource(R.string.recap_card_text)) { main.navigate(Route.Screen("people", listOf("recap"))) }
         }
     }
 }
