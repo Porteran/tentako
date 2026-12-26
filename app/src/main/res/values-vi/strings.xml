@@ -41,7 +41,7 @@
     <string name="tab_explore">Khám phá</string>
     <string name="tab_you">Bạn</string>
     <string name="undo">Hoàn tác</string>
-    <string name="snack_done">Đã đánh dấu là xong</string>
+    <string name="snack_done">Đánh dấu đã xong</string>
     <string name="snack_snoozed">Đã tạm ẩn cho đến khi %1$s</string>
     <string name="snack_sending">Đang gửi tin nhắn…</string>
     <string name="snack_closed">Đang đóng…</string>
