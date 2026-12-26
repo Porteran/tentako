@@ -8,7 +8,7 @@
     <string name="repos_clear_query">Xóa tìm kiếm</string>
     <string name="repos_code">Mã</string>
     <string name="repos_code_search_note">Tìm kiếm mã chỉ bao gồm các nhánh mặc định, như trên github.com.</string>
-    <string name="repos_commits">Cam kết</string>
+    <string name="repos_commits">Commit</string>
     <string name="repos_contributors">Người đóng góp</string>
     <string name="repos_copied">Đã sao chép</string>
     <string name="repos_count_stars">%1$s sao</string>
@@ -102,21 +102,21 @@
     <string name="repos_cannot_edit">Tập tin này không thể được chỉnh sửa ở đây.</string>
     <string name="repos_clear_selection">Xóa lựa chọn</string>
     <string name="repos_close_find">Đóng tìm kiếm</string>
-    <string name="repos_commit">Cam kết</string>
-    <string name="repos_commit_changes">Cam kết thay đổi</string>
-    <string name="repos_commit_message">Thông báo cam kết</string>
-    <string name="repos_commit_new_branch">Tạo một nhánh mới cho cam kết này và mở một pull request</string>
-    <string name="repos_commit_to">Cam kết trực tiếp với %1$s</string>
-    <string name="repos_committed">Đã cam kết</string>
-    <string name="repos_committed_branch">Đã cam kết với %1$s</string>
-    <string name="repos_committing">Đang cam kết… Văn bản của bạn vẫn được lưu cho đến khi GitHub có nó.</string>
+    <string name="repos_commit">Commit</string>
+    <string name="repos_commit_changes">Commit thay đổi</string>
+    <string name="repos_commit_message">Thông báo commit</string>
+    <string name="repos_commit_new_branch">Tạo một nhánh mới cho commit này và mở một pull request</string>
+    <string name="repos_commit_to">Commit trực tiếp với %1$s</string>
+    <string name="repos_committed">Đã commit</string>
+    <string name="repos_committed_branch">Đã commit với %1$s</string>
+    <string name="repos_committing">Đang commit… Văn bản của bạn vẫn được lưu cho đến khi GitHub có nó.</string>
     <string name="repos_conflict">Tệp này đã thay đổi vào ngày GitHub kể từ khi bạn bắt đầu. Cả hai phiên bản đều có ở đây: hãy xem chúng, sau đó chọn phiên bản nào tiếp tục.</string>
     <string name="repos_copy">Sao chép</string>
     <string name="repos_copy_permalink">Sao chép liên kết vĩnh viễn</string>
     <string name="repos_current">hiện tại</string>
     <string name="repos_delete">Xóa</string>
     <string name="repos_delete_file">Xóa tập tin</string>
-    <string name="repos_delete_file_text">%1$s sẽ bị xóa khỏi %2$s bằng một cam kết mới.</string>
+    <string name="repos_delete_file_text">%1$s sẽ bị xóa khỏi %2$s bằng một commit mới.</string>
     <string name="repos_delete_file_title">Xóa %1$s?</string>
     <string name="repos_discard">Loại bỏ</string>
     <string name="repos_edit">Chỉnh sửa</string>
@@ -139,7 +139,7 @@
     <string name="repos_line_numbers">Số dòng</string>
     <string name="repos_lines">Dòng %1$d–%2$d</string>
     <string name="repos_load_anyway">Vẫn tải</string>
-    <string name="repos_new_branch_hint">Bạn có thể mở pull request sau khi nó được cam kết.</string>
+    <string name="repos_new_branch_hint">Bạn có thể mở pull request sau khi nó được commit.</string>
     <string name="repos_new_file">Tập tin mới</string>
     <string name="repos_next">Tiếp theo</string>
     <string name="repos_no_matches">Không có kết quả phù hợp</string>
@@ -155,7 +155,7 @@
     <string name="repos_see_github_version">Phiên bản của GitHub</string>
     <string name="repos_show_rendered">Hiển thị kết xuất</string>
     <string name="repos_show_source">Hiển thị nguồn</string>
-    <string name="repos_snack_committing">Đang cam kết %1$s…</string>
+    <string name="repos_snack_committing">Đang commit %1$s…</string>
     <string name="repos_snack_deleting">Đang xóa %1$s…</string>
     <string name="repos_snack_uploading">Đang tải lên %1$s…</string>
     <string name="repos_switch_ref">Chuyển nhánh hoặc thẻ</string>
@@ -163,7 +163,7 @@
     <string name="repos_undo">Hoàn tác</string>
     <string name="repos_upload_files">Tải tập tin lên</string>
     <string name="repos_upload_message">Thêm tập tin qua tải lên</string>
-    <string name="repos_upload_note">Tất cả các tệp đều nằm trong một cam kết và một tệp có cùng tên sẽ được thay thế. Tối đa 1 MB cho mỗi tệp.</string>
+    <string name="repos_upload_note">Tất cả các tệp đều nằm trong một commit và một tệp có cùng tên sẽ được thay thế. Tối đa 1 MB cho mỗi tệp.</string>
     <string name="repos_upload_to">Vào %1$s trên %2$s</string>
     <string name="repos_upload_too_large">%1$s – quá lớn, trên 1 MB</string>
     <string name="repos_wrap">Đường quấn</string>
@@ -175,7 +175,7 @@
     <string name="repos_create">Tạo</string>
     <string name="repos_default">Mặc định</string>
     <string name="repos_delete_branch">Xóa chi nhánh</string>
-    <string name="repos_delete_branch_text">Nhánh bị xóa trong %1$s. Các cam kết của nó luôn có thể truy cập được từ pull requests sử dụng chúng.</string>
+    <string name="repos_delete_branch_text">Nhánh bị xóa trong %1$s. Các commit của nó luôn có thể truy cập được từ pull requests sử dụng chúng.</string>
     <string name="repos_delete_branch_title">Xóa nhánh %1$s?</string>
     <string name="repos_download">Tải xuống</string>
     <string name="repos_download_text">Nó được lưu vào phần tải xuống của bạn.</string>
@@ -212,7 +212,7 @@
     <string name="repos_add_readme">Thêm README</string>
     <string name="repos_add_topic">Thêm chủ đề</string>
     <string name="repos_allow_auto_merge">Cho phép tự động hợp nhất</string>
-    <string name="repos_allow_merge">Cho phép cam kết hợp nhất</string>
+    <string name="repos_allow_merge">Cho phép commit hợp nhất</string>
     <string name="repos_allow_rebase">Cho phép hợp nhất rebase</string>
     <string name="repos_allow_squash">Cho phép hợp nhất bí</string>
     <string name="repos_archive">Kho lưu trữ</string>
@@ -253,7 +253,7 @@
     <string name="repos_private_text">Chỉ bạn và những người bạn chọn mới có thể nhìn thấy nó.</string>
     <string name="repos_projects">Dự án</string>
     <string name="repos_public">công khai</string>
-    <string name="repos_public_text">Bất cứ ai cũng có thể nhìn thấy nó. Bạn chọn người có thể cam kết.</string>
+    <string name="repos_public_text">Bất cứ ai cũng có thể nhìn thấy nó. Bạn chọn người có thể commit.</string>
     <string name="repos_pull_requests_settings">Pull requests</string>
     <string name="repos_remove_collaborator">Xóa %1$s</string>
     <string name="repos_remove_collaborator_text">Họ mất quyền truy cập vào %1$s.</string>
@@ -295,7 +295,7 @@
         <item quantity="other">%1$,d kết quả</item>
     </plurals>
     <plurals name="repos_upload_count">
-        <item quantity="other">Cam kết tệp %1$d</item>
+        <item quantity="other">Commit tệp %1$d</item>
     </plurals>
     <plurals name="repos_contributions">
         <item quantity="other">%1$d đóng góp</item>
@@ -318,14 +318,14 @@
     <plurals name="repos_files_count">
         <item quantity="other">%d tệp</item>
     </plurals>
-    <string name="repos_scope_commits">Cam kết</string>
+    <string name="repos_scope_commits">Commit</string>
     <string name="repos_scope_discussions">Thảo luận</string>
     <string name="repos_sort_authored">Được sáng tác gần đây</string>
-    <string name="repos_sort_committed">Cam kết gần đây</string>
+    <string name="repos_sort_committed">Commit gần đây</string>
     <string name="repos_new_release">Bản phát hành mới</string>
     <string name="repos_release_tag">Gắn thẻ</string>
     <string name="repos_release_tag_after">Mới nhất là %1$s</string>
-    <string name="repos_release_target">Chi nhánh mục tiêu hoặc cam kết</string>
+    <string name="repos_release_target">Chi nhánh mục tiêu hoặc commit</string>
     <string name="repos_release_target_hint">Một thẻ chưa tồn tại được tạo từ đây.</string>
     <string name="repos_release_title">Tiêu đề</string>
     <string name="repos_release_notes">Ghi chú</string>
@@ -336,7 +336,7 @@
     <string name="repos_release_publish">Xuất bản</string>
     <string name="repos_release_save_draft">Lưu bản nháp</string>
     <string name="repos_snack_release">Đang tạo bản phát hành %1$s…</string>
-    <string name="repos_blame">đổ lỗi</string>
+    <string name="repos_blame">Đổ lỗi</string>
     <string name="repos_blame_failed">Không thể tải ai đã thay đổi cái gì</string>
     <string name="repos_wiki_of">Wiki · %1$s</string>
     <string name="repos_wiki_pages">Trang</string>
@@ -347,25 +347,25 @@
     <string name="repos_security_unavailable">Chưa được bật hoặc quyền truy cập của bạn không hiển thị.</string>
     <string name="repos_security_none">Không có thông báo mở</string>
     <string name="repos_security_hint">Nhấn vào một cảnh báo để sửa hoặc loại bỏ cảnh báo đó trên github.com.</string>
-    <string name="repos_insights_commits">Cam kết</string>
-    <string name="repos_insights_commits_year">%1$d cam kết vào năm ngoái</string>
+    <string name="repos_insights_commits">Commit</string>
+    <string name="repos_insights_commits_year">%1$d commit vào năm ngoái</string>
     <string name="repos_insights_computing">GitHub vẫn đang đếm…</string>
     <string name="repos_insights_traffic">Giao thông, 14 ngày qua</string>
     <string name="repos_insights_views">Lượt xem</string>
-    <string name="repos_insights_clones">bản sao</string>
+    <string name="repos_insights_clones">Bản sao</string>
     <string name="repos_insights_unique">%1$s duy nhất</string>
-    <string name="repos_your_stars">ngôi sao của bạn</string>
+    <string name="repos_your_stars">Ngôi sao của bạn</string>
     <string name="repos_stars_all">Tất cả</string>
     <string name="repos_stars_see_all">Xem tất cả các ngôi sao và danh sách</string>
     <string name="repos_rising">Mới và đang phát triển</string>
     <string name="repos_rising_why">Kho mới có nhiều sao nhất</string>
-    <string name="repos_rising_today">hôm nay</string>
+    <string name="repos_rising_today">Hôm nay</string>
     <string name="repos_rising_week">Tuần này</string>
     <string name="repos_rising_month">Tháng này</string>
     <string name="repos_download_zip">Tải xuống ZIP</string>
     <string name="repos_snack_downloading">Đang tải xuống %1$s…</string>
     <string name="repos_projects_none">Không có dự án mở.</string>
-    <string name="repos_projects_draft">bản nháp</string>
+    <string name="repos_projects_draft">Bản nháp</string>
     <string name="repos_projects_move">Di chuyển đến</string>
     <string name="repos_apk_for_device">Phù hợp với điện thoại của bạn (%1$s)</string>
     <string name="repos_apk_get">Nhận</string>
@@ -396,7 +396,7 @@
     <string name="repos_sha256">SHA-256 (xem trước)</string>
     <string name="repos_sha256_text">Hàm băm mạnh hơn nhưng một số công cụ chưa hỗ trợ. Không thể thay đổi sau này.</string>
     <plurals name="repos_behind">
-        <item quantity="other">%1$d cam kết đằng sau %2$s</item>
+        <item quantity="other">%1$d commit đằng sau %2$s</item>
     </plurals>
     <string name="repos_sync_fork">Đồng bộ hóa fork</string>
     <string name="repos_syncing">Đang đồng bộ hóa…</string>
@@ -421,14 +421,14 @@
     <string name="repos_show_mine">Quay lại với tôi</string>
     <string name="repos_take_theirs">Sử dụng GitHub</string>
     <string name="repos_keep_mine">Giữ của tôi, thay thế của GitHub</string>
-    <string name="repos_other_kept">Phiên bản khác được giữ cho đến khi bạn cam kết.</string>
+    <string name="repos_other_kept">Phiên bản khác được giữ cho đến khi bạn commit.</string>
     <string name="repos_swap_versions">Chuyển đổi phiên bản</string>
     <string name="repos_keep_editing">Tiếp tục chỉnh sửa</string>
-    <string name="repos_commit_again">GitHub đã từ chối cam kết vì có thứ gì đó khác đã đến trước. Văn bản của bạn không thay đổi, hãy thử lại.</string>
+    <string name="repos_commit_again">GitHub đã từ chối commit vì có thứ gì đó khác đã đến trước. Văn bản của bạn không thay đổi, hãy thử lại.</string>
     <string name="repos_commit_other_branch">Sử dụng một nhánh mới</string>
-    <string name="repos_not_a_branch">%1$s không phải là một nhánh nên cam kết sẽ chuyển sang một nhánh mới.</string>
-    <string name="repos_block_no_branch">Không có cam kết nào ở đây để xây dựng. Kho lưu trữ có trống không?</string>
-    <string name="repos_block_not_branch">Đây là một thẻ hoặc một cam kết duy nhất. Tập tin chỉ có thể được thay đổi trên một nhánh.</string>
+    <string name="repos_not_a_branch">%1$s không phải là một nhánh nên commit sẽ chuyển sang một nhánh mới.</string>
+    <string name="repos_block_no_branch">Không có commit nào ở đây để xây dựng. Kho lưu trữ có trống không?</string>
+    <string name="repos_block_not_branch">Đây là một thẻ hoặc một commit duy nhất. Tập tin chỉ có thể được thay đổi trên một nhánh.</string>
     <string name="repos_block_branch_exists">Đã có chi nhánh %1$s. Chọn một tên khác.</string>
     <string name="repos_block_target_exists">%1$s đã tồn tại. Chọn một tên khác, không có gì được thay thế.</string>
     <string name="repos_block_gone">%1$s không còn ở nhánh này nữa.</string>
@@ -436,7 +436,7 @@
     <string name="repos_cannot_edit_text">Nó quá lớn, không phải văn bản hoặc ở dạng mã hóa khác ngoài UTF-8. Lưu nó ở đây sẽ làm hỏng nó.</string>
     <string name="repos_edit_folder">Đây là một thư mục</string>
     <string name="repos_open_folder">Mở thư mục</string>
-    <string name="repos_edit_no_rights">Bạn không thể cam kết với kho lưu trữ này</string>
+    <string name="repos_edit_no_rights">Bạn không thể commit với kho lưu trữ này</string>
     <string name="repos_edit_no_rights_text">Trang của GitHub tạo fork cho bạn và đề xuất thay đổi từ đó.</string>
     <string name="repos_edit_archived">Kho lưu trữ này được lưu trữ và chỉ đọc</string>
     <string name="repos_upload_replaces">%1$s – thay thế tệp có tên đó</string>
@@ -473,7 +473,7 @@
     <string name="repos_list_taken">Bạn đã có một danh sách có tên này.</string>
     <string name="repos_projects_missing">Dự án của %1$s bị thiếu, quyền truy cập bị từ chối.</string>
     <string name="repos_projects_missing_some">Dự án của một số tổ chức bị thiếu, quyền truy cập bị từ chối.</string>
-    <string name="repos_refused_protected">%1$s được bảo vệ và không thực hiện cam kết trực tiếp. Sử dụng một nhánh mới và một pull request.</string>
+    <string name="repos_refused_protected">%1$s được bảo vệ và không thực hiện commit trực tiếp. Sử dụng một nhánh mới và một pull request.</string>
     <string name="repos_invited">Đã mời nhưng chưa được chấp nhận</string>
     <string name="repos_withdraw_invite">Rút lại lời mời của %1$s</string>
     <string name="repos_more_people">Hiển thị thêm</string>
@@ -483,7 +483,7 @@
     <string name="repos_download_browser">Nó mở ra trong trình duyệt của bạn và lưu nó.</string>
     <string name="repos_base_missing">GitHub không trả lời. Nhấn để thử lại.</string>
     <string name="repos_insights_later">GitHub vẫn đang đếm. Hãy nhìn lại sau vài phút.</string>
-    <string name="repos_insights_no_commits">Không có cam kết trong năm qua</string>
+    <string name="repos_insights_no_commits">Không có commit trong năm qua</string>
     <string name="repos_security_more">Chỉ có 100 mới nhất được hiển thị.</string>
     <string name="repos_open_pull">Mở pull request</string>
     <string name="repos_severity_critical">Quan trọng</string>
